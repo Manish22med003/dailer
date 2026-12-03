@@ -1,0 +1,191 @@
+package com.gitdailer.feature.calls.recents
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.gitdailer.core.common.di.DefaultDispatcher
+import com.gitdailer.core.model.CallGroup
+import com.gitdailer.core.model.CallType
+import com.gitdailer.core.model.ContactSummary
+import com.gitdailer.core.model.SimAccount
+import com.gitdailer.core.phonenumber.PhoneNumbers
+import com.gitdailer.core.ui.Formatters
+import com.gitdailer.data.blocking.BlockedNumbersRepository
+import com.gitdailer.data.calllog.CallLogGrouper
+import com.gitdailer.data.calllog.CallLogRepository
+import com.gitdailer.data.contacts.ContactsRepository
+import com.gitdailer.data.local.RulesRepository
+import com.gitdailer.data.preferences.SettingsRepository
+import com.gitdailer.data.sim.SimRepository
+import com.gitdailer.telecom.CallNotifications
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.ZoneId
+import javax.inject.Inject
+
+data class RecentRow(
+    val key: String,
+    val ids: List<Long>,
+    val title: String,
+    val number: String,
+    val isPrivate: Boolean,
+    val type: CallType,
+    val count: Int,
+    val subtitle: String,
+    val time: String,
+    val sim: SimAccount?,
+    val contact: ContactSummary?,
+    val colorKey: String,
+    val isVideo: Boolean,
+    val date: Long,
+)
+
+sealed interface RecentFilter {
+    data object All : RecentFilter
+    data object Missed : RecentFilter
+    data class Sim(val key: String) : RecentFilter
+}
+
+data class RecentsUiState(
+    val loading: Boolean = true,
+    val hasPermission: Boolean = true,
+    val rows: List<RecentRow> = emptyList(),
+    val callBack: List<RecentRow> = emptyList(),
+    val sims: List<SimAccount> = emptyList(),
+    val filter: RecentFilter = RecentFilter.All,
+    val query: String = "",
+    val canShowMore: Boolean = false,
+    val canBlock: Boolean = false,
+    val blockedNumbers: Set<String> = emptySet(),
+)
+
+@HiltViewModel
+class RecentsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    @DefaultDispatcher private val default: CoroutineDispatcher,
+    private val callLog: CallLogRepository,
+    private val contacts: ContactsRepository,
+    private val sims: SimRepository,
+    private val settings: SettingsRepository,
+    private val blocked: BlockedNumbersRepository,
+    private val rules: RulesRepository,
+    private val numbers: PhoneNumbers,
+    private val notifications: CallNotifications,
+) : ViewModel() {
+    private val limit = MutableStateFlow(CallLogRepository.DEFAULT_LIMIT)
+    private val filter = MutableStateFlow<RecentFilter>(RecentFilter.All)
+    private val query = MutableStateFlow("")
+    private val permission = MutableStateFlow(callLog.hasReadPermission())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val entries = combine(limit, permission) { l, _ -> l }.flatMapLatest { callLog.recent(it) }
+
+    private val blockedKeys = blocked.blocked
+
+    val state: StateFlow<RecentsUiState> = combine(
+        combine(entries, contacts.contacts) { e, c -> e to c },
+        sims.accounts,
+        combine(filter, query) { f, q -> f to q },
+        settings.behaviour,
+        blockedKeys,
+    ) { (log, contactList), accounts, (f, q), behaviour, blockedList ->
+        val region = sims.regionIso(null)
+        val byKey = HashMap<String, ContactSummary>()
+        contactList.forEach { c -> c.phones.forEach { p -> byKey.putIfAbsent(key(p.normalizedNumber ?: p.number), c) } }
+        val groups = if (behaviour.groupCallLog) CallLogGrouper.group(log, ZoneId.systemDefault()) else log.map { CallGroup(listOf(it)) }
+        val multiSim = accounts.size > 1
+        val all = groups.map { g -> row(g, byKey, accounts, multiSim, region) }
+        val filtered = all.filter { r ->
+            when (f) {
+                RecentFilter.All -> true
+                RecentFilter.Missed -> r.type == CallType.MISSED
+                is RecentFilter.Sim -> r.sim?.key == f.key
+            }
+        }.filter { r -> q.isBlank() || r.title.contains(q, ignoreCase = true) || r.number.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "\u0000" }) }
+        RecentsUiState(
+            loading = false,
+            hasPermission = callLog.hasReadPermission(),
+            rows = filtered,
+            callBack = callBackCandidates(all),
+            sims = if (multiSim) accounts else emptyList(),
+            filter = f,
+            query = q,
+            canShowMore = log.size >= limit.value,
+            canBlock = blocked.canBlock(),
+            blockedNumbers = blockedList.map { key(it.e164 ?: it.number) }.toSet(),
+        )
+    }.flowOn(default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecentsUiState())
+
+    /** Missed calls from the last 24 h that were not returned or answered afterwards (max 3). */
+    private fun callBackCandidates(rows: List<RecentRow>): List<RecentRow> {
+        val seen = HashSet<String>()
+        val result = ArrayList<RecentRow>()
+        val cutoff = System.currentTimeMillis() - 86_400_000L
+        for (r in rows) {
+            if (r.isPrivate) continue
+            val k = key(r.number)
+            if (!seen.add(k)) continue // a newer row for this number exists → only the newest counts
+            if (r.type == CallType.MISSED && r.date > cutoff) result += r
+            if (result.size == 3) break
+        }
+        return result
+    }
+
+    private fun row(g: CallGroup, byKey: Map<String, ContactSummary>, accounts: List<SimAccount>, multiSim: Boolean, region: String): RecentRow {
+        val e = g.latest
+        val contact = if (e.isPrivate) null else byKey[key(e.normalizedNumber ?: e.number)]
+        val title = Formatters.entryTitle(context, e, contact?.displayName) { numbers.format(it, region) }
+        val label = contact?.phones?.firstOrNull { numbers.isSameNumber(it.number, e.number, region) }?.let { p ->
+            android.provider.ContactsContract.CommonDataKinds.Phone.getTypeLabel(context.resources, p.type, p.label).toString()
+        }
+        val subtitle = when {
+            e.isPrivate -> Formatters.typeLabel(context, e.type)
+            label != null -> label
+            contact == null -> e.geocodedLocation?.takeIf { it.isNotBlank() } ?: numbers.describeLocation(e.number, region) ?: Formatters.typeLabel(context, e.type)
+            else -> Formatters.typeLabel(context, e.type)
+        }
+        val sim = if (multiSim) accounts.firstOrNull { it.key == e.simKey } else null
+        return RecentRow(
+            key = "g" + e.id, ids = g.ids, title = title, number = e.number, isPrivate = e.isPrivate,
+            type = e.type, count = g.count, subtitle = subtitle, time = Formatters.relativeDay(context, e.date),
+            sim = sim, contact = contact, colorKey = contact?.lookupKey ?: e.number, isVideo = e.isVideo, date = e.date,
+        )
+    }
+
+    fun onVisible() {
+        permission.value = callLog.hasReadPermission()
+        notifications.cancelMissed()
+        viewModelScope.launch {
+            callLog.markMissedRead()
+            runCatching { context.getSystemService(android.telecom.TelecomManager::class.java)?.cancelMissedCallsNotification() }
+        }
+    }
+
+    fun refreshPermission() { permission.value = callLog.hasReadPermission() }
+    fun setFilter(f: RecentFilter) { filter.value = f }
+    fun setQuery(q: String) { query.value = q }
+    fun showMore() { limit.value += CallLogRepository.DEFAULT_LIMIT }
+    fun delete(ids: List<Long>) = viewModelScope.launch { callLog.delete(ids) }
+    fun clearAll() = viewModelScope.launch { callLog.deleteAll() }
+    fun block(number: String, report: Boolean, done: (Boolean) -> Unit) = viewModelScope.launch {
+        if (report) rules.report(number)
+        done(blocked.block(number))
+    }
+    fun unblock(number: String, done: (Boolean) -> Unit) = viewModelScope.launch {
+        rules.unreport(number)
+        done(blocked.unblock(number))
+    }
+    fun isBlocked(number: String, s: RecentsUiState) = key(number) in s.blockedNumbers
+
+    private fun key(n: String) = n.filter { it.isDigit() }.takeLast(9)
+}

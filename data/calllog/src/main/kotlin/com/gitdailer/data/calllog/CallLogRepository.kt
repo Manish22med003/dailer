@@ -31,6 +31,8 @@ interface CallLogRepository {
     fun recent(limit: Int = DEFAULT_LIMIT): Flow<List<CallLogEntry>>
     fun forNumber(number: String, limit: Int = 200): Flow<List<CallLogEntry>>
     suspend fun byIds(ids: List<Long>): List<CallLogEntry>
+    /** Entries for the same number (by trailing digits), newest first, scanning at most [scan] rows. */
+    suspend fun historyFor(number: String, scan: Int = 1000): List<CallLogEntry>
     suspend fun delete(ids: List<Long>): Int
     suspend fun deleteAll(): Int
     /** Clears NEW / IS_READ on missed calls so the system badge and our notification agree. */
@@ -62,6 +64,13 @@ class ProviderCallLogRepository @Inject constructor(
 
     override suspend fun byIds(ids: List<Long>): List<CallLogEntry> = withContext(io) {
         if (ids.isEmpty()) emptyList() else query(Calls._ID + " IN (" + ids.joinToString(",") + ")", null, ids.size)
+    }
+
+    override suspend fun historyFor(number: String, scan: Int): List<CallLogEntry> = withContext(io) {
+        val digits = number.filter { it.isDigit() }
+        if (digits.isEmpty()) return@withContext emptyList()
+        val key = if (digits.length > 9) digits.takeLast(9) else digits
+        query(null, null, scan).filter { !it.isPrivate && CallLogGrouper.defaultKey(it) == key }
     }
 
     private fun query(selection: String?, args: Array<String>?, limit: Int): List<CallLogEntry> {

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="choose_sim">Call with</string>
+    <string name="remember_sim_contact">Always use this SIM for this contact</string>
+    <string name="remember_sim_number">Always use this SIM for this number</string>
+    <string name="suggested">Suggested</string>
+    <string name="suggested_same_country">Matches the number\'s country</string>
+    <string name="suggested_last_used">Used last time</string>
+    <string name="sim_roaming">Roaming</string>
+    <string name="cancel">Cancel</string>
+    <string name="call_anyway">Call anyway</string>
+    <string name="dont_warn_again">Don\'t warn me again for this number</string>
+    <string name="warning_roaming_title">You\'re roaming</string>
+    <string name="warning_roaming_body">%1$s is roaming. Your carrier may charge extra for this call.</string>
+    <string name="warning_international_title">International call</string>
+    <string name="warning_international_body">This number is in %1$s. International rates may apply on %2$s.</string>
+    <string name="err_no_account">No SIM or calling account is available. Check that a SIM is inserted and enabled.</string>
+    <string name="err_call_permission">Allow phone access to place calls.</string>
+    <string name="err_call_failed">The call couldn\'t be started.</string>
+    <string name="open_settings">Settings</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="type_incoming">Incoming</string>
+    <string name="type_outgoing">Outgoing</string>
+    <string name="type_missed">Missed</string>
+    <string name="type_rejected">Declined</string>
+    <string name="type_blocked">Blocked</string>
+    <string name="type_voicemail">Voicemail</string>
+    <string name="type_elsewhere">Answered on another device</string>
+    <string name="type_unknown">Call</string>
+    <string name="private_number">Private number</string>
+    <string name="unknown_number">Unknown</string>
+    <string name="payphone">Payphone</string>
+    <string name="duration_seconds">%1$d sec</string>
+    <string name="duration_minutes">%1$d min %2$d sec</string>
+    <string name="duration_hours">%1$d hr %2$d min</string>
+    <string name="not_answered">Not answered</string>
+</resources>

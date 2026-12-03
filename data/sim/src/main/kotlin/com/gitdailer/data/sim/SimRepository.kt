@@ -167,3 +167,9 @@ class TelecomSimRepository @Inject constructor(
 abstract class SimModule {
     @Binds abstract fun sims(impl: TelecomSimRepository): SimRepository
 }
+
+@Module
+@InstallIn(SingletonComponent::class)
+object PhoneNumbersModule {
+    @dagger.Provides @Singleton fun phoneNumbers(): com.gitdailer.core.phonenumber.PhoneNumbers = com.gitdailer.core.phonenumber.PhoneNumbers()
+}

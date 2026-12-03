@@ -1,0 +1,243 @@
+package com.gitdailer.feature.calls.recents
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gitdailer.core.designsystem.component.BareIconButton
+import com.gitdailer.core.designsystem.component.CollapsingGlassBar
+import com.gitdailer.core.designsystem.component.ContactAvatar
+import com.gitdailer.core.designsystem.component.DialerRow
+import com.gitdailer.core.designsystem.component.EmptyState
+import com.gitdailer.core.designsystem.component.LargeTitle
+import com.gitdailer.core.designsystem.component.PermissionPrompt
+import com.gitdailer.core.designsystem.component.PillButton
+import com.gitdailer.core.designsystem.component.PillStyle
+import com.gitdailer.core.designsystem.component.RowSeparator
+import com.gitdailer.core.designsystem.component.SearchField
+import com.gitdailer.core.designsystem.component.SectionHeader
+import com.gitdailer.core.designsystem.component.SegmentedControl
+import com.gitdailer.core.designsystem.icon.DialerIcons
+import com.gitdailer.core.designsystem.theme.DialerTheme
+import com.gitdailer.core.model.CallType
+import com.gitdailer.core.ui.ActionSheet
+import com.gitdailer.core.ui.CallRequest
+import com.gitdailer.core.ui.Formatters
+import com.gitdailer.core.ui.SheetAction
+import com.gitdailer.core.ui.SimBadge
+import com.gitdailer.core.ui.rememberCallLauncher
+import com.gitdailer.core.ui.rememberPermissionAction
+import com.gitdailer.feature.calls.R
+
+@Composable
+fun RecentsScreen(
+    contentPadding: PaddingValues,
+    onOpenDetails: (List<Long>) -> Unit,
+    onOpenContact: (String) -> Unit,
+    onAddContact: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    vm: RecentsViewModel = hiltViewModel(),
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val launcher = rememberCallLauncher()
+    val listState = rememberLazyListState()
+    var menuFor by remember { mutableStateOf<RecentRow?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val requestPermission = rememberPermissionAction(listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)) { vm.refreshPermission() }
+
+    LifecycleResumeEffect(Unit) { vm.onVisible(); onPauseOrDispose { } }
+
+    fun call(r: RecentRow) { if (!r.isPrivate) launcher.call(CallRequest(r.number, r.contact?.lookupKey)) }
+
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+            item(key = "top") { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(44.dp)) }
+            item(key = "title") {
+                LargeTitle(stringResource(R.string.recents_title)) {
+                    if (state.hasPermission && state.rows.isNotEmpty()) BareIconButton(DialerIcons.Delete, stringResource(R.string.clear_history), { confirmClear = true })
+                    BareIconButton(DialerIcons.Settings, stringResource(R.string.settings), onOpenSettings)
+                }
+            }
+            if (!state.hasPermission) {
+                item(key = "perm") {
+                    PermissionPrompt(DialerIcons.Recents, stringResource(R.string.call_log_permission_title), stringResource(R.string.call_log_permission_body), stringResource(R.string.allow), requestPermission)
+                }
+                return@LazyColumn
+            }
+            item(key = "search") { SearchField(state.query, vm::setQuery, stringResource(R.string.search_recents), Modifier.padding(vertical = 6.dp)) }
+            item(key = "filters") {
+                val options = buildList {
+                    add(stringResource(R.string.filter_all)); add(stringResource(R.string.filter_missed))
+                    state.sims.forEach { add(it.shortLabel()) }
+                }
+                val selected = when (val f = state.filter) {
+                    is RecentFilter.All -> 0
+                    is RecentFilter.Missed -> 1
+                    is RecentFilter.Sim -> 2 + state.sims.indexOfFirst { it.key == f.key }.coerceAtLeast(0)
+                }
+                SegmentedControl(options, selected, { i ->
+                    vm.setFilter(when (i) { 0 -> RecentFilter.All; 1 -> RecentFilter.Missed; else -> RecentFilter.Sim(state.sims[i - 2].key) })
+                }, Modifier.padding(vertical = 6.dp))
+            }
+            if (state.callBack.isNotEmpty() && state.filter == RecentFilter.All && state.query.isBlank()) {
+                item(key = "callback") {
+                    SectionHeader(stringResource(R.string.call_back_title))
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(state.callBack, key = { "cb" + it.key }) { r -> CallBackChip(r) { call(r) } }
+                    }
+                }
+            }
+            if (state.rows.isEmpty() && !state.loading) {
+                item(key = "empty") {
+                    if (state.query.isNotBlank()) EmptyState(DialerIcons.Search, stringResource(R.string.no_results), "")
+                    else if (state.filter == RecentFilter.Missed) EmptyState(DialerIcons.Missed, stringResource(R.string.missed_empty_title), stringResource(R.string.missed_empty_body))
+                    else EmptyState(DialerIcons.Recents, stringResource(R.string.recents_empty_title), stringResource(R.string.recents_empty_body))
+                }
+            }
+            items(state.rows, key = { it.key }) { r ->
+                RecentRowItem(r, onCall = { call(r) }, onInfo = { onOpenDetails(r.ids) }, onLongPress = { menuFor = r })
+                RowSeparator()
+            }
+            if (state.canShowMore) {
+                item(key = "more") {
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        PillButton(stringResource(R.string.show_older), vm::showMore, style = PillStyle.Soft)
+                    }
+                }
+            }
+        }
+        CollapsingGlassBar(stringResource(R.string.recents_title), listState)
+    }
+
+    menuFor?.let { r ->
+        val blocked = vm.isBlocked(r.number, state)
+        val actions = buildList {
+            if (!r.isPrivate) {
+                add(SheetAction(stringResource(R.string.call), DialerIcons.Call) { call(r) })
+                add(SheetAction(stringResource(R.string.message), DialerIcons.Message) {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", r.number, null))) }
+                })
+                add(SheetAction(stringResource(R.string.copy_number), DialerIcons.Copy) {
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("number", r.number))
+                    Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+                })
+                if (r.contact == null) add(SheetAction(stringResource(R.string.add_to_contacts), DialerIcons.PersonAdd) { onAddContact(r.number) })
+                else add(SheetAction(stringResource(R.string.open_contact), DialerIcons.Person) { onOpenContact(r.contact.lookupKey) })
+                if (state.canBlock) {
+                    if (blocked) add(SheetAction(stringResource(R.string.unblock_number), DialerIcons.Blocked) {
+                        vm.unblock(r.number) { ok -> if (ok) Toast.makeText(context, R.string.unblocked_done, Toast.LENGTH_SHORT).show() }
+                    }) else {
+                        add(SheetAction(stringResource(R.string.block_number), DialerIcons.Blocked, destructive = true) {
+                            vm.block(r.number, report = false) { ok -> Toast.makeText(context, if (ok) R.string.blocked_done else R.string.block_unavailable, Toast.LENGTH_SHORT).show() }
+                        })
+                        if (r.contact == null) add(SheetAction(stringResource(R.string.report_spam), DialerIcons.Shield, destructive = true) {
+                            vm.block(r.number, report = true) { ok -> Toast.makeText(context, if (ok) R.string.blocked_done else R.string.block_unavailable, Toast.LENGTH_SHORT).show() }
+                        })
+                    }
+                }
+            }
+            add(SheetAction(stringResource(R.string.details), DialerIcons.Info) { onOpenDetails(r.ids) })
+            add(SheetAction(stringResource(R.string.delete_from_history), DialerIcons.Delete, destructive = true) { vm.delete(r.ids) })
+        }
+        ActionSheet(r.title, r.subtitle, actions) { menuFor = null }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            text = { Text(stringResource(R.string.clear_history_confirm)) },
+            confirmButton = { TextButton(onClick = { confirmClear = false; vm.clearAll() }) { Text(stringResource(R.string.delete), color = DialerTheme.colors.danger) } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun RecentRowItem(r: RecentRow, onCall: () -> Unit, onInfo: () -> Unit, onLongPress: () -> Unit) {
+    val colors = DialerTheme.colors
+    val context = LocalContext.current
+    val missed = r.type == CallType.MISSED
+    DialerRow(
+        title = if (r.count > 1) r.title + " " + stringResource(R.string.count_suffix, r.count) else r.title,
+        titleColor = if (missed) colors.missed else colors.textPrimary,
+        leading = { ContactAvatar(r.contact?.displayName, r.contact?.thumbnailUri, r.colorKey, DialerTheme.dimens.avatarRow) },
+        subtitle = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Formatters.typeIcon(r.type), Formatters.typeLabel(context, r.type), tint = Formatters.typeTint(r.type), modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(4.dp))
+                r.sim?.let { SimBadge(it, 14); Spacer(Modifier.width(4.dp)) }
+                Text(r.subtitle, style = DialerTheme.typography.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        trailing = {
+            Text(r.time, style = DialerTheme.typography.footnote, color = colors.textSecondary)
+            BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.details), onInfo, tint = colors.accent)
+        },
+        onClick = if (r.isPrivate) onInfo else onCall,
+        onLongClick = onLongPress,
+        onClickLabel = if (r.isPrivate) stringResource(R.string.details) else stringResource(R.string.call_number, r.title),
+    )
+}
+
+@Composable
+private fun CallBackChip(r: RecentRow, onClick: () -> Unit) {
+    val colors = DialerTheme.colors
+    Column(
+        Modifier.width(84.dp).clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.call_number, r.title), onClick = onClick).padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box {
+            ContactAvatar(r.contact?.displayName, r.contact?.thumbnailUri, r.colorKey, 56.dp)
+            Icon(DialerIcons.Missed, null, tint = colors.missed, modifier = Modifier.align(Alignment.BottomEnd).size(18.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(r.title, style = DialerTheme.typography.caption, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(r.time, style = DialerTheme.typography.caption, color = colors.textSecondary, maxLines = 1)
+    }
+}
