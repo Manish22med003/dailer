@@ -1,0 +1,93 @@
+package com.gitdailer.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface SimPreferenceDao {
+    @Query("SELECT * FROM sim_preference") fun observeAll(): Flow<List<SimPreferenceEntity>>
+    @Query("SELECT * FROM sim_preference") suspend fun all(): List<SimPreferenceEntity>
+    @Query("SELECT * FROM sim_preference WHERE `key` = :key") suspend fun get(key: String): SimPreferenceEntity?
+    @Upsert suspend fun upsert(e: SimPreferenceEntity)
+    @Query("DELETE FROM sim_preference WHERE `key` = :key") suspend fun delete(key: String)
+    @Query("DELETE FROM sim_preference WHERE simKey = :simKey") suspend fun deleteForSim(simKey: String)
+    @Query("DELETE FROM sim_preference") suspend fun clear()
+}
+
+@Dao
+interface FavoriteOrderDao {
+    @Query("SELECT * FROM favorite_order ORDER BY position") fun observe(): Flow<List<FavoriteOrderEntity>>
+    @Query("SELECT * FROM favorite_order ORDER BY position") suspend fun all(): List<FavoriteOrderEntity>
+    @Transaction
+    suspend fun replace(order: List<String>) {
+        clear()
+        insertAll(order.mapIndexed { i, k -> FavoriteOrderEntity(k, i) })
+    }
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(e: List<FavoriteOrderEntity>)
+    @Query("DELETE FROM favorite_order") suspend fun clear()
+}
+
+@Dao
+interface ContactNoteDao {
+    @Query("SELECT * FROM contact_note WHERE lookupKey = :lookupKey ORDER BY updatedAt DESC")
+    fun observeFor(lookupKey: String): Flow<List<ContactNoteEntity>>
+    @Query("SELECT * FROM contact_note ORDER BY updatedAt DESC") fun observeAll(): Flow<List<ContactNoteEntity>>
+    @Query("SELECT * FROM contact_note") suspend fun all(): List<ContactNoteEntity>
+    @Upsert suspend fun upsert(e: ContactNoteEntity): Long
+    @Query("DELETE FROM contact_note WHERE id = :id") suspend fun delete(id: Long)
+    @Query("DELETE FROM contact_note") suspend fun clear()
+    @Query("SELECT COUNT(*) FROM contact_note") fun count(): Flow<Int>
+}
+
+@Dao
+interface BlockRuleDao {
+    @Query("SELECT * FROM block_rule ORDER BY createdAt") fun observe(): Flow<List<BlockRuleEntity>>
+    @Query("SELECT * FROM block_rule ORDER BY createdAt") suspend fun all(): List<BlockRuleEntity>
+    @Upsert suspend fun upsert(e: BlockRuleEntity): Long
+    @Query("DELETE FROM block_rule WHERE id = :id") suspend fun delete(id: Long)
+    @Query("DELETE FROM block_rule") suspend fun clear()
+}
+
+@Dao
+interface SpamReportDao {
+    @Query("SELECT * FROM spam_report ORDER BY reportedAt DESC") fun observe(): Flow<List<SpamReportEntity>>
+    @Query("SELECT * FROM spam_report") suspend fun all(): List<SpamReportEntity>
+    @Upsert suspend fun upsert(e: SpamReportEntity)
+    @Query("DELETE FROM spam_report WHERE number = :number") suspend fun delete(number: String)
+    @Query("DELETE FROM spam_report") suspend fun clear()
+}
+
+@Dao
+interface ReminderDao {
+    @Query("SELECT * FROM reminder WHERE done = 0 ORDER BY dueAt") fun observePending(): Flow<List<ReminderEntity>>
+    @Query("SELECT * FROM reminder ORDER BY dueAt") suspend fun all(): List<ReminderEntity>
+    @Query("SELECT * FROM reminder WHERE id = :id") suspend fun get(id: Long): ReminderEntity?
+    @Upsert suspend fun upsert(e: ReminderEntity): Long
+    @Query("UPDATE reminder SET done = 1 WHERE id = :id") suspend fun markDone(id: Long)
+    @Query("DELETE FROM reminder WHERE id = :id") suspend fun delete(id: Long)
+    @Query("DELETE FROM reminder") suspend fun clear()
+}
+
+@Dao
+interface QuickResponseDao {
+    @Query("SELECT * FROM quick_response ORDER BY position") fun observe(): Flow<List<QuickResponseEntity>>
+    @Query("SELECT * FROM quick_response ORDER BY position") suspend fun all(): List<QuickResponseEntity>
+    @Upsert suspend fun upsert(e: QuickResponseEntity): Long
+    @Query("DELETE FROM quick_response WHERE id = :id") suspend fun delete(id: Long)
+    @Query("SELECT COUNT(*) FROM quick_response") suspend fun count(): Int
+    @Query("DELETE FROM quick_response") suspend fun clear()
+}
+
+@Dao
+interface DismissedWarningDao {
+    @Query("SELECT COUNT(*) > 0 FROM dismissed_warning WHERE number = :number AND kind = :kind")
+    suspend fun isDismissed(number: String, kind: String): Boolean
+    @Upsert suspend fun upsert(e: DismissedWarningEntity)
+    @Query("SELECT * FROM dismissed_warning") suspend fun all(): List<DismissedWarningEntity>
+    @Query("DELETE FROM dismissed_warning") suspend fun clear()
+}

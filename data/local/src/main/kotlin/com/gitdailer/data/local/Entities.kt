@@ -1,0 +1,66 @@
+package com.gitdailer.data.local
+
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "sim_preference")
+data class SimPreferenceEntity(
+    /** "contact:<lookupKey>" or "number:<normalized>". */
+    @PrimaryKey val key: String,
+    val simKey: String,
+    val updatedAt: Long,
+)
+
+@Entity(tableName = "favorite_order")
+data class FavoriteOrderEntity(@PrimaryKey val lookupKey: String, val position: Int)
+
+/** Private notes: [cipherText] is AES-GCM encrypted with a hardware-backed Keystore key. */
+@Entity(tableName = "contact_note", indices = [Index("lookupKey")])
+data class ContactNoteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val lookupKey: String,
+    val cipherText: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(tableName = "block_rule")
+data class BlockRuleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val match: String,
+    val pattern: String,
+    val action: String,
+    val enabled: Boolean,
+    val startMinute: Int?,
+    val endMinute: Int?,
+    val label: String?,
+    val createdAt: Long,
+)
+
+@Entity(tableName = "spam_report")
+data class SpamReportEntity(@PrimaryKey val number: String, val reportedAt: Long)
+
+@Entity(tableName = "reminder", indices = [Index("dueAt")])
+data class ReminderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val kind: String,
+    val number: String?,
+    val lookupKey: String?,
+    val displayName: String?,
+    val note: String?,
+    val dueAt: Long,
+    val done: Boolean,
+    val createdAt: Long,
+)
+
+@Entity(tableName = "quick_response")
+data class QuickResponseEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val text: String,
+    val position: Int,
+)
+
+/** "Don't warn me again" acknowledgements for roaming / international prompts. */
+@Entity(tableName = "dismissed_warning", primaryKeys = ["number", "kind"])
+data class DismissedWarningEntity(val number: String, val kind: String, val at: Long)

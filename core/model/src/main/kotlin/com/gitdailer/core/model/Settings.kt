@@ -1,0 +1,50 @@
+package com.gitdailer.core.model
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class AccentColor { SIGNAL_GREEN, AZURE, INDIGO, CORAL, AMBER, GRAPHITE, ROSE, TEAL, DYNAMIC }
+
+enum class KeypadStyle { CIRCLE, SQUIRCLE }
+
+enum class HapticsLevel { OFF, SUBTLE, CRISP }
+
+data class AppearanceSettings(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val accent: AccentColor = AccentColor.SIGNAL_GREEN,
+    val keypadStyle: KeypadStyle = KeypadStyle.CIRCLE,
+    val haptics: HapticsLevel = HapticsLevel.SUBTLE,
+    val dtmfTones: Boolean = true,
+    val highContrast: Boolean = false,
+    val reducedMotion: Boolean = false,
+    val seniorMode: Boolean = false,
+    val glassEffects: Boolean = true,
+)
+
+data class BehaviourSettings(
+    val rememberLastSim: Boolean = true,
+    val roamingWarnings: Boolean = true,
+    val internationalWarnings: Boolean = true,
+    val confirmBeforeCalling: Boolean = false,
+    val showDashboard: Boolean = false,
+    val formatNumbers: Boolean = true,
+    val groupCallLog: Boolean = true,
+    val birthdayReminders: Boolean = false,
+    val privateLockScreen: Boolean = false,
+    val proximityAutoSpeaker: Boolean = false,
+    val preferBluetooth: Boolean = true,
+)
+
+data class ProtectionSettings(
+    val enabled: Boolean = true,
+    val silenceHidden: Boolean = false,
+    val silenceUnknown: Boolean = false,
+    val warnFailedVerification: Boolean = true,
+    val warnFirstTimeCallers: Boolean = false,
+    val warnRepeatedShortCalls: Boolean = true,
+    val quietHoursEnabled: Boolean = false,
+    /** Minutes after midnight. */
+    val quietHoursStart: Int = 22 * 60,
+    val quietHoursEnd: Int = 7 * 60,
+)
+
+data class QuickResponse(val id: Long, val text: String)
