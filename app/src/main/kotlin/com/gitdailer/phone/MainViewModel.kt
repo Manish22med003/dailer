@@ -1,0 +1,44 @@
+package com.gitdailer.phone
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.gitdailer.core.common.AppPermission
+import com.gitdailer.core.common.DialerRole
+import com.gitdailer.core.model.AppearanceSettings
+import com.gitdailer.data.preferences.SettingsRepository
+import com.gitdailer.telecom.CallController
+import com.gitdailer.telecom.core.CallsState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class MainViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val role: DialerRole,
+    calls: CallController,
+) : ViewModel() {
+    /** Null until DataStore has loaded, so the first frame never flashes the wrong screen. */
+    val appearance: StateFlow<AppearanceSettings?> = settings.appearance
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val onboardingDone: StateFlow<Boolean?> = settings.onboardingComplete
+        .map<Boolean, Boolean?> { it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val calls: StateFlow<CallsState> = calls.state
+
+    private val _roleHeld = MutableStateFlow(role.isHeld())
+    val roleHeld: StateFlow<Boolean> = _roleHeld.asStateFlow()
+    fun refreshRole() { _roleHeld.value = role.isHeld() }
+    fun roleAvailable() = role.isAvailable()
+    fun roleRequestIntent() = role.requestIntent()
+
+    val corePermissions: List<String> = AppPermission.core.flatMap { it.permissions }
+
+    fun finishOnboarding() = viewModelScope.launch { settings.setOnboardingComplete(true) }
+}

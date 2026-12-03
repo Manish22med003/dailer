@@ -1,0 +1,173 @@
+package com.gitdailer.feature.settings
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.gitdailer.core.common.CrashJournal
+import com.gitdailer.core.common.DialerRole
+import com.gitdailer.core.model.AppearanceSettings
+import com.gitdailer.core.model.BehaviourSettings
+import com.gitdailer.core.model.BlockRule
+import com.gitdailer.core.model.ContactSummary
+import com.gitdailer.core.model.ProtectionSettings
+import com.gitdailer.core.model.QuickResponse
+import com.gitdailer.core.model.Reminder
+import com.gitdailer.core.model.SpamReport
+import com.gitdailer.data.blocking.BlockedNumber
+import com.gitdailer.data.blocking.BlockedNumbersRepository
+import com.gitdailer.data.contacts.ContactsRepository
+import com.gitdailer.data.contacts.DuplicateFinder
+import com.gitdailer.data.contacts.DuplicateGroup
+import com.gitdailer.data.local.NotesRepository
+import com.gitdailer.data.local.QuickResponsesRepository
+import com.gitdailer.data.local.RemindersRepository
+import com.gitdailer.data.local.RulesRepository
+import com.gitdailer.data.preferences.SettingsRepository
+import com.gitdailer.feature.settings.backup.BackupManager
+import com.gitdailer.feature.settings.backup.RestoreSummary
+import com.gitdailer.telecom.ReminderScheduler
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+private fun <T> kotlinx.coroutines.flow.Flow<T>.stateIn(vm: ViewModel, initial: T): StateFlow<T> =
+    stateIn(vm.viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val role: DialerRole,
+    private val quickResponses: QuickResponsesRepository,
+    private val notes: NotesRepository,
+) : ViewModel() {
+    val appearance = settings.appearance.stateIn(this, AppearanceSettings())
+    val behaviour = settings.behaviour.stateIn(this, BehaviourSettings())
+    val protection = settings.protection.stateIn(this, ProtectionSettings())
+    val responses = quickResponses.responses.stateIn(this, emptyList<QuickResponse>())
+    val noteCount = notes.count.stateIn(this, 0)
+
+    private val _roleHeld = MutableStateFlow(role.isHeld())
+    val roleHeld: StateFlow<Boolean> = _roleHeld.asStateFlow()
+    fun refreshRole() { _roleHeld.value = role.isHeld() }
+    fun roleRequestIntent() = role.requestIntent()
+
+    fun appearance(t: (AppearanceSettings) -> AppearanceSettings) = viewModelScope.launch { settings.updateAppearance(t) }
+    fun behaviour(t: (BehaviourSettings) -> BehaviourSettings) = viewModelScope.launch { settings.updateBehaviour(t) }
+    fun protection(t: (ProtectionSettings) -> ProtectionSettings) = viewModelScope.launch { settings.updateProtection(t) }
+
+    fun saveResponse(id: Long, text: String) = viewModelScope.launch {
+        val trimmed = text.trim().take(MAX_RESPONSE)
+        if (trimmed.isEmpty()) return@launch
+        val position = responses.value.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: responses.value.size
+        quickResponses.save(id, trimmed, position)
+    }
+    fun deleteResponse(id: Long) = viewModelScope.launch { quickResponses.delete(id) }
+
+    fun diagnostics(): String = CrashJournal.snapshot().joinToString("\n")
+    fun clearDiagnostics() = CrashJournal.clear()
+
+    companion object { const val MAX_RESPONSE = 160 }
+}
+
+@HiltViewModel
+class ProtectionViewModel @Inject constructor(
+    private val rules: RulesRepository,
+    private val blocked: BlockedNumbersRepository,
+) : ViewModel() {
+    val ruleList = rules.rules.stateIn(this, emptyList())
+    val reports = rules.reports.stateIn(this, emptyList())
+    val systemBlocked = blocked.blocked.catch { emit(emptyList()) }.stateIn(this, emptyList())
+    val canBlock: Boolean get() = blocked.canBlock()
+
+    fun save(rule: BlockRule) = viewModelScope.launch {
+        rules.save(if (rule.createdAt == 0L) rule.copy(createdAt = System.currentTimeMillis()) else rule)
+    }
+    fun setEnabled(rule: BlockRule, enabled: Boolean) = viewModelScope.launch { rules.save(rule.copy(enabled = enabled)) }
+    fun delete(id: Long) = viewModelScope.launch { rules.delete(id) }
+    fun unreport(number: String) = viewModelScope.launch { rules.unreport(number) }
+    fun unblock(number: String) = viewModelScope.launch { blocked.unblock(number) }
+    fun block(number: String, onResult: (Boolean) -> Unit) = viewModelScope.launch { onResult(blocked.block(number)) }
+}
+
+data class DuplicatesState(val loading: Boolean = true, val hasPermission: Boolean = true, val groups: List<DuplicateGroup> = emptyList())
+
+@HiltViewModel
+class DuplicatesViewModel @Inject constructor(private val contacts: ContactsRepository) : ViewModel() {
+    val state: StateFlow<DuplicatesState> = contacts.contacts
+        .map { DuplicatesState(false, true, DuplicateFinder.find(it)) }
+        .catch { emit(DuplicatesState(false, contacts.hasReadPermission(), emptyList())) }
+        .stateIn(this, DuplicatesState(hasPermission = contacts.hasReadPermission()))
+
+    private val _dismissed = MutableStateFlow<Set<String>>(emptySet())
+    val dismissed: StateFlow<Set<String>> = _dismissed.asStateFlow()
+
+    fun keyOf(g: DuplicateGroup) = g.contacts.map { it.id }.sorted().joinToString(",")
+    fun dismiss(g: DuplicateGroup) { _dismissed.value = _dismissed.value + keyOf(g) }
+
+    /** Links all raw contacts in the group into one aggregate (the platform's "join"). Reversible via split. */
+    fun merge(g: DuplicateGroup, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val first: ContactSummary = g.contacts.first()
+        var ok = true
+        g.contacts.drop(1).forEach { ok = contacts.join(first.id, it.id) && ok }
+        onResult(ok)
+    }
+}
+
+@HiltViewModel
+class RemindersViewModel @Inject constructor(
+    repo: RemindersRepository,
+    private val scheduler: ReminderScheduler,
+) : ViewModel() {
+    val pending = repo.pending.stateIn(this, emptyList<Reminder>())
+    fun cancel(id: Long) = viewModelScope.launch { scheduler.cancel(id) }
+}
+
+sealed interface BackupEvent {
+    data object Exported : BackupEvent
+    data class Restored(val summary: RestoreSummary) : BackupEvent
+    data class VCardsExported(val count: Int) : BackupEvent
+    data class Failed(val reason: String?) : BackupEvent
+}
+
+@HiltViewModel
+class BackupViewModel @Inject constructor(
+    private val backup: BackupManager,
+    private val contacts: ContactsRepository,
+    private val context: android.app.Application,
+) : ViewModel() {
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+    private val _event = MutableStateFlow<BackupEvent?>(null)
+    val event: StateFlow<BackupEvent?> = _event.asStateFlow()
+    fun consumeEvent() { _event.value = null }
+
+    fun export(uri: Uri, includeNotes: Boolean, version: String) = run {
+        backup.export(uri, includeNotes, version).fold({ BackupEvent.Exported }, { BackupEvent.Failed(it.message) })
+    }
+    fun restore(uri: Uri) = run {
+        backup.restore(uri).fold({ BackupEvent.Restored(it) }, { BackupEvent.Failed(it.message) })
+    }
+    fun exportVCards(uri: Uri) = run {
+        runCatching {
+            val keys = contacts.contacts.first().map { it.lookupKey }
+            context.contentResolver.openOutputStream(uri, "wt")?.use { contacts.exportVCards(keys, it) } ?: error("cannot open file")
+        }.fold({ BackupEvent.VCardsExported(it) }, { BackupEvent.Failed(it.message) })
+    }
+    fun canReadContacts() = contacts.hasReadPermission()
+
+    private fun run(block: suspend () -> BackupEvent) {
+        if (_busy.value) return
+        _busy.value = true
+        viewModelScope.launch {
+            _event.value = try { block() } finally { _busy.value = false }
+        }
+    }
+}

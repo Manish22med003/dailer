@@ -143,16 +143,19 @@ class CallNotifications @Inject constructor(
     }
 
     /** Short, non-alarming reason labels. Full explanations live in the app. */
-    fun reasonLabel(code: ReasonCode): String = when (code) {
-        ReasonCode.HIDDEN_NUMBER -> "hidden number"
-        ReasonCode.UNKNOWN_NUMBER -> "not in contacts"
-        ReasonCode.NETWORK_VERIFICATION_FAILED -> "number not verified by network"
-        ReasonCode.REPEATED_SHORT_CALLS -> "repeated short calls"
-        ReasonCode.FIRST_TIME_CALLER -> "first-time caller"
-        ReasonCode.QUIET_HOURS -> "quiet hours"
-        ReasonCode.PREFIX_RULE, ReasonCode.COUNTRY_RULE, ReasonCode.USER_BLOCK_RULE -> "your rule"
-        else -> code.name.lowercase().replace('_', ' ')
-    }
+    fun reasonLabel(code: ReasonCode): String = context.getString(
+        when (code) {
+            ReasonCode.HIDDEN_NUMBER -> R.string.reason_hidden
+            ReasonCode.UNKNOWN_NUMBER -> R.string.reason_unknown
+            ReasonCode.NETWORK_VERIFICATION_FAILED -> R.string.reason_unverified
+            ReasonCode.REPEATED_SHORT_CALLS -> R.string.reason_repeated
+            ReasonCode.FIRST_TIME_CALLER -> R.string.reason_first_time
+            ReasonCode.QUIET_HOURS -> R.string.reason_quiet_hours
+            ReasonCode.REPORTED_BY_YOU -> R.string.reason_reported
+            ReasonCode.SYSTEM_BLOCKED -> R.string.reason_blocked
+            else -> R.string.reason_rule
+        },
+    )
 
     private fun photo(c: CallSnapshot): Bitmap? {
         val uri = c.photoUri ?: return null

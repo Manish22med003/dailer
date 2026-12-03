@@ -50,7 +50,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun behaviourNow(): BehaviourSettings = behaviour.first()
     suspend fun protectionNow(): ProtectionSettings = protection.first()
 
-    suspend fun updateAppearance(transform: (AppearanceSettings) -> AppearanceSettings) = store.edit { p ->
+    suspend fun updateAppearance(transform: (AppearanceSettings) -> AppearanceSettings) { store.edit { p ->
         val n = transform(p.toAppearance())
         p[K.themeMode] = n.themeMode.name
         p[K.accent] = n.accent.name
@@ -61,9 +61,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.reducedMotion] = n.reducedMotion
         p[K.senior] = n.seniorMode
         p[K.glass] = n.glassEffects
-    }
+    } }
 
-    suspend fun updateBehaviour(transform: (BehaviourSettings) -> BehaviourSettings) = store.edit { p ->
+    suspend fun updateBehaviour(transform: (BehaviourSettings) -> BehaviourSettings) { store.edit { p ->
         val n = transform(p.toBehaviour())
         p[K.rememberLastSim] = n.rememberLastSim
         p[K.roamingWarn] = n.roamingWarnings
@@ -76,9 +76,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.privateLock] = n.privateLockScreen
         p[K.proxSpeaker] = n.proximityAutoSpeaker
         p[K.preferBt] = n.preferBluetooth
-    }
+    } }
 
-    suspend fun updateProtection(transform: (ProtectionSettings) -> ProtectionSettings) = store.edit { p ->
+    suspend fun updateProtection(transform: (ProtectionSettings) -> ProtectionSettings) { store.edit { p ->
         val n = transform(p.toProtection())
         p[K.protEnabled] = n.enabled
         p[K.silenceHidden] = n.silenceHidden
@@ -89,16 +89,16 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.quietOn] = n.quietHoursEnabled
         p[K.quietStart] = n.quietHoursStart
         p[K.quietEnd] = n.quietHoursEnd
-    }
+    } }
 
-    suspend fun setOnboardingComplete(done: Boolean) = store.edit { it[K.onboardingDone] = done }
+    suspend fun setOnboardingComplete(done: Boolean) { store.edit { it[K.onboardingDone] = done } }
 
     /** Raw export of all settings for backups (key → string value). */
     suspend fun exportAll(): Map<String, String> = store.data.first().asMap().mapKeys { it.key.name }.mapValues { it.value.toString() }
 
-    suspend fun importAll(values: Map<String, String>) = store.edit { p ->
+    suspend fun importAll(values: Map<String, String>) { store.edit { p ->
         values.forEach { (k, v) -> applyRaw(p, k, v) }
-    }
+    } }
 
     suspend fun clearAll() = store.edit { it.clear() }
 

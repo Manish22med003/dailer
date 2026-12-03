@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="done">Done</string>
+    <string name="add">Add</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+
+    <!-- Home -->
+    <string name="default_app_title">Default phone app</string>
+    <string name="default_app_held">Git Dailer handles your calls.</string>
+    <string name="default_app_missing">Set Git Dailer as your default phone app to answer calls, see the in-call screen and filter spam.</string>
+    <string name="default_app_set">Set as default</string>
+    <string name="default_app_unavailable">This device doesn\'t let apps become the default phone app.</string>
+    <string name="section_general">General</string>
+    <string name="section_data">Your data</string>
+    <string name="section_support">Support</string>
+    <string name="appearance">Appearance</string>
+    <string name="calling">Calling</string>
+    <string name="protection">Spam &amp; protection</string>
+    <string name="quick_responses">Quick responses</string>
+    <string name="reminders">Reminders</string>
+    <string name="duplicates">Duplicate contacts</string>
+    <string name="backup">Backup &amp; restore</string>
+    <string name="permissions">Permissions</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="about">About</string>
+    <string name="licences">Open-source licences</string>
+
+    <!-- Appearance -->
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="accent">Accent colour</string>
+    <string name="accent_dynamic">Wallpaper</string>
+    <string name="accent_dynamic_unsupported">Wallpaper colours need Android 12 or later.</string>
+    <string name="keypad_style">Keypad keys</string>
+    <string name="keypad_circle">Circles</string>
+    <string name="keypad_squircle">Rounded squares</string>
+    <string name="haptics">Haptic feedback</string>
+    <string name="haptics_off">Off</string>
+    <string name="haptics_subtle">Subtle</string>
+    <string name="haptics_crisp">Crisp</string>
+    <string name="dtmf">Keypad tones</string>
+    <string name="dtmf_sub">Play tones when you tap the keypad. Respects the system Dial pad tones setting.</string>
+    <string name="glass">Glass effects</string>
+    <string name="glass_sub">Blur behind bars and sheets. Turn off to save battery on older phones.</string>
+    <string name="high_contrast">High contrast</string>
+    <string name="high_contrast_sub">Stronger text and borders, solid surfaces.</string>
+    <string name="reduced_motion">Reduce motion</string>
+    <string name="reduced_motion_sub">Replaces springs and slides with simple fades.</string>
+    <string name="senior_mode">Larger layout</string>
+    <string name="senior_mode_sub">Bigger text, keys and touch targets.</string>
+    <string name="accent_name_signal_green">Signal green</string>
+    <string name="accent_name_azure">Azure</string>
+    <string name="accent_name_indigo">Indigo</string>
+    <string name="accent_name_coral">Coral</string>
+    <string name="accent_name_amber">Amber</string>
+    <string name="accent_name_graphite">Graphite</string>
+    <string name="accent_name_rose">Rose</string>
+    <string name="accent_name_teal">Teal</string>
+
+    <!-- Calling -->
+    <string name="remember_last_sim">Suggest the last SIM used</string>
+    <string name="remember_last_sim_sub">When no SIM is set for a contact or number, use the SIM you last called with.</string>
+    <string name="roaming_warnings">Warn when roaming</string>
+    <string name="international_warnings">Warn before international calls</string>
+    <string name="group_log">Group similar calls</string>
+    <string name="group_log_sub">Show consecutive calls from the same number on one row.</string>
+    <string name="private_lock">Hide caller details on lock screen</string>
+    <string name="private_lock_sub">Call notifications show \"Incoming call\" until you unlock.</string>
+    <string name="sim_assignments">Per-contact SIM choices are set from each contact or call\'s details page.</string>
+    <string name="call_settings_system">Carrier &amp; call settings</string>
+    <string name="call_settings_system_sub">Call forwarding, waiting and caller ID are managed by your carrier in the system settings.</string>
+    <string name="call_settings_unavailable">System call settings aren\'t available on this device.</string>
+
+    <!-- Quick responses -->
+    <string name="quick_responses_sub">Sent as a text message when you decline a call with a reply.</string>
+    <string name="add_response">Add response</string>
+    <string name="edit_response">Edit response</string>
+    <string name="response_hint">Message</string>
+    <string name="no_responses">No quick responses. Add one to decline calls with a text.</string>
+
+    <!-- Protection -->
+    <string name="protection_enabled">Call protection</string>
+    <string name="protection_enabled_sub">Screens calls on this phone. Nothing is sent anywhere.</string>
+    <string name="protection_needs_role">Protection works when Git Dailer is your default phone app.</string>
+    <string name="silence_hidden">Silence hidden numbers</string>
+    <string name="silence_unknown">Silence callers not in contacts</string>
+    <string name="silence_unknown_sub">Calls from numbers you\'ve called recently still ring.</string>
+    <string name="warn_verification">Warn about failed caller verification</string>
+    <string name="warn_first">Label first-time callers</string>
+    <string name="warn_short">Warn about repeated short calls</string>
+    <string name="quiet_hours">Quiet hours</string>
+    <string name="quiet_hours_sub">Silence callers not in contacts during these hours.</string>
+    <string name="quiet_from">From</string>
+    <string name="quiet_to">To</string>
+    <string name="rules">Rules</string>
+    <string name="rules_empty">No rules. Rules let you block, silence, warn or always allow numbers by pattern.</string>
+    <string name="add_rule">Add rule</string>
+    <string name="edit_rule">Edit rule</string>
+    <string name="rule_match">Applies to</string>
+    <string name="rule_action">Action</string>
+    <string name="rule_pattern">Number or digits</string>
+    <string name="rule_label">Label (optional)</string>
+    <string name="rule_schedule">Only during set hours</string>
+    <string name="rule_invalid_pattern">Enter at least 2 digits.</string>
+    <string name="rule_invalid_country">Enter a country calling code, like 44.</string>
+    <string name="rule_invalid_schedule">Start and end can\'t be the same.</string>
+    <string name="match_exact">This exact number</string>
+    <string name="match_prefix">Numbers starting with</string>
+    <string name="match_country">Calls from a country code</string>
+    <string name="match_hidden">Hidden numbers</string>
+    <string name="match_unknown">Callers not in contacts</string>
+    <string name="action_allow">Always allow</string>
+    <string name="action_warn">Warn</string>
+    <string name="action_silence">Silence</string>
+    <string name="action_block">Block</string>
+    <string name="blocked_numbers">Blocked numbers</string>
+    <string name="blocked_numbers_sub">Shared with your phone and carrier\'s blocking.</string>
+    <string name="blocked_unavailable">Only the default phone app can manage blocked numbers.</string>
+    <string name="blocked_empty">No blocked numbers.</string>
+    <string name="block_number">Block a number</string>
+    <string name="block_failed">Couldn\'t block this number.</string>
+    <string name="unblock">Unblock</string>
+    <string name="reported_numbers">Numbers you reported</string>
+    <string name="reported_empty">Numbers you report as spam appear here. They\'re kept only on this phone.</string>
+    <string name="remove">Remove</string>
+    <string name="reported_on">Reported %1$s</string>
+    <string name="number_hint">Phone number</string>
+
+    <!-- Duplicates -->
+    <string name="duplicates_sub">Linking keeps every account\'s copy and shows them as one contact. You can unlink later from the contact.</string>
+    <string name="duplicates_none">No duplicates found.</string>
+    <string name="duplicates_permission">Allow contacts access to look for duplicates.</string>
+    <string name="allow">Allow</string>
+    <string name="reason_same_number">Same phone number</string>
+    <string name="reason_same_name">Same name</string>
+    <string name="link">Link</string>
+    <string name="ignore">Ignore</string>
+    <string name="link_done">Contacts linked.</string>
+    <string name="link_failed">Couldn\'t link these contacts.</string>
+
+    <!-- Reminders -->
+    <string name="reminders_empty">No reminders. When a call comes in, tap Remind me to get a call-back reminder.</string>
+    <string name="reminder_cancel">Cancel reminder</string>
+    <string name="reminder_due">%1$s · %2$s</string>
+
+    <!-- Backup -->
+    <string name="backup_intro">Back up Git Dailer\'s own data to a file you choose: settings, rules, reported numbers, SIM choices, favourites order, quick responses and pending reminders. Contacts and call history are kept by your phone and aren\'t included.</string>
+    <string name="backup_include_notes">Include private notes</string>
+    <string name="backup_include_notes_sub">Notes are encrypted on this phone but are written to the backup file as plain text.</string>
+    <string name="backup_export">Back up to file</string>
+    <string name="backup_restore">Restore from file</string>
+    <string name="backup_restore_sub">Settings are replaced. Rules, notes and reminders are added to what you have.</string>
+    <string name="backup_done">Backup saved.</string>
+    <string name="restore_done">Restored %1$d rules, %2$d notes, %3$d reminders and %4$d SIM choices.</string>
+    <string name="backup_failed">That didn\'t work: %1$s</string>
+    <string name="backup_failed_generic">That didn\'t work.</string>
+    <string name="vcard_export">Export contacts (vCard)</string>
+    <string name="vcard_export_sub">Saves all visible contacts as a .vcf file.</string>
+    <string name="vcard_done">Exported %1$d contacts.</string>
+    <string name="vcard_permission">Allow contacts access to export them.</string>
+    <string name="no_file_app">No app is available to choose a file.</string>
+
+    <!-- Permissions -->
+    <string name="permissions_intro">Git Dailer works with whatever you allow. Each permission unlocks a specific feature.</string>
+    <string name="perm_phone">Phone</string>
+    <string name="perm_phone_sub">Place calls and see your SIMs.</string>
+    <string name="perm_call_log">Call history</string>
+    <string name="perm_call_log_sub">Show recent calls.</string>
+    <string name="perm_contacts">Contacts</string>
+    <string name="perm_contacts_sub">Show names and photos; search and edit contacts.</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_notifications_sub">Show calls, missed calls and reminders.</string>
+    <string name="perm_bluetooth">Nearby devices</string>
+    <string name="perm_bluetooth_sub">Show Bluetooth headset names during calls.</string>
+    <string name="perm_fullscreen">Full-screen incoming calls</string>
+    <string name="perm_fullscreen_sub">Show the call screen over the lock screen.</string>
+    <string name="granted">Allowed</string>
+    <string name="not_granted">Not allowed</string>
+    <string name="manage">Manage</string>
+
+    <!-- Diagnostics -->
+    <string name="diagnostics_intro">Recent errors recorded on this phone, with phone numbers and names removed. Nothing is uploaded; share it only if you choose to.</string>
+    <string name="diagnostics_empty">No errors recorded since the app started.</string>
+    <string name="diagnostics_share">Share report</string>
+    <string name="diagnostics_clear">Clear</string>
+    <string name="diagnostics_device">Device</string>
+
+    <!-- About -->
+    <string name="version">Version</string>
+    <string name="about_privacy">Private by design</string>
+    <string name="about_privacy_body">Git Dailer has no internet permission. Your calls, contacts, notes and rules never leave this phone unless you export them.</string>
+    <string name="licences_intro">Git Dailer is built with these open-source projects. Thank you to their authors.</string>
+    <string name="licence_view">View licence</string>
+    <string name="licence_modified">Includes code adapted from this project.</string>
+</resources>

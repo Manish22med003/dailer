@@ -10,16 +10,25 @@ object DialInput {
     fun backspace(current: String): String = current.dropLast(1)
 
     /** Keeps dialable characters from pasted text; letters are converted with the keypad map (1-800-FLOWERS). */
+    /**
+     * Keeps dialable characters. Letters become keypad digits only inside a whitespace-separated
+     * token that already contains a digit (vanity numbers like "1-800-FLOWERS"), so surrounding
+     * words in pasted text are dropped.
+     */
     fun sanitizePaste(text: String): String {
         val out = StringBuilder()
-        for ((i, c) in text.withIndex()) {
-            when {
-                DIALABLE.matches(c.toString()) -> if (c != '+' || out.isEmpty()) out.append(c)
-                c.isLetter() && text.take(i).any { it.isDigit() } -> letterToDigit(c)?.let(out::append)
+        for (token in text.split(WHITESPACE)) {
+            val vanity = token.any { it.isDigit() }
+            for (c in token) {
+                when {
+                    DIALABLE.matches(c.toString()) -> if (c != '+' || out.isEmpty()) out.append(c)
+                    vanity && c.isLetter() -> letterToDigit(c)?.let(out::append)
+                }
             }
         }
         return out.toString().take(MAX_LENGTH)
     }
+    private val WHITESPACE = Regex("\\s+")
 
     fun letterToDigit(c: Char): Char? = when (c.lowercaseChar()) {
         in "abc" -> '2'; in "def" -> '3'; in "ghi" -> '4'; in "jkl" -> '5'

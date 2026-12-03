@@ -1,0 +1,392 @@
+package com.gitdailer.feature.contacts.detail
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ContentUris
+import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
+import android.provider.ContactsContract
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gitdailer.core.designsystem.component.BareIconButton
+import com.gitdailer.core.designsystem.component.CapsuleAction
+import com.gitdailer.core.designsystem.component.CollapsingGlassBar
+import com.gitdailer.core.designsystem.component.ContactAvatar
+import com.gitdailer.core.designsystem.component.EmptyState
+import com.gitdailer.core.designsystem.component.GroupedSection
+import com.gitdailer.core.designsystem.component.RowSeparator
+import com.gitdailer.core.designsystem.component.SectionHeader
+import com.gitdailer.core.designsystem.component.SettingsNavRow
+import com.gitdailer.core.designsystem.component.SettingsToggleRow
+import com.gitdailer.core.designsystem.icon.DialerIcons
+import com.gitdailer.core.designsystem.theme.DialerTheme
+import com.gitdailer.core.model.ContactNote
+import com.gitdailer.core.ui.ActionSheet
+import com.gitdailer.core.ui.CallRequest
+import com.gitdailer.core.ui.Formatters
+import com.gitdailer.core.ui.SheetAction
+import com.gitdailer.core.ui.rememberCallLauncher
+import com.gitdailer.feature.contacts.R
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ContactDetailScreen(
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit,
+    vm: ContactDetailViewModel = hiltViewModel(),
+) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val launcher = rememberCallLauncher()
+    val listState = rememberLazyListState()
+    val colors = DialerTheme.colors
+    var simSheet by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var noteEditor by remember { mutableStateOf<ContactNote?>(null) }
+    var newNote by rememberSaveable { mutableStateOf(false) }
+    val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == android.app.Activity.RESULT_OK) {
+            @Suppress("DEPRECATION")
+            val uri = r.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            vm.setRingtone(uri?.toString())
+        }
+    }
+    fun open(intent: Intent) = try { context.startActivity(intent) } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.no_app, Toast.LENGTH_SHORT).show()
+    }
+    fun copy(text: String) {
+        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("contact", text))
+        Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+    }
+
+    val c = s.contact
+    Box(Modifier.fillMaxSize()) {
+        if (c == null) {
+            if (!s.loading) {
+                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).padding(top = 60.dp)) {
+                    EmptyState(DialerIcons.Person, stringResource(R.string.contact_not_found), "")
+                }
+            }
+        } else LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
+            item { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(56.dp)) }
+            item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ContactAvatar(c.displayName, c.photoUri ?: c.thumbnailUri, c.lookupKey, 120.dp)
+                    Spacer(Modifier.height(14.dp))
+                    Text(c.displayName, style = DialerTheme.typography.display, color = colors.textPrimary, textAlign = TextAlign.Center)
+                    val org = listOfNotNull(c.organization?.title, c.organization?.company).filter { it.isNotBlank() }.joinToString(" · ")
+                    if (org.isNotEmpty()) Text(org, style = DialerTheme.typography.callout, color = colors.textSecondary, textAlign = TextAlign.Center)
+                    c.nickname?.takeIf { it.isNotBlank() }?.let { Text("“$it”", style = DialerTheme.typography.footnote, color = colors.textSecondary) }
+                }
+            }
+            item {
+                val primary = c.phones.firstOrNull()
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CapsuleAction(DialerIcons.Call, stringResource(R.string.call), { primary?.let { launcher.call(CallRequest(it.number, c.lookupKey)) } }, Modifier.weight(1f), enabled = primary != null, highlight = true)
+                    CapsuleAction(DialerIcons.Message, stringResource(R.string.message), { primary?.let { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", it.number, null))) } }, Modifier.weight(1f), enabled = primary != null)
+                    val email = c.emails.firstOrNull()
+                    CapsuleAction(DialerIcons.Mail, stringResource(R.string.mail), { email?.let { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", it.value, null))) } }, Modifier.weight(1f), enabled = email != null)
+                    CapsuleAction(if (c.starred) DialerIcons.Star else DialerIcons.StarOutline,
+                        stringResource(if (c.starred) R.string.favourite_remove else R.string.favourite_add), { vm.toggleStar() }, Modifier.weight(1f), highlight = c.starred)
+                }
+            }
+            if (c.isReadOnly) item { Text(stringResource(R.string.read_only_contact), style = DialerTheme.typography.footnote, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 24.dp)) }
+            if (c.phones.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.phone_numbers)) }
+                item {
+                    GroupedSection {
+                        c.phones.forEachIndexed { i, p ->
+                            val label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(context.resources, p.type, p.label).toString()
+                            InfoRow(
+                                label = if (p.isPrimary && c.phones.size > 1) "$label · ${stringResource(R.string.primary)}" else label,
+                                value = vm.format(p.number),
+                                icon = DialerIcons.Call,
+                                onClick = { launcher.call(CallRequest(p.number, c.lookupKey)) },
+                                onLongClick = { copy(p.number) },
+                                trailingIcon = DialerIcons.Message,
+                                trailingLabel = stringResource(R.string.message),
+                                onTrailing = { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", p.number, null))) },
+                            )
+                            if (i < c.phones.lastIndex) RowSeparator(inset = 20.dp)
+                        }
+                    }
+                }
+            }
+            if (c.emails.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.emails)) }
+                item {
+                    GroupedSection {
+                        c.emails.forEachIndexed { i, e ->
+                            InfoRow(ContactsContract.CommonDataKinds.Email.getTypeLabel(context.resources, e.type, e.label).toString(), e.value, DialerIcons.Mail,
+                                { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", e.value, null))) }, { copy(e.value) })
+                            if (i < c.emails.lastIndex) RowSeparator(inset = 20.dp)
+                        }
+                    }
+                }
+            }
+            if (c.addresses.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.addresses)) }
+                item {
+                    GroupedSection {
+                        c.addresses.forEachIndexed { i, a ->
+                            InfoRow(ContactsContract.CommonDataKinds.StructuredPostal.getTypeLabel(context.resources, a.type, a.label).toString(), a.value, DialerIcons.Location,
+                                { open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(a.value)))) }, { copy(a.value) })
+                            if (i < c.addresses.lastIndex) RowSeparator(inset = 20.dp)
+                        }
+                    }
+                }
+            }
+            if (c.websites.isNotEmpty() || c.events.isNotEmpty() || c.relations.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.more_info)) }
+                item {
+                    GroupedSection {
+                        c.websites.forEach { w ->
+                            InfoRow(stringResource(R.string.websites), w, DialerIcons.Web, {
+                                val url = if (w.startsWith("http", true)) w else "https://$w"
+                                open(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }, { copy(w) })
+                        }
+                        c.events.forEach { e ->
+                            val label = ContactsContract.CommonDataKinds.Event.getTypeLabel(context.resources, e.type, e.label).toString()
+                            InfoRow(label, EventDates.display(e.startDate), if (e.type == ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) DialerIcons.Cake else DialerIcons.Event, {}, { copy(e.startDate) })
+                        }
+                        c.relations.forEach { r ->
+                            InfoRow(ContactsContract.CommonDataKinds.Relation.getTypeLabel(context.resources, r.type, r.label).toString(), r.value, DialerIcons.Person, {}, { copy(r.value) })
+                        }
+                    }
+                }
+            }
+            if (!c.note.isNullOrBlank()) {
+                item { SectionHeader(stringResource(R.string.notes)) }
+                item { GroupedSection { Text(c.note.orEmpty(), style = DialerTheme.typography.body, color = colors.textPrimary, modifier = Modifier.padding(16.dp)) } }
+            }
+            item { SectionHeader(stringResource(R.string.private_notes)) { BareIconButton(DialerIcons.Add, stringResource(R.string.add_private_note), { newNote = true }) } }
+            item {
+                GroupedSection {
+                    if (s.notes.isEmpty()) {
+                        Text(stringResource(R.string.private_notes_hint), style = DialerTheme.typography.footnote, color = colors.textSecondary, modifier = Modifier.padding(16.dp))
+                    }
+                    s.notes.forEachIndexed { i, n ->
+                        Column(Modifier.fillMaxWidth().combinedClickable(onClick = { noteEditor = n }).padding(16.dp)) {
+                            Text(n.text, style = DialerTheme.typography.body, color = colors.textPrimary)
+                            Text(Formatters.relativeDay(context, n.updatedAt), style = DialerTheme.typography.caption, color = colors.textSecondary)
+                        }
+                        if (i < s.notes.lastIndex) RowSeparator(inset = 16.dp)
+                    }
+                }
+            }
+            if (c.thirdPartyActions.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.connected_apps)) }
+                item {
+                    GroupedSection {
+                        c.thirdPartyActions.forEach { a ->
+                            InfoRow(a.detail ?: a.packageName.orEmpty(), a.summary, DialerIcons.Chevron, {
+                                val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, a.dataId)
+                                open(Intent(Intent.ACTION_VIEW).setDataAndType(uri, a.mimeType))
+                            }, {})
+                        }
+                    }
+                }
+            }
+            if (s.recentCalls.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.recent_calls)) }
+                item {
+                    GroupedSection {
+                        s.recentCalls.forEach { e ->
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Formatters.typeIcon(e.type), null, tint = Formatters.typeTint(e.type))
+                                Spacer(Modifier.padding(start = 12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(Formatters.typeLabel(context, e.type), style = DialerTheme.typography.callout, color = colors.textPrimary)
+                                    Text(vm.format(e.number), style = DialerTheme.typography.caption, color = colors.textSecondary)
+                                }
+                                Text(Formatters.relativeDay(context, e.date), style = DialerTheme.typography.footnote, color = colors.textSecondary)
+                            }
+                        }
+                    }
+                }
+            }
+            item { SectionHeader(stringResource(R.string.call_settings)) }
+            item {
+                GroupedSection {
+                    if (s.sims.isNotEmpty()) {
+                        SettingsNavRow(stringResource(R.string.sim_for_contact), { simSheet = true }, icon = DialerIcons.Sim,
+                            value = s.sims.firstOrNull { it.key == s.simPreference }?.label ?: stringResource(R.string.sim_auto))
+                        RowSeparator(inset = 64.dp)
+                    }
+                    if (!c.isReadOnly) {
+                        SettingsNavRow(stringResource(R.string.ringtone), {
+                            ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+                                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+                                .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, c.customRingtone?.let(Uri::parse)))
+                        }, icon = DialerIcons.Bell, value = if (c.customRingtone == null) stringResource(R.string.ringtone_default) else null)
+                        RowSeparator(inset = 64.dp)
+                        SettingsToggleRow(stringResource(R.string.send_to_voicemail), c.sendToVoicemail, { vm.setSendToVoicemail(it) }, icon = DialerIcons.Voicemail)
+                        RowSeparator(inset = 64.dp)
+                    }
+                    SettingsNavRow(stringResource(R.string.share_contact), {
+                        val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_VCARD_URI, c.lookupKey)
+                        open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(ContactsContract.Contacts.CONTENT_VCARD_TYPE)
+                            .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+                    }, icon = DialerIcons.Share)
+                    if (s.canBlock && c.phones.isNotEmpty()) {
+                        RowSeparator(inset = 64.dp)
+                        val allBlocked = s.blockedCount == c.phones.size
+                        SettingsNavRow(stringResource(if (allBlocked) R.string.unblock_contact else R.string.block_contact), {
+                            vm.setBlocked(!allBlocked) { ok -> if (ok) Toast.makeText(context, if (allBlocked) R.string.unblocked_done else R.string.blocked_done, Toast.LENGTH_SHORT).show() }
+                        }, icon = DialerIcons.Blocked, destructive = !allBlocked)
+                    }
+                    if (!c.isReadOnly) {
+                        RowSeparator(inset = 64.dp)
+                        SettingsNavRow(stringResource(R.string.delete_contact), { confirmDelete = true }, icon = DialerIcons.Delete, destructive = true)
+                    }
+                }
+            }
+            item {
+                val names = c.accounts.map { it.name ?: context.getString(R.string.device_account) }.distinct().joinToString(", ")
+                if (names.isNotEmpty()) Text(stringResource(R.string.accounts_label, names), style = DialerTheme.typography.caption, color = colors.textTertiary,
+                    modifier = Modifier.fillMaxWidth().padding(20.dp), textAlign = TextAlign.Center)
+            }
+            item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
+        }
+        CollapsingGlassBar(
+            title = c?.displayName.orEmpty(), listState = listState,
+            navigation = { BareIconButton(DialerIcons.Back, stringResource(R.string.back), onBack) },
+            actions = { if (c != null && !c.isReadOnly) BareIconButton(DialerIcons.Edit, stringResource(R.string.edit), { onEdit(c.lookupKey) }) },
+        )
+    }
+
+    if (simSheet) {
+        ActionSheet(stringResource(R.string.sim_for_contact), null, buildList {
+            add(SheetAction(stringResource(R.string.sim_auto), DialerIcons.Sim) { vm.setSim(null) })
+            s.sims.forEach { sim -> add(SheetAction(sim.label, DialerIcons.Sim) { vm.setSim(sim.key) }) }
+        }) { simSheet = false }
+    }
+    if (confirmDelete && c != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            text = { Text(stringResource(R.string.delete_contact_confirm, c.displayName)) },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete { if (it) onBack() } }) { Text(stringResource(R.string.delete), color = colors.danger) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (newNote || noteEditor != null) {
+        val existing = noteEditor
+        NoteDialog(
+            initial = existing?.text.orEmpty(),
+            onSave = { vm.saveNote(it, existing?.id ?: 0); newNote = false; noteEditor = null },
+            onDelete = existing?.let { n -> { vm.deleteNote(n.id); noteEditor = null } },
+            onDismiss = { newNote = false; noteEditor = null },
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun InfoRow(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    trailingIcon: ImageVector? = null,
+    trailingLabel: String? = null,
+    onTrailing: (() -> Unit)? = null,
+) {
+    val colors = DialerTheme.colors
+    Row(
+        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = DialerTheme.typography.footnote, color = colors.textSecondary)
+            Text(value, style = DialerTheme.typography.body, color = colors.accent)
+        }
+        if (trailingIcon != null && onTrailing != null) BareIconButton(trailingIcon, trailingLabel.orEmpty(), onTrailing)
+        else Icon(icon, null, tint = colors.textTertiary)
+    }
+}
+
+@Composable
+private fun NoteDialog(initial: String, onSave: (String) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.private_notes)) },
+        text = {
+            Column {
+                OutlinedTextField(text, { text = it }, placeholder = { Text(stringResource(R.string.note_placeholder)) }, minLines = 3,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.private_notes_hint), style = DialerTheme.typography.caption, color = DialerTheme.colors.textSecondary)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(text) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.save)) } },
+        dismissButton = {
+            Row {
+                if (onDelete != null) TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = DialerTheme.colors.danger) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+    )
+}
+
+/** Formats contact event dates ("1990-05-14" or "--05-14") for display. */
+object EventDates {
+    fun display(raw: String, locale: java.util.Locale = java.util.Locale.getDefault()): String {
+        val noYear = Regex("""--(\d{2})-(\d{2})""").matchEntire(raw)
+        return try {
+            if (noYear != null) {
+                val md = java.time.MonthDay.of(noYear.groupValues[1].toInt(), noYear.groupValues[2].toInt())
+                md.format(java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "d MMMM"), locale))
+            } else {
+                java.time.LocalDate.parse(raw.take(10)).format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(locale))
+            }
+        } catch (_: Exception) { raw }
+    }
+}

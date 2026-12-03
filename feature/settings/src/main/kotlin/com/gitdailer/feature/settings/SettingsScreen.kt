@@ -1,0 +1,180 @@
+package com.gitdailer.feature.settings
+
+import android.content.ActivityNotFoundException
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gitdailer.core.designsystem.component.BannerTone
+import com.gitdailer.core.designsystem.component.Banner
+import com.gitdailer.core.designsystem.component.BareIconButton
+import com.gitdailer.core.designsystem.component.CollapsingGlassBar
+import com.gitdailer.core.designsystem.component.GroupedSection
+import com.gitdailer.core.designsystem.component.LargeTitle
+import com.gitdailer.core.designsystem.component.RowSeparator
+import com.gitdailer.core.designsystem.component.SectionHeader
+import com.gitdailer.core.designsystem.component.SettingsNavRow
+import com.gitdailer.core.designsystem.icon.DialerIcons
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Key
+
+enum class SettingsPage {
+    HOME, APPEARANCE, CALLING, QUICK_RESPONSES, PROTECTION, REMINDERS, DUPLICATES, BACKUP,
+    PERMISSIONS, DIAGNOSTICS, ABOUT, LICENCES,
+}
+
+/**
+ * Settings root. Sub-pages are a saveable in-module back stack so the app's navigation graph only
+ * needs one destination. [start] opens directly on a page (e.g. from a "Manage rules" shortcut).
+ */
+@Composable
+fun SettingsScreen(
+    appVersion: String,
+    onBack: () -> Unit,
+    start: SettingsPage = SettingsPage.HOME,
+) {
+    val stack = rememberSaveable(saver = listSaver(save = { s -> s.map { it.name } }, restore = { l -> mutableStateListOf(*l.map(SettingsPage::valueOf).toTypedArray()) })) {
+        mutableStateListOf(start)
+    }
+    val pop: () -> Unit = { if (stack.size > 1) stack.removeAt(stack.lastIndex) else onBack() }
+    val push: (SettingsPage) -> Unit = { stack.add(it) }
+    BackHandler(onBack = pop)
+
+    AnimatedContent(stack.last(), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "settingsPage") { page ->
+        when (page) {
+            SettingsPage.HOME -> SettingsHome(pop, push)
+            SettingsPage.APPEARANCE -> AppearancePage(pop)
+            SettingsPage.CALLING -> CallingPage(pop)
+            SettingsPage.QUICK_RESPONSES -> QuickResponsesPage(pop)
+            SettingsPage.PROTECTION -> ProtectionPage(pop)
+            SettingsPage.REMINDERS -> RemindersPage(pop)
+            SettingsPage.DUPLICATES -> DuplicatesPage(pop)
+            SettingsPage.BACKUP -> BackupPage(pop, appVersion)
+            SettingsPage.PERMISSIONS -> PermissionsPage(pop)
+            SettingsPage.DIAGNOSTICS -> DiagnosticsPage(pop, appVersion)
+            SettingsPage.ABOUT -> AboutPage(pop, appVersion, onLicences = { push(SettingsPage.LICENCES) })
+            SettingsPage.LICENCES -> LicencesPage(pop)
+        }
+    }
+}
+
+/** Shared page frame: large title that collapses into a glass bar with a back button. */
+@Composable
+internal fun SettingsPageFrame(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+    val listState = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
+            item { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(52.dp)) }
+            item { LargeTitle(title) }
+            content()
+            item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
+        }
+        CollapsingGlassBar(
+            title = title, listState = listState,
+            navigation = { BareIconButton(DialerIcons.Back, stringResource(R.string.back), onBack) },
+        )
+    }
+}
+
+internal val SettingsGreen = Color(0xFF34C759)
+internal val SettingsBlue = Color(0xFF0A84FF)
+internal val SettingsRed = Color(0xFFFF453A)
+internal val SettingsOrange = Color(0xFFFF9F0A)
+internal val SettingsPurple = Color(0xFFBF5AF2)
+internal val SettingsGray = Color(0xFF8E8E93)
+internal val SettingsTeal = Color(0xFF30B0C7)
+internal val SettingsIndigo = Color(0xFF5E5CE6)
+
+@Composable
+private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
+    val vm: SettingsViewModel = hiltViewModel()
+    val roleHeld by vm.roleHeld.collectAsStateWithLifecycle()
+    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { vm.refreshRole() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshRole() }
+
+    SettingsPageFrame(stringResource(R.string.settings), onBack) {
+        item {
+            if (roleHeld) {
+                Banner(DialerIcons.ShieldOk, stringResource(R.string.default_app_held))
+            } else {
+                val intent = vm.roleRequestIntent()
+                if (intent != null) {
+                    Banner(
+                        DialerIcons.Warning, stringResource(R.string.default_app_missing), tone = BannerTone.Warning,
+                        actionLabel = stringResource(R.string.default_app_set),
+                        onAction = { try { roleLauncher.launch(intent) } catch (_: ActivityNotFoundException) { } },
+                    )
+                } else {
+                    Banner(DialerIcons.Info, stringResource(R.string.default_app_unavailable), tone = BannerTone.Warning)
+                }
+            }
+        }
+        item { SectionHeader(stringResource(R.string.section_general)) }
+        item {
+            GroupedSection {
+                SettingsNavRow(stringResource(R.string.appearance), { open(SettingsPage.APPEARANCE) }, DialerIcons.Palette, SettingsIndigo)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.calling), { open(SettingsPage.CALLING) }, DialerIcons.Call, SettingsGreen)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.quick_responses), { open(SettingsPage.QUICK_RESPONSES) }, DialerIcons.Message, SettingsBlue)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.protection), { open(SettingsPage.PROTECTION) }, DialerIcons.Shield, SettingsRed)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.reminders), { open(SettingsPage.REMINDERS) }, Icons.Rounded.Alarm, SettingsOrange)
+            }
+        }
+        item { SectionHeader(stringResource(R.string.section_data)) }
+        item {
+            GroupedSection {
+                SettingsNavRow(stringResource(R.string.duplicates), { open(SettingsPage.DUPLICATES) }, Icons.Rounded.Group, SettingsTeal)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.backup), { open(SettingsPage.BACKUP) }, Icons.Rounded.CloudUpload, SettingsBlue)
+            }
+        }
+        item { SectionHeader(stringResource(R.string.section_support)) }
+        item {
+            GroupedSection {
+                SettingsNavRow(stringResource(R.string.permissions), { open(SettingsPage.PERMISSIONS) }, Icons.Rounded.Key, SettingsGray)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.diagnostics), { open(SettingsPage.DIAGNOSTICS) }, Icons.Rounded.BugReport, SettingsGray)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.about), { open(SettingsPage.ABOUT) }, DialerIcons.Info, SettingsGray)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.licences), { open(SettingsPage.LICENCES) }, Icons.Rounded.Code, SettingsGray)
+            }
+        }
+    }
+}

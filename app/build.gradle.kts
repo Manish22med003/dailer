@@ -3,6 +3,7 @@ plugins {
     id("gitdailer.android.compose")
     id("gitdailer.android.hilt")
 }
+
 android {
     namespace = "com.gitdailer.phone"
     defaultConfig {
@@ -10,8 +11,60 @@ android {
         versionCode = providers.gradleProperty("appVersionCode").get().toInt()
         versionName = providers.gradleProperty("appVersionName").get()
     }
+
+    // Release signing comes only from the environment; nothing secret is committed.
+    // Without these variables the release build is signed with the debug key and must not be published.
+    val storeFile = providers.environmentVariable("GITDAILER_KEYSTORE").orNull
+    signingConfigs {
+        if (storeFile != null) create("release") {
+            this.storeFile = file(storeFile)
+            storePassword = providers.environmentVariable("GITDAILER_KEYSTORE_PASSWORD").orNull
+            keyAlias = providers.environmentVariable("GITDAILER_KEY_ALIAS").orNull
+            keyPassword = providers.environmentVariable("GITDAILER_KEY_PASSWORD").orNull
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+    }
+    buildFeatures { buildConfig = true }
+    packaging {
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/*.kotlin_module", "DebugProbesKt.bin")
+    }
+    lint {
+        abortOnError = true
+        checkReleaseBuilds = true
+        warningsAsErrors = false
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "ObsoleteLintCustomCheck")
+    }
 }
+
 dependencies {
+    implementation(project(":core:model"))
     implementation(project(":core:common"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:ui"))
+    implementation(project(":data:preferences"))
+    implementation(project(":data:local"))
+    implementation(project(":telecom:core"))
+    implementation(project(":telecom:service"))
+    implementation(project(":feature:calls"))
+    implementation(project(":feature:contacts"))
+    implementation(project(":feature:incall"))
+    implementation(project(":feature:settings"))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.compose.material.icons.extended)
 }

@@ -1,0 +1,398 @@
+package com.gitdailer.feature.incall
+
+import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gitdailer.core.designsystem.component.CallButton
+import com.gitdailer.core.designsystem.component.ContactAvatar
+import com.gitdailer.core.designsystem.component.Keypad
+import com.gitdailer.core.designsystem.component.PillButton
+import com.gitdailer.core.designsystem.component.PillStyle
+import com.gitdailer.core.designsystem.component.ToggleControl
+import com.gitdailer.core.designsystem.glass.GlassScaffold
+import com.gitdailer.core.designsystem.glass.glass
+import com.gitdailer.core.designsystem.icon.DialerIcons
+import com.gitdailer.core.designsystem.theme.AvatarPalette
+import com.gitdailer.core.designsystem.theme.DialerTheme
+import com.gitdailer.core.model.ReasonCode
+import com.gitdailer.core.model.RuleAction
+import com.gitdailer.core.ui.ActionSheet
+import com.gitdailer.core.ui.SheetAction
+import com.gitdailer.telecom.core.AudioRoute
+import com.gitdailer.telecom.core.AudioRouteType
+import com.gitdailer.telecom.core.CallDuration
+import com.gitdailer.telecom.core.CallSnapshot
+import com.gitdailer.telecom.core.CallState
+import com.gitdailer.telecom.core.DisconnectKind
+import kotlinx.coroutines.delay
+
+@Composable
+fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewModel = hiltViewModel()) {
+    val ui by vm.state.collectAsStateWithLifecycle()
+    val s = ui.calls
+    val controls = ui.controls
+    val primary = s.primary ?: s.lastEnded
+    var keypad by rememberSaveable { mutableStateOf(false) }
+    var dtmf by rememberSaveable { mutableStateOf("") }
+    var replySheet by remember { mutableStateOf(false) }
+    var remindSheet by remember { mutableStateOf(false) }
+    var routeSheet by remember { mutableStateOf(false) }
+    var manageSheet by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    LaunchedEffect(s.hasCalls, s.lastEnded) {
+        if (!s.hasCalls && s.lastEnded == null) onFinished()
+    }
+    BackHandler(enabled = primary?.state?.isIncomingRinging == true) { /* don't drop an incoming call on back */ }
+    if (primary == null) return
+    LaunchedEffect(primary.state) { if (primary.state != CallState.ACTIVE) keypad = false }
+
+    GlassScaffold(
+        Modifier.fillMaxSize(),
+        background = { CallBackground(primary) },
+        foreground = {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
+                s.secondary?.let { sec ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).glass(RoundedCornerShape(18.dp))
+                            .clickable(enabled = controls.canSwap, role = Role.Button) { vm.controller.swap() }.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ContactAvatar(sec.displayName, sec.photoUri, sec.lookupKey ?: sec.number, 32.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(vm.title(sec), style = DialerTheme.typography.callout, color = Color.White, maxLines = 1)
+                            Text(if (sec.state == CallState.HOLDING) stringResource(R.string.tap_to_swap) else statusText(context, sec, s.byId(sec.id)?.connectedAtMillis),
+                                style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.7f))
+                        }
+                    }
+                }
+                Header(primary, vm, Modifier.weight(1f), onManage = { manageSheet = true }, childCount = s.children(primary).size)
+                if (keypad) {
+                    Text(dtmf, style = DialerTheme.typography.title, color = Color.White, maxLines = 1, overflow = TextOverflow.StartEllipsis,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center)
+                    Keypad(
+                        onPress = { ch -> dtmf += ch; vm.controller.playDtmf(primary.id, ch) },
+                        onRelease = { vm.controller.stopDtmf(primary.id) },
+                        onLongPress = { },
+                        longPressKeys = emptySet(),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    )
+                } else if (controls.showIncoming) {
+                    IncomingActions(
+                        canReply = controls.canRespondViaText,
+                        canRemind = !primary.isHidden && primary.number.isNotBlank(),
+                        onReply = { replySheet = true },
+                        onRemind = { remindSheet = true },
+                    )
+                } else if (primary.state != CallState.DISCONNECTED) {
+                    ControlTray(ui, vm, onKeypad = { keypad = true }, onAddCall = onAddCall, onAudio = {
+                        if (s.audio.needsPicker) routeSheet = true else vm.controller.toggleSpeaker()
+                    })
+                }
+                Spacer(Modifier.height(16.dp))
+                BottomButtons(primary, controls.showIncoming, controls.callWaiting, keypad, vm, onHideKeypad = { keypad = false })
+                Spacer(Modifier.height(24.dp))
+            }
+        },
+    )
+
+    primary.postDialWait?.let { tones ->
+        AlertDialog(
+            onDismissRequest = { vm.controller.postDialContinue(primary.id, false) },
+            title = { Text(stringResource(R.string.post_dial_title)) },
+            text = { Text(stringResource(R.string.post_dial_body, tones)) },
+            confirmButton = { TextButton(onClick = { vm.controller.postDialContinue(primary.id, true) }) { Text(stringResource(R.string.send)) } },
+            dismissButton = { TextButton(onClick = { vm.controller.postDialContinue(primary.id, false) }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (replySheet) QuickReplySheet(vm, primary) { replySheet = false }
+    if (remindSheet) {
+        ActionSheet(stringResource(R.string.remind_title), null, listOf(15L, 60L, 180L).map { m ->
+            SheetAction(stringResource(when (m) { 15L -> R.string.remind_15m; 60L -> R.string.remind_1h; else -> R.string.remind_3h }), DialerIcons.Bell) {
+                vm.remind(primary, m * 60_000)
+                Toast.makeText(context, R.string.reminder_set, Toast.LENGTH_SHORT).show()
+            }
+        }) { remindSheet = false }
+    }
+    if (routeSheet) {
+        ActionSheet(stringResource(R.string.audio_route_title), null, s.audio.available.map { r ->
+            SheetAction(routeLabel(context, r) + if (r.id == s.audio.current?.id) "  ✓" else "", routeIcon(r.type)) { vm.controller.selectRoute(r) }
+        }) { routeSheet = false }
+    }
+    if (manageSheet) {
+        val children = s.children(primary)
+        ActionSheet(stringResource(R.string.conference), null, children.flatMap { c ->
+            buildList {
+                if (c.canSplit) add(SheetAction(stringResource(R.string.split) + " · " + vm.title(c), DialerIcons.Split) { vm.controller.split(c.id) })
+                add(SheetAction(stringResource(R.string.hang_up_participant) + " · " + vm.title(c), DialerIcons.CallEnd, destructive = true) { vm.controller.end(c.id) })
+            }
+        }) { manageSheet = false }
+    }
+}
+
+@Composable
+private fun CallBackground(c: CallSnapshot) {
+    val (top, bottom) = remember(c.lookupKey, c.number) { AvatarPalette.forKey(c.lookupKey ?: c.number) }
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top.copy(alpha = 0.9f), Color(0xFF050507), Color.Black)))) {
+        if (c.photoUri != null) {
+            ContactAvatar(null, c.photoUri, c.lookupKey ?: c.number, 600.dp, Modifier.align(Alignment.TopCenter).blur(60.dp))
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
+        }
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, bottom.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.7f)))))
+    }
+}
+
+@Composable
+private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onManage: () -> Unit, childCount: Int) {
+    val context = LocalContext.current
+    Column(modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        c.simLabel?.let {
+            Text(stringResource(R.string.via, it), style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
+            Spacer(Modifier.height(16.dp))
+        }
+        ContactAvatar(c.displayName, c.photoUri, c.lookupKey ?: c.number, 104.dp)
+        Spacer(Modifier.height(18.dp))
+        Text(vm.title(c), style = DialerTheme.typography.display, color = Color.White, textAlign = TextAlign.Center, maxLines = 2,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+        val detail = listOfNotNull(
+            if (c.displayName != null && !c.isHidden && !c.isConference) listOfNotNull(c.numberLabel, vm.format(c.number)).joinToString(" · ") else null,
+            if (c.displayName == null) c.location else null,
+            if (c.isConference && childCount > 0) stringResource(R.string.conference_participants, childCount) else null,
+        ).filter { it.isNotBlank() }
+        detail.forEach { Text(it, style = DialerTheme.typography.callout, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center) }
+        Spacer(Modifier.height(8.dp))
+        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        LaunchedEffect(c.state) { while (c.state == CallState.ACTIVE) { now = System.currentTimeMillis(); delay(1000) } }
+        Text(statusText(context, c, c.connectedAtMillis, now), style = DialerTheme.typography.callTimer, color = Color.White.copy(alpha = 0.9f))
+        val badges = listOfNotNull(if (c.isHdAudio) stringResource(R.string.hd_call) else null, if (c.isWifi) stringResource(R.string.wifi_call) else null)
+        if (badges.isNotEmpty()) Text(badges.joinToString(" · "), style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.6f))
+        ProtectionNotice(c)
+        if (c.isConference && childCount > 0) {
+            Spacer(Modifier.height(10.dp))
+            PillButton(stringResource(R.string.manage), onManage, style = PillStyle.Glass)
+        }
+    }
+}
+
+@Composable
+private fun ProtectionNotice(c: CallSnapshot) {
+    val colors = DialerTheme.colors
+    val reason = c.protectionReasons.firstOrNull()?.code
+    val text = when {
+        c.protection == RuleAction.WARN && reason != null -> stringResource(R.string.caution, reasonText(reason))
+        c.protection == RuleAction.SILENCE && reason != null -> stringResource(R.string.silenced, reasonText(reason))
+        c.verified == false && c.state.isIncomingRinging -> stringResource(R.string.not_verified_warning)
+        c.verified == true && c.state.isIncomingRinging -> stringResource(R.string.verified)
+        else -> null
+    } ?: return
+    val warn = c.protection != null || c.verified == false
+    Spacer(Modifier.height(12.dp))
+    Row(
+        Modifier.clip(RoundedCornerShape(14.dp)).background((if (warn) colors.warning else colors.verified).copy(alpha = 0.22f)).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (warn) DialerIcons.Warning else DialerIcons.Verified, null, tint = if (warn) colors.warning else colors.verified, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, style = DialerTheme.typography.footnote, color = Color.White)
+    }
+}
+
+@Composable
+private fun reasonText(code: ReasonCode): String = stringResource(
+    when (code) {
+        ReasonCode.HIDDEN_NUMBER -> R.string.reason_hidden
+        ReasonCode.UNKNOWN_NUMBER -> R.string.reason_unknown
+        ReasonCode.NETWORK_VERIFICATION_FAILED -> R.string.reason_unverified
+        ReasonCode.REPEATED_SHORT_CALLS -> R.string.reason_repeated
+        ReasonCode.FIRST_TIME_CALLER -> R.string.reason_first_time
+        ReasonCode.QUIET_HOURS -> R.string.reason_quiet
+        ReasonCode.USER_BLOCK_RULE, ReasonCode.PREFIX_RULE, ReasonCode.COUNTRY_RULE -> R.string.reason_rule
+        else -> R.string.reason_other
+    },
+)
+
+internal fun statusText(context: Context, c: CallSnapshot, connectedAt: Long?, now: Long = System.currentTimeMillis()): String = when (c.state) {
+    CallState.RINGING, CallState.SIMULATED_RINGING -> c.simLabel?.let { context.getString(R.string.incoming_via, it) } ?: context.getString(R.string.incoming_call)
+    CallState.DIALING, CallState.NEW, CallState.SELECT_PHONE_ACCOUNT -> context.getString(R.string.calling)
+    CallState.CONNECTING, CallState.PULLING_CALL -> context.getString(R.string.connecting)
+    CallState.HOLDING -> context.getString(R.string.on_hold)
+    CallState.DISCONNECTING -> context.getString(R.string.ending)
+    CallState.DISCONNECTED -> when (c.disconnect?.kind) {
+        DisconnectKind.BUSY -> context.getString(R.string.busy)
+        DisconnectKind.ERROR, DisconnectKind.RESTRICTED -> c.disconnect?.description ?: context.getString(R.string.call_failed)
+        else -> context.getString(R.string.call_ended) + (connectedAt?.let { " · " + CallDuration.format((now - it) / 1000) } ?: "")
+    }
+    else -> connectedAt?.let { CallDuration.format((now - it) / 1000) } ?: "0:00"
+}
+
+@Composable
+private fun IncomingActions(canReply: Boolean, canRemind: Boolean, onReply: () -> Unit, onRemind: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        if (canRemind) SmallAction(DialerIcons.Bell, stringResource(R.string.remind_me), onRemind)
+        if (canReply) SmallAction(DialerIcons.Message, stringResource(R.string.message), onReply)
+    }
+}
+
+@Composable
+private fun SmallAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(26.dp))
+        Text(label, style = DialerTheme.typography.caption, color = Color.White)
+    }
+}
+
+@Composable
+private fun ControlTray(ui: InCallUiState, vm: InCallViewModel, onKeypad: () -> Unit, onAddCall: () -> Unit, onAudio: () -> Unit) {
+    val c = ui.controls
+    val audio = ui.calls.audio
+    val primary = ui.calls.primary ?: return
+    val audioIcon = when (audio.current?.type) {
+        AudioRouteType.BLUETOOTH -> DialerIcons.Bluetooth
+        AudioRouteType.WIRED_HEADSET -> DialerIcons.Headset
+        else -> DialerIcons.Speaker
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(RoundedCornerShape(32.dp)).padding(vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            ToggleControl(DialerIcons.Mute, stringResource(R.string.mute), audio.muted, { vm.controller.setMuted(!audio.muted) }, enabled = c.canMute)
+            ToggleControl(DialerIcons.Keypad, stringResource(R.string.keypad), false, onKeypad, enabled = c.canKeypad)
+            ToggleControl(audioIcon, stringResource(if (audio.needsPicker) R.string.audio else R.string.speaker),
+                audio.isSpeaker || audio.current?.type == AudioRouteType.BLUETOOTH, onAudio, enabled = c.canAudioRoute)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            if (c.canSwap) ToggleControl(DialerIcons.Swap, stringResource(R.string.swap), false, { vm.controller.swap() })
+            else ToggleControl(DialerIcons.AddCall, stringResource(R.string.add_call), false, onAddCall, enabled = c.canAddCall)
+            if (c.canMerge) ToggleControl(DialerIcons.Merge, stringResource(R.string.merge), false, { vm.controller.merge(primary.id) })
+            else ToggleControl(if (c.isHeld) DialerIcons.Resume else DialerIcons.Hold, stringResource(if (c.isHeld) R.string.resume else R.string.hold),
+                c.isHeld, { vm.controller.toggleHold(primary.id) }, enabled = c.canHold || c.isHeld)
+        }
+    }
+}
+
+@Composable
+private fun BottomButtons(c: CallSnapshot, incoming: Boolean, callWaiting: Boolean, keypad: Boolean, vm: InCallViewModel, onHideKeypad: () -> Unit) {
+    val colors = DialerTheme.colors
+    if (c.state == CallState.DISCONNECTED) return
+    if (incoming) {
+        if (callWaiting) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton(stringResource(R.string.hold_and_answer), { vm.controller.answer(c.id) }, Modifier.fillMaxWidth(), icon = DialerIcons.Hold)
+                PillButton(stringResource(R.string.end_and_answer), { vm.controller.endAndAnswer(c.id) }, Modifier.fillMaxWidth(), style = PillStyle.Glass, icon = DialerIcons.Call)
+                PillButton(stringResource(R.string.decline), { vm.controller.reject(c.id) }, Modifier.fillMaxWidth(), style = PillStyle.Danger, icon = DialerIcons.CallEnd)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                LabeledCall(stringResource(R.string.decline), colors.endCall, DialerIcons.CallEnd) { vm.controller.reject(c.id) }
+                LabeledCall(stringResource(R.string.answer), colors.call, DialerIcons.Call) { vm.controller.answer(c.id) }
+            }
+        }
+        return
+    }
+    Box(Modifier.fillMaxWidth()) {
+        CallButton({ vm.controller.end(c.id) }, Modifier.align(Alignment.Center), contentDescription = stringResource(R.string.end_call), color = colors.endCall, icon = DialerIcons.CallEnd)
+        if (keypad) TextButton(onClick = onHideKeypad, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 24.dp)) {
+            Text(stringResource(R.string.hide_keypad), color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun LabeledCall(label: String, color: Color, icon: ImageVector, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        CallButton(onClick, contentDescription = label, color = color, icon = icon)
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = DialerTheme.typography.footnote, color = Color.White)
+    }
+}
+
+@Composable
+private fun QuickReplySheet(vm: InCallViewModel, c: CallSnapshot, onDismiss: () -> Unit) {
+    val responses by vm.responses.collectAsStateWithLifecycle()
+    var custom by remember { mutableStateOf(false) }
+    if (custom) {
+        var text by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.quick_reply_title)) },
+            text = { OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth(), minLines = 2) },
+            confirmButton = { TextButton(onClick = { vm.controller.reject(c.id, text.trim()); onDismiss() }, enabled = text.isNotBlank()) { Text(stringResource(R.string.send)) } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        )
+        return
+    }
+    val texts = responses.map { it.text }.ifEmpty { vm.controller.cannedResponses(c.id) }
+    ActionSheet(stringResource(R.string.quick_reply_title), null,
+        texts.map { t -> SheetAction(t, DialerIcons.Message) { vm.controller.reject(c.id, t) } } +
+            SheetAction(stringResource(R.string.custom_message), DialerIcons.Edit) { custom = true },
+    ) { if (!custom) onDismiss() }
+}
+
+private fun routeLabel(context: Context, r: AudioRoute): String = r.name ?: context.getString(
+    when (r.type) {
+        AudioRouteType.EARPIECE -> R.string.route_phone
+        AudioRouteType.SPEAKER -> R.string.route_speaker
+        AudioRouteType.WIRED_HEADSET -> R.string.route_wired
+        AudioRouteType.BLUETOOTH -> R.string.route_bluetooth
+        AudioRouteType.STREAMING -> R.string.route_streaming
+    },
+)
+
+private fun routeIcon(t: AudioRouteType): ImageVector = when (t) {
+    AudioRouteType.EARPIECE -> DialerIcons.Earpiece
+    AudioRouteType.SPEAKER -> DialerIcons.Speaker
+    AudioRouteType.WIRED_HEADSET -> DialerIcons.Headset
+    AudioRouteType.BLUETOOTH -> DialerIcons.Bluetooth
+    AudioRouteType.STREAMING -> DialerIcons.Speaker
+}

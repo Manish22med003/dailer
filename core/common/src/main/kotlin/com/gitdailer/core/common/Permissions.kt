@@ -13,15 +13,14 @@ enum class AppPermission(val permissions: List<String>) {
     CALL_LOG(listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)),
     NOTIFICATIONS(
         if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
-    ),
-    MICROPHONE(listOf(Manifest.permission.RECORD_AUDIO));
+    );
 
     fun isGranted(context: Context): Boolean = permissions.all {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
 
     companion object {
-        /** Permissions requested during onboarding (microphone is only asked on first voice search). */
+        /** Permissions requested during onboarding. */
         val core = listOf(PHONE, CONTACTS, CALL_LOG, NOTIFICATIONS)
     }
 }

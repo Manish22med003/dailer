@@ -1,13 +1,241 @@
 package com.gitdailer.phone
+
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.gitdailer.core.designsystem.component.GlassNavigationBar
+import com.gitdailer.core.designsystem.component.NavItem
+import com.gitdailer.core.designsystem.glass.GlassScaffold
+import com.gitdailer.core.designsystem.icon.DialerIcons
+import com.gitdailer.core.designsystem.theme.DialerTheme
+import com.gitdailer.core.designsystem.theme.GitDailerTheme
+import com.gitdailer.feature.calls.details.CallDetailsScreen
+import com.gitdailer.feature.calls.favourites.FavouritesScreen
+import com.gitdailer.feature.calls.keypad.KeypadScreen
+import com.gitdailer.feature.calls.recents.RecentsScreen
+import com.gitdailer.feature.contacts.detail.ContactDetailScreen
+import com.gitdailer.feature.contacts.editor.ContactEditorScreen
+import com.gitdailer.feature.contacts.list.ContactsListScreen
+import com.gitdailer.feature.incall.InCallActivity
+import com.gitdailer.feature.settings.SettingsScreen
+import com.gitdailer.telecom.core.CallDuration
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val launches = MutableStateFlow<LaunchRequest>(LaunchRequest.None)
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { Text("Hello") }
+        if (savedInstanceState == null) launches.value = LaunchIntentParser.parse(intent)
+        setContent {
+            val vm: MainViewModel = hiltViewModel()
+            val appearance by vm.appearance.collectAsStateWithLifecycle()
+            val onboarded by vm.onboardingDone.collectAsStateWithLifecycle()
+            val look = appearance ?: return@setContent // DataStore loads in a few ms; window background shows meanwhile
+            GitDailerTheme(look) {
+                Box(Modifier.fillMaxSize().background(DialerTheme.colors.background)) {
+                    when (onboarded) {
+                        null -> Unit
+                        false -> OnboardingScreen(vm) { }
+                        true -> AppNavigation(vm, launches.asStateFlow().collectAsStateWithLifecycle().value) { launches.value = LaunchRequest.None }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launches.value = LaunchIntentParser.parse(intent)
+    }
+
+    companion object {
+        const val ACTION_SHOW_RECENTS = "com.gitdailer.phone.action.SHOW_RECENTS"
+    }
+}
+
+private object Routes {
+    const val HOME = "home"
+    const val CONTACT = "contact/{lookupKey}"
+    const val DETAILS = "callDetails/{ids}"
+    const val EDITOR = "editor?lookupKey={lookupKey}&number={number}"
+    const val SETTINGS = "settings"
+    fun contact(lookupKey: String) = "contact/${Uri.encode(lookupKey)}"
+    fun details(ids: List<Long>) = "callDetails/${ids.joinToString(",")}"
+    fun editor(lookupKey: String? = null, number: String? = null) = buildString {
+        append("editor")
+        val params = listOfNotNull(lookupKey?.let { "lookupKey=${Uri.encode(it)}" }, number?.let { "number=${Uri.encode(it)}" })
+        if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
+    }
+}
+
+private enum class Tab { FAVOURITES, RECENTS, CONTACTS, KEYPAD }
+
+@Composable
+private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHandled: () -> Unit) {
+    val nav = rememberNavController()
+    var tab by rememberSaveable { mutableStateOf(Tab.KEYPAD) }
+    var prefill by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(launch) {
+        when (launch) {
+            is LaunchRequest.Dial -> { tab = Tab.KEYPAD; prefill = launch.number; nav.popBackStack(Routes.HOME, inclusive = false) }
+            LaunchRequest.ShowRecents -> { tab = Tab.RECENTS; nav.popBackStack(Routes.HOME, inclusive = false) }
+            LaunchRequest.None -> return@LaunchedEffect
+        }
+        onLaunchHandled()
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        NavHost(nav, startDestination = Routes.HOME) {
+            composable(Routes.HOME) {
+                Home(tab, onTab = { tab = it }, prefill = prefill, onPrefillConsumed = { prefill = null }, nav = nav)
+            }
+            composable(Routes.CONTACT, arguments = listOf(navArgument("lookupKey") { type = NavType.StringType })) {
+                ContactDetailScreen(onBack = { nav.popBackStack() }, onEdit = { nav.navigate(Routes.editor(lookupKey = it)) })
+            }
+            composable(Routes.DETAILS, arguments = listOf(navArgument("ids") { type = NavType.StringType })) {
+                CallDetailsScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpenContact = { nav.navigate(Routes.contact(it)) },
+                    onAddContact = { nav.navigate(Routes.editor(number = it)) },
+                )
+            }
+            composable(
+                Routes.EDITOR,
+                arguments = listOf(
+                    navArgument("lookupKey") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("number") { type = NavType.StringType; nullable = true; defaultValue = null },
+                ),
+            ) {
+                ContactEditorScreen(onClose = { nav.popBackStack() }, onSaved = { nav.popBackStack() })
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(appVersion = BuildConfig.VERSION_NAME, onBack = { nav.popBackStack() })
+            }
+        }
+        OngoingCallPill(vm)
+    }
+}
+
+@Composable
+private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillConsumed: () -> Unit, nav: NavHostController) {
+    val navBarHeight = 84.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val padding = PaddingValues(bottom = navBarHeight)
+    val openContact: (String) -> Unit = { nav.navigate(Routes.contact(it)) }
+    val addContact: (String) -> Unit = { nav.navigate(Routes.editor(number = it)) }
+    val openSettings: () -> Unit = { nav.navigate(Routes.SETTINGS) }
+    val items = listOf(
+        NavItem(Tab.FAVOURITES.name, stringResource(R.string.tab_favourites), DialerIcons.Favourites),
+        NavItem(Tab.RECENTS.name, stringResource(R.string.tab_recents), DialerIcons.Recents),
+        NavItem(Tab.CONTACTS.name, stringResource(R.string.tab_contacts), DialerIcons.Contacts),
+        NavItem(Tab.KEYPAD.name, stringResource(R.string.tab_keypad), DialerIcons.Keypad),
+    )
+    GlassScaffold(
+        modifier = Modifier.fillMaxSize(),
+        background = {
+            Box(Modifier.fillMaxSize().background(DialerTheme.colors.background)) {
+                when (tab) {
+                    Tab.FAVOURITES -> FavouritesScreen(padding, openContact)
+                    Tab.RECENTS -> RecentsScreen(padding, onOpenDetails = { nav.navigate(Routes.details(it)) }, onOpenContact = openContact,
+                        onAddContact = addContact, onOpenSettings = openSettings)
+                    Tab.CONTACTS -> ContactsListScreen(padding, onOpenContact = openContact, onNewContact = { nav.navigate(Routes.editor()) }, onOpenSettings = openSettings)
+                    Tab.KEYPAD -> KeypadScreen(prefill, onPrefillConsumed, onAddContact = addContact, onOpenContact = openContact, contentPadding = padding)
+                }
+            }
+        },
+        foreground = {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                GlassNavigationBar(items, tab.name, onSelect = { onTab(Tab.valueOf(it)) })
+            }
+        },
+    )
+}
+
+/** Shown on every screen while a call is live, so the call is always one tap away. */
+@Composable
+private fun OngoingCallPill(vm: MainViewModel) {
+    val calls by vm.calls.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val primary = calls.primary
+    val live = calls.hasCalls && primary != null && !primary.state.isIncomingRinging
+    AnimatedVisibility(live, enter = slideInVertically { -it }, exit = slideOutVertically { -it }) {
+        val colors = DialerTheme.colors
+        val connectedAt = primary?.connectedAtMillis
+        val elapsed by produceState(0L, connectedAt) {
+            while (connectedAt != null) { value = (System.currentTimeMillis() - connectedAt) / 1000; delay(1000) }
+        }
+        Row(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(18.dp)).background(colors.accent)
+                .clickable(role = Role.Button) {
+                    context.startActivity(Intent(context, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(DialerIcons.Call, null, tint = colors.onAccent)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                primary?.displayName ?: stringResource(R.string.ongoing_call), color = colors.onAccent,
+                style = DialerTheme.typography.headline, maxLines = 1, modifier = Modifier.weight(1f),
+            )
+            Text(
+                if (connectedAt != null) CallDuration.format(elapsed) else stringResource(R.string.return_to_call),
+                color = colors.onAccent, style = DialerTheme.typography.callout,
+            )
+        }
     }
 }

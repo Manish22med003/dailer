@@ -37,4 +37,15 @@
 
     <string name="protection_silenced">Silenced · %1$s</string>
     <string name="protection_warning">Caution · %1$s</string>
+    <string name="reminder_call_back">Call back %1$s</string>
+    <string name="reminder_body">You asked to be reminded.</string>
+    <string name="reason_hidden">hidden number</string>
+    <string name="reason_unknown">not in contacts</string>
+    <string name="reason_unverified">number not verified by network</string>
+    <string name="reason_repeated">repeated short calls</string>
+    <string name="reason_first_time">first-time caller</string>
+    <string name="reason_quiet_hours">quiet hours</string>
+    <string name="reason_reported">you reported this number</string>
+    <string name="reason_blocked">blocked number</string>
+    <string name="reason_rule">your rule</string>
 </resources>

@@ -97,6 +97,12 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
 }
 
 private fun Project.addTestDeps() {
+    // AGP generates a Robolectric config source in every module, so Gradle sees "test sources"
+    // even where a module has no tests yet. Those modules must not fail the build.
+    tasks.withType(org.gradle.api.tasks.testing.Test::class.java).configureEach {
+        failOnNoDiscoveredTests.set(false)
+        maxHeapSize = "1g"
+    }
     dependencies {
         add("testImplementation", libs.lib("junit"))
         add("testImplementation", libs.lib("truth"))
