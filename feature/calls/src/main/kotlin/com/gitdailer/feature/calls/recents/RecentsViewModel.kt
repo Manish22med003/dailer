@@ -167,7 +167,10 @@ class RecentsViewModel @Inject constructor(
         notifications.cancelMissed()
         viewModelScope.launch {
             callLog.markMissedRead()
-            runCatching { context.getSystemService(android.telecom.TelecomManager::class.java)?.cancelMissedCallsNotification() }
+            // Permitted for the default dialer (no MODIFY_PHONE_STATE needed); throws SecurityException otherwise.
+            @android.annotation.SuppressLint("MissingPermission")
+            val cancelled = runCatching { context.getSystemService(android.telecom.TelecomManager::class.java)?.cancelMissedCallsNotification() }
+            cancelled.exceptionOrNull()?.let { com.gitdailer.core.common.AppLog.w("cancelMissedCallsNotification", it) }
         }
     }
 

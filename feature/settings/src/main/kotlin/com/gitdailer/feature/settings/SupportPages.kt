@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -192,7 +193,7 @@ private val LIBRARIES = listOf(
 
 @Composable
 internal fun LicencesPage(onBack: () -> Unit) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
     SettingsPageFrame(stringResource(R.string.licences), onBack) {
         item { Footnote(stringResource(R.string.licences_intro)) }
@@ -212,7 +213,7 @@ internal fun LicencesPage(onBack: () -> Unit) {
     }
     open?.let { i ->
         val lib = LIBRARIES[i]
-        val text = remember(lib.text) { runCatching { context.resources.openRawResource(lib.text).bufferedReader().use { it.readText() } }.getOrDefault("") }
+        val text = remember(lib.text) { runCatching { resources.openRawResource(lib.text).bufferedReader().use { it.readText() } }.getOrDefault("") }
         AlertDialog(
             onDismissRequest = { open = null },
             title = { Text(lib.name) },

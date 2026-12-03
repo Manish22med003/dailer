@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -85,10 +86,10 @@ fun ContactsListScreen(
                 }
             }
             item(key = "search") {
-                if (state.hasPermission) SearchField(state.query, vm::setQuery, stringResource(R.string.search_contacts), Modifier.padding(vertical = 6.dp))
+                if (state.hasPermission) SearchField(state.query, vm::setQuery, stringResource(R.string.contacts_search_hint), Modifier.padding(vertical = 6.dp))
             }
             if (!state.hasPermission) {
-                item(key = "perm") { PermissionPrompt(DialerIcons.Contacts, stringResource(R.string.contacts_permission_title), stringResource(R.string.contacts_permission_body), stringResource(R.string.allow), requestPermission) }
+                item(key = "perm") { PermissionPrompt(DialerIcons.Contacts, stringResource(R.string.contacts_list_permission_title), stringResource(R.string.contacts_list_permission_body), stringResource(R.string.allow), requestPermission) }
                 return@LazyColumn
             }
             if (state.sections.isEmpty() && !state.loading) {
@@ -114,7 +115,7 @@ fun ContactsListScreen(
             }
             if (state.sections.isNotEmpty() && state.query.isBlank()) {
                 item(key = "count") {
-                    Text(stringResource(R.string.contacts_count, state.total), style = DialerTheme.typography.footnote, color = colors.textSecondary,
+                    Text(pluralStringResource(R.plurals.contacts_count, state.total, state.total), style = DialerTheme.typography.footnote, color = colors.textSecondary,
                         modifier = Modifier.fillMaxWidth().padding(16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }

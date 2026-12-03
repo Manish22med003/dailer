@@ -136,7 +136,7 @@ fun GlassNavigationBar(
             val indicatorX by animateDpAsState(itemWidth * index, DialerTheme.motion.standard(), label = "nav")
             Box(
                 Modifier
-                    .offset(x = indicatorX)
+                    .offset { androidx.compose.ui.unit.IntOffset(indicatorX.roundToPx(), 0) }
                     .width(itemWidth)
                     .fillMaxSize()
                     .padding(6.dp)
@@ -233,7 +233,7 @@ fun SegmentedControl(
     ) {
         val w = maxWidth / options.size.coerceAtLeast(1)
         val x by animateDpAsState(w * selectedIndex, DialerTheme.motion.standard(), label = "seg")
-        Box(Modifier.offset(x = x).width(w).fillMaxSize().padding(3.dp).clip(RoundedCornerShape(10.dp)).background(colors.surfaceElevated))
+        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0) }.width(w).fillMaxSize().padding(3.dp).clip(RoundedCornerShape(10.dp)).background(colors.surfaceElevated))
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { i, label ->
                 Box(

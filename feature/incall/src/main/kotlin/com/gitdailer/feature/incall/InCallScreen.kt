@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -207,7 +208,7 @@ private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onM
         val detail = listOfNotNull(
             if (c.displayName != null && !c.isHidden && !c.isConference) listOfNotNull(c.numberLabel, vm.format(c.number)).joinToString(" · ") else null,
             if (c.displayName == null) c.location else null,
-            if (c.isConference && childCount > 0) stringResource(R.string.conference_participants, childCount) else null,
+            if (c.isConference && childCount > 0) pluralStringResource(R.plurals.conference_participants, childCount, childCount) else null,
         ).filter { it.isNotBlank() }
         detail.forEach { Text(it, style = DialerTheme.typography.callout, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center) }
         Spacer(Modifier.height(8.dp))
@@ -250,13 +251,13 @@ private fun ProtectionNotice(c: CallSnapshot) {
 @Composable
 private fun reasonText(code: ReasonCode): String = stringResource(
     when (code) {
-        ReasonCode.HIDDEN_NUMBER -> R.string.reason_hidden
-        ReasonCode.UNKNOWN_NUMBER -> R.string.reason_unknown
-        ReasonCode.NETWORK_VERIFICATION_FAILED -> R.string.reason_unverified
-        ReasonCode.REPEATED_SHORT_CALLS -> R.string.reason_repeated
-        ReasonCode.FIRST_TIME_CALLER -> R.string.reason_first_time
+        ReasonCode.HIDDEN_NUMBER -> R.string.incall_reason_hidden
+        ReasonCode.UNKNOWN_NUMBER -> R.string.incall_reason_unknown
+        ReasonCode.NETWORK_VERIFICATION_FAILED -> R.string.incall_reason_unverified
+        ReasonCode.REPEATED_SHORT_CALLS -> R.string.incall_reason_repeated
+        ReasonCode.FIRST_TIME_CALLER -> R.string.incall_reason_first_time
         ReasonCode.QUIET_HOURS -> R.string.reason_quiet
-        ReasonCode.USER_BLOCK_RULE, ReasonCode.PREFIX_RULE, ReasonCode.COUNTRY_RULE -> R.string.reason_rule
+        ReasonCode.USER_BLOCK_RULE, ReasonCode.PREFIX_RULE, ReasonCode.COUNTRY_RULE -> R.string.incall_reason_rule
         else -> R.string.reason_other
     },
 )

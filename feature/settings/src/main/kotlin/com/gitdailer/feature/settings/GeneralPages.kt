@@ -175,7 +175,7 @@ internal fun CallingPage(onBack: () -> Unit) {
     val vm: SettingsViewModel = hiltViewModel()
     val b by vm.behaviour.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    SettingsPageFrame(stringResource(R.string.calling), onBack) {
+    SettingsPageFrame(stringResource(R.string.settings_calling), onBack) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.remember_last_sim), b.rememberLastSim, { v -> vm.behaviour { it.copy(rememberLastSim = v) } },

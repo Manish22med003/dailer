@@ -54,6 +54,9 @@ class CallActionReceiver : BroadcastReceiver() {
 
     private fun clearMissed(context: Context) {
         notifications.cancelMissed()
-        runCatching { context.getSystemService(TelecomManager::class.java)?.cancelMissedCallsNotification() }
+        // Permitted for the default dialer (no MODIFY_PHONE_STATE needed); throws SecurityException otherwise.
+        @android.annotation.SuppressLint("MissingPermission")
+        val cancelled = runCatching { context.getSystemService(android.telecom.TelecomManager::class.java)?.cancelMissedCallsNotification() }
+        cancelled.exceptionOrNull()?.let { com.gitdailer.core.common.AppLog.w("cancelMissedCallsNotification", it) }
     }
 }

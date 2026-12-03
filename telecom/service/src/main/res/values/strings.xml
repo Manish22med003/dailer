@@ -20,7 +20,6 @@
     <string name="call_conference">Conference call</string>
     <string name="call_voicemail">Voicemail</string>
     <string name="call_private">Private number</string>
-    <string name="call_unknown">Unknown caller</string>
     <string name="call_emergency">Emergency call</string>
 
     <string name="action_answer">Answer</string>

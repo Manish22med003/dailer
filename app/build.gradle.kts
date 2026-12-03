@@ -43,6 +43,9 @@ android {
     lint {
         abortOnError = true
         checkReleaseBuilds = true
+        checkDependencies = true
+        htmlReport = true
+        xmlReport = true
         warningsAsErrors = false
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "ObsoleteLintCustomCheck")
     }
@@ -68,3 +71,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.material.icons.extended)
 }
+
+// Run the cross-module resource collision check before every app build.
+tasks.named("preBuild") { dependsOn(rootProject.tasks.named("checkResourceCollisions")) }

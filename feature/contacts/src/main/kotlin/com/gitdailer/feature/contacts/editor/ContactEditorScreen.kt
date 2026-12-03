@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -211,7 +212,7 @@ private fun MultiField(
     onChange: (List<DraftField>) -> Unit,
     defaultType: Int,
 ) {
-    val res = LocalContext.current.resources
+    val res = LocalResources.current
     val colors = DialerTheme.colors
     values.forEachIndexed { i, f ->
         Row(verticalAlignment = Alignment.CenterVertically) {

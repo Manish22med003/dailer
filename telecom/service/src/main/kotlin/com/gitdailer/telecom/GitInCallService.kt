@@ -143,11 +143,7 @@ class GitInCallService : InCallService() {
     }
 
     private fun startForegroundCompat(n: android.app.Notification): Boolean = try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(CallNotifications.ID_CALL, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
-        } else {
-            startForeground(CallNotifications.ID_CALL, n)
-        }
+        startForeground(CallNotifications.ID_CALL, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
         foreground = true
         true
     } catch (e: Exception) {

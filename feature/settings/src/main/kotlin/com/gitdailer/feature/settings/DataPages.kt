@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -121,6 +122,7 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
     val busy by vm.busy.collectAsStateWithLifecycle()
     val event by vm.event.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     var includeNotes by rememberSaveable { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { vm.export(it, includeNotes, appVersion) } }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.restore(it) } }
@@ -130,10 +132,10 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
     LaunchedEffect(event) {
         val e = event ?: return@LaunchedEffect
         val msg = when (e) {
-            BackupEvent.Exported -> context.getString(R.string.backup_done)
-            is BackupEvent.Restored -> context.getString(R.string.restore_done, e.summary.rules, e.summary.notes, e.summary.reminders, e.summary.simPreferences)
-            is BackupEvent.VCardsExported -> context.getString(R.string.vcard_done, e.count)
-            is BackupEvent.Failed -> e.reason?.let { context.getString(R.string.backup_failed, it) } ?: context.getString(R.string.backup_failed_generic)
+            BackupEvent.Exported -> resources.getString(R.string.backup_done)
+            is BackupEvent.Restored -> resources.getString(R.string.restore_done, e.summary.rules, e.summary.notes, e.summary.reminders, e.summary.simPreferences)
+            is BackupEvent.VCardsExported -> resources.getQuantityString(R.plurals.vcard_done, e.count, e.count)
+            is BackupEvent.Failed -> e.reason?.let { resources.getString(R.string.backup_failed, it) } ?: resources.getString(R.string.backup_failed_generic)
         }
         Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
         vm.consumeEvent()

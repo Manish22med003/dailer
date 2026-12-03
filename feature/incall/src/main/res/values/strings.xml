@@ -28,7 +28,10 @@
     <string name="call_failed">Call failed</string>
     <string name="busy">Busy</string>
     <string name="conference">Conference call</string>
-    <string name="conference_participants">%1$d people</string>
+    <plurals name="conference_participants">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
     <string name="voicemail">Voicemail</string>
     <string name="private_number">Private number</string>
     <string name="emergency_call">Emergency call</string>
@@ -38,13 +41,13 @@
     <string name="not_verified_warning">The network could not verify this number</string>
     <string name="caution">Caution: %1$s</string>
     <string name="silenced">Silenced: %1$s</string>
-    <string name="reason_hidden">hidden number</string>
-    <string name="reason_unknown">not in your contacts</string>
-    <string name="reason_unverified">number not verified</string>
-    <string name="reason_repeated">repeated short calls from this number</string>
-    <string name="reason_first_time">first time calling you</string>
+    <string name="incall_reason_hidden">hidden number</string>
+    <string name="incall_reason_unknown">not in your contacts</string>
+    <string name="incall_reason_unverified">number not verified</string>
+    <string name="incall_reason_repeated">repeated short calls from this number</string>
+    <string name="incall_reason_first_time">first time calling you</string>
     <string name="reason_quiet">quiet hours</string>
-    <string name="reason_rule">matches one of your rules</string>
+    <string name="incall_reason_rule">matches one of your rules</string>
     <string name="reason_other">protection rule</string>
     <string name="quick_reply_title">Reply with a message</string>
     <string name="custom_message">Write your own…</string>

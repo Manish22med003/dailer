@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -148,7 +149,7 @@ fun FavouritesScreen(
                 } else {
                     val p = c.primaryPhone
                     Text(
-                        if (c.phones.size > 1 && c.phones.none { it.isPrimary }) stringResource(R.string.numbers_count, c.phones.size) else p?.let { vm.format(it.number) }.orEmpty(),
+                        if (c.phones.size > 1 && c.phones.none { it.isPrimary }) pluralStringResource(R.plurals.numbers_count, c.phones.size, c.phones.size) else p?.let { vm.format(it.number) }.orEmpty(),
                         style = DialerTheme.typography.caption, color = DialerTheme.colors.textSecondary, maxLines = 1,
                     )
                 }

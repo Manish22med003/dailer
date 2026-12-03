@@ -9,7 +9,6 @@
             android:taskAffinity="com.gitdailer.phone.incall"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
-            android:screenOrientation="unspecified"
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:theme="@android:style/Theme.Material.NoActionBar" />

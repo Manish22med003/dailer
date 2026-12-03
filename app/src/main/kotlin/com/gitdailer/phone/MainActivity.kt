@@ -68,7 +68,6 @@ import com.gitdailer.telecom.core.CallDuration
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -88,7 +87,7 @@ class MainActivity : ComponentActivity() {
                     when (onboarded) {
                         null -> Unit
                         false -> OnboardingScreen(vm) { }
-                        true -> AppNavigation(vm, launches.asStateFlow().collectAsStateWithLifecycle().value) { launches.value = LaunchRequest.None }
+                        true -> AppNavigation(vm, launches.collectAsStateWithLifecycle().value) { launches.value = LaunchRequest.None }
                     }
                 }
             }

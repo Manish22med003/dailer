@@ -6,12 +6,8 @@
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
     <string name="done">Done</string>
-    <string name="add">Add</string>
-    <string name="on">On</string>
-    <string name="off">Off</string>
 
     <!-- Home -->
-    <string name="default_app_title">Default phone app</string>
     <string name="default_app_held">Git Dailer handles your calls.</string>
     <string name="default_app_missing">Set Git Dailer as your default phone app to answer calls, see the in-call screen and filter spam.</string>
     <string name="default_app_set">Set as default</string>
@@ -20,7 +16,7 @@
     <string name="section_data">Your data</string>
     <string name="section_support">Support</string>
     <string name="appearance">Appearance</string>
-    <string name="calling">Calling</string>
+    <string name="settings_calling">Calling</string>
     <string name="protection">Spam &amp; protection</string>
     <string name="quick_responses">Quick responses</string>
     <string name="reminders">Reminders</string>
@@ -125,7 +121,7 @@
     <string name="blocked_numbers_sub">Shared with your phone and carrier\'s blocking.</string>
     <string name="blocked_unavailable">Only the default phone app can manage blocked numbers.</string>
     <string name="blocked_empty">No blocked numbers.</string>
-    <string name="block_number">Block a number</string>
+    <string name="settings_block_number">Block a number</string>
     <string name="block_failed">Couldn\'t block this number.</string>
     <string name="unblock">Unblock</string>
     <string name="reported_numbers">Numbers you reported</string>
@@ -149,7 +145,6 @@
     <!-- Reminders -->
     <string name="reminders_empty">No reminders. When a call comes in, tap Remind me to get a call-back reminder.</string>
     <string name="reminder_cancel">Cancel reminder</string>
-    <string name="reminder_due">%1$s · %2$s</string>
 
     <!-- Backup -->
     <string name="backup_intro">Back up Git Dailer\'s own data to a file you choose: settings, rules, reported numbers, SIM choices, favourites order, quick responses and pending reminders. Contacts and call history are kept by your phone and aren\'t included.</string>
@@ -159,13 +154,15 @@
     <string name="backup_restore">Restore from file</string>
     <string name="backup_restore_sub">Settings are replaced. Rules, notes and reminders are added to what you have.</string>
     <string name="backup_done">Backup saved.</string>
-    <string name="restore_done">Restored %1$d rules, %2$d notes, %3$d reminders and %4$d SIM choices.</string>
+    <string name="restore_done">Restored. Rules: %1$d · Notes: %2$d · Reminders: %3$d · SIM choices: %4$d</string>
     <string name="backup_failed">That didn\'t work: %1$s</string>
     <string name="backup_failed_generic">That didn\'t work.</string>
     <string name="vcard_export">Export contacts (vCard)</string>
     <string name="vcard_export_sub">Saves all visible contacts as a .vcf file.</string>
-    <string name="vcard_done">Exported %1$d contacts.</string>
-    <string name="vcard_permission">Allow contacts access to export them.</string>
+    <plurals name="vcard_done">
+        <item quantity="one">Exported %1$d contact.</item>
+        <item quantity="other">Exported %1$d contacts.</item>
+    </plurals>
     <string name="no_file_app">No app is available to choose a file.</string>
 
     <!-- Permissions -->

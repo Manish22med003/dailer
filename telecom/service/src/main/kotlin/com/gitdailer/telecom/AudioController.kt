@@ -65,6 +65,8 @@ internal class AudioController(private val onState: (AudioState) -> Unit) {
         else -> AudioRouteType.EARPIECE
     }
 
+    // ROUTE_STREAMING is a compile-time constant; the legacy path never reports it below API 34.
+    @android.annotation.SuppressLint("InlinedApi")
     private fun legacyRoute(type: AudioRouteType) = when (type) {
         AudioRouteType.SPEAKER -> CallAudioState.ROUTE_SPEAKER
         AudioRouteType.BLUETOOTH -> CallAudioState.ROUTE_BLUETOOTH

@@ -20,7 +20,6 @@
     <string name="onboarding_perm_action">Allow access</string>
     <string name="onboarding_perm_done">Access granted.</string>
     <string name="onboarding_perm_partial">Some access was not granted. Screens that need it will explain and let you allow it later.</string>
-    <string name="onboarding_continue">Continue</string>
     <string name="onboarding_skip">Not now</string>
     <string name="onboarding_finish">Start using Git Dailer</string>
 </resources>

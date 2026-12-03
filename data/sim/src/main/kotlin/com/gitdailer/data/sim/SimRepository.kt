@@ -126,7 +126,15 @@ class TelecomSimRepository @Inject constructor(
     private fun ensureListening() {
         if (listening) return
         listening = runCatching {
-            subscriptions?.addOnSubscriptionsChangedListener(context.mainExecutor, subscriptionListener)
+            val sm = subscriptions ?: return
+            if (Build.VERSION.SDK_INT >= 30) {
+                sm.addOnSubscriptionsChangedListener(context.mainExecutor, subscriptionListener)
+            } else {
+                // API 29: the listener is bound to the calling thread's Looper, so register on the main thread.
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    @Suppress("DEPRECATION") runCatching { sm.addOnSubscriptionsChangedListener(subscriptionListener) }
+                }
+            }
             true
         }.getOrDefault(false)
     }

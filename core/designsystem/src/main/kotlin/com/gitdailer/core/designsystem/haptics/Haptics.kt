@@ -16,11 +16,11 @@ class Haptics internal constructor(private val view: View?, private val level: H
 
     fun keyPress() = perform(
         subtle = HapticFeedbackConstants.KEYBOARD_TAP,
-        crisp = if (Build.VERSION.SDK_INT >= 27) HapticFeedbackConstants.KEYBOARD_PRESS else HapticFeedbackConstants.VIRTUAL_KEY,
+        crisp = HapticFeedbackConstants.KEYBOARD_PRESS,
     )
 
     fun tick() = perform(
-        subtle = if (Build.VERSION.SDK_INT >= 27) HapticFeedbackConstants.TEXT_HANDLE_MOVE else HapticFeedbackConstants.CLOCK_TICK,
+        subtle = HapticFeedbackConstants.TEXT_HANDLE_MOVE,
         crisp = HapticFeedbackConstants.CLOCK_TICK,
     )
 
@@ -50,12 +50,10 @@ class Haptics internal constructor(private val view: View?, private val level: H
         }
     }
 
-    companion object {
-        val None = Haptics(null, HapticsLevel.OFF)
-    }
 }
 
-val LocalHaptics = staticCompositionLocalOf { Haptics.None }
+/** Default when no theme is installed: does nothing. Created per lookup so no View is ever held statically. */
+val LocalHaptics = staticCompositionLocalOf { Haptics(null, HapticsLevel.OFF) }
 
 @Composable
 fun rememberHaptics(level: HapticsLevel): Haptics {

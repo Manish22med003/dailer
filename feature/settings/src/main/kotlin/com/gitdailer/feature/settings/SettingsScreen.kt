@@ -147,7 +147,7 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
             GroupedSection {
                 SettingsNavRow(stringResource(R.string.appearance), { open(SettingsPage.APPEARANCE) }, DialerIcons.Palette, SettingsIndigo)
                 RowSeparator(inset = 60.dp)
-                SettingsNavRow(stringResource(R.string.calling), { open(SettingsPage.CALLING) }, DialerIcons.Call, SettingsGreen)
+                SettingsNavRow(stringResource(R.string.settings_calling), { open(SettingsPage.CALLING) }, DialerIcons.Call, SettingsGreen)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.quick_responses), { open(SettingsPage.QUICK_RESPONSES) }, DialerIcons.Message, SettingsBlue)
                 RowSeparator(inset = 60.dp)

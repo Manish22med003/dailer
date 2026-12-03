@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -80,6 +81,7 @@ fun ContactDetailScreen(
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val launcher = rememberCallLauncher()
     val listState = rememberLazyListState()
     val colors = DialerTheme.colors
@@ -139,7 +141,7 @@ fun ContactDetailScreen(
                 item {
                     GroupedSection {
                         c.phones.forEachIndexed { i, p ->
-                            val label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(context.resources, p.type, p.label).toString()
+                            val label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(resources, p.type, p.label).toString()
                             InfoRow(
                                 label = if (p.isPrimary && c.phones.size > 1) "$label · ${stringResource(R.string.primary)}" else label,
                                 value = vm.format(p.number),
@@ -160,7 +162,7 @@ fun ContactDetailScreen(
                 item {
                     GroupedSection {
                         c.emails.forEachIndexed { i, e ->
-                            InfoRow(ContactsContract.CommonDataKinds.Email.getTypeLabel(context.resources, e.type, e.label).toString(), e.value, DialerIcons.Mail,
+                            InfoRow(ContactsContract.CommonDataKinds.Email.getTypeLabel(resources, e.type, e.label).toString(), e.value, DialerIcons.Mail,
                                 { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", e.value, null))) }, { copy(e.value) })
                             if (i < c.emails.lastIndex) RowSeparator(inset = 20.dp)
                         }
@@ -172,7 +174,7 @@ fun ContactDetailScreen(
                 item {
                     GroupedSection {
                         c.addresses.forEachIndexed { i, a ->
-                            InfoRow(ContactsContract.CommonDataKinds.StructuredPostal.getTypeLabel(context.resources, a.type, a.label).toString(), a.value, DialerIcons.Location,
+                            InfoRow(ContactsContract.CommonDataKinds.StructuredPostal.getTypeLabel(resources, a.type, a.label).toString(), a.value, DialerIcons.Location,
                                 { open(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(a.value)))) }, { copy(a.value) })
                             if (i < c.addresses.lastIndex) RowSeparator(inset = 20.dp)
                         }
@@ -190,11 +192,11 @@ fun ContactDetailScreen(
                             }, { copy(w) })
                         }
                         c.events.forEach { e ->
-                            val label = ContactsContract.CommonDataKinds.Event.getTypeLabel(context.resources, e.type, e.label).toString()
-                            InfoRow(label, EventDates.display(e.startDate), if (e.type == ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) DialerIcons.Cake else DialerIcons.Event, {}, { copy(e.startDate) })
+                            val label = ContactsContract.CommonDataKinds.Event.getTypeLabel(resources, e.type, e.label).toString()
+                            InfoRow(label, EventDates.display(e.startDate), if (e.type == ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) DialerIcons.Cake else DialerIcons.Event, { copy(e.startDate) }, null)
                         }
                         c.relations.forEach { r ->
-                            InfoRow(ContactsContract.CommonDataKinds.Relation.getTypeLabel(context.resources, r.type, r.label).toString(), r.value, DialerIcons.Person, {}, { copy(r.value) })
+                            InfoRow(ContactsContract.CommonDataKinds.Relation.getTypeLabel(resources, r.type, r.label).toString(), r.value, DialerIcons.Person, { copy(r.value) }, null)
                         }
                     }
                 }
@@ -226,7 +228,7 @@ fun ContactDetailScreen(
                             InfoRow(a.detail ?: a.packageName.orEmpty(), a.summary, DialerIcons.Chevron, {
                                 val uri = ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, a.dataId)
                                 open(Intent(Intent.ACTION_VIEW).setDataAndType(uri, a.mimeType))
-                            }, {})
+                            }, null)
                         }
                     }
                 }
@@ -254,7 +256,7 @@ fun ContactDetailScreen(
                 GroupedSection {
                     if (s.sims.isNotEmpty()) {
                         SettingsNavRow(stringResource(R.string.sim_for_contact), { simSheet = true }, icon = DialerIcons.Sim,
-                            value = s.sims.firstOrNull { it.key == s.simPreference }?.label ?: stringResource(R.string.sim_auto))
+                            value = s.sims.firstOrNull { it.key == s.simPreference }?.label ?: stringResource(R.string.contact_sim_auto))
                         RowSeparator(inset = 64.dp)
                     }
                     if (!c.isReadOnly) {
@@ -278,7 +280,7 @@ fun ContactDetailScreen(
                         RowSeparator(inset = 64.dp)
                         val allBlocked = s.blockedCount == c.phones.size
                         SettingsNavRow(stringResource(if (allBlocked) R.string.unblock_contact else R.string.block_contact), {
-                            vm.setBlocked(!allBlocked) { ok -> if (ok) Toast.makeText(context, if (allBlocked) R.string.unblocked_done else R.string.blocked_done, Toast.LENGTH_SHORT).show() }
+                            vm.setBlocked(!allBlocked) { ok -> if (ok) Toast.makeText(context, if (allBlocked) R.string.contact_unblocked_done else R.string.contact_blocked_done, Toast.LENGTH_SHORT).show() }
                         }, icon = DialerIcons.Blocked, destructive = !allBlocked)
                     }
                     if (!c.isReadOnly) {
@@ -288,7 +290,8 @@ fun ContactDetailScreen(
                 }
             }
             item {
-                val names = c.accounts.map { it.name ?: context.getString(R.string.device_account) }.distinct().joinToString(", ")
+                val deviceAccount = stringResource(R.string.device_account)
+                val names = c.accounts.map { it.name ?: deviceAccount }.distinct().joinToString(", ")
                 if (names.isNotEmpty()) Text(stringResource(R.string.accounts_label, names), style = DialerTheme.typography.caption, color = colors.textTertiary,
                     modifier = Modifier.fillMaxWidth().padding(20.dp), textAlign = TextAlign.Center)
             }
@@ -303,7 +306,7 @@ fun ContactDetailScreen(
 
     if (simSheet) {
         ActionSheet(stringResource(R.string.sim_for_contact), null, buildList {
-            add(SheetAction(stringResource(R.string.sim_auto), DialerIcons.Sim) { vm.setSim(null) })
+            add(SheetAction(stringResource(R.string.contact_sim_auto), DialerIcons.Sim) { vm.setSim(null) })
             s.sims.forEach { sim -> add(SheetAction(sim.label, DialerIcons.Sim) { vm.setSim(sim.key) }) }
         }) { simSheet = false }
     }
@@ -333,7 +336,7 @@ private fun InfoRow(
     value: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     trailingIcon: ImageVector? = null,
     trailingLabel: String? = null,
     onTrailing: (() -> Unit)? = null,

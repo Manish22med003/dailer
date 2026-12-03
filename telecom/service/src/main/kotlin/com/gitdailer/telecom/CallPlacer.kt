@@ -63,7 +63,9 @@ class CallPlacer @Inject constructor(
         when (decision) {
             null -> {
                 // No call-capable account we can see (no SIM / permission). Let Telecom decide.
-                val hasAny = runCatching { telecom?.callCapablePhoneAccounts?.isNotEmpty() == true }.getOrDefault(false)
+                val hasAny = androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                    runCatching { telecom?.callCapablePhoneAccounts?.isNotEmpty() == true }.getOrDefault(false)
                 if (hasAny) send(Uri.fromParts(PhoneAccount.SCHEME_TEL, trimmed, null), null) else PlaceCallResult.NoCallCapableAccount
             }
             SimResolver.Decision.NoAccount -> PlaceCallResult.NoCallCapableAccount

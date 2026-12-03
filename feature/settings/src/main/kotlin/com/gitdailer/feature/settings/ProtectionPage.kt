@@ -183,7 +183,7 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    GroupedSection { SettingsNavRow(stringResource(R.string.block_number), { blockDialog = true }, DialerIcons.Blocked, SettingsRed) }
+                    GroupedSection { SettingsNavRow(stringResource(R.string.settings_block_number), { blockDialog = true }, DialerIcons.Blocked, SettingsRed) }
                     Footnote(stringResource(R.string.blocked_numbers_sub))
                 }
             }
@@ -223,7 +223,7 @@ internal fun ProtectionPage(onBack: () -> Unit) {
         var number by rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { blockDialog = false },
-            title = { Text(stringResource(R.string.block_number)) },
+            title = { Text(stringResource(R.string.settings_block_number)) },
             text = {
                 OutlinedTextField(number, { number = it.filter { c -> c.isDigit() || c in "+ -()" }.take(32) }, label = { Text(stringResource(R.string.number_hint)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
