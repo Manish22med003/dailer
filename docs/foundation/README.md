@@ -1,4 +1,9 @@
-# Product & Technical Foundation (for approval)
+# Product & Technical Foundation
+
+> Written before implementation and approved (decisions below: brand "Git Dailer",
+> minSdk 29, selective Apache-2.0 reuse, milestones M0→M5). For the code as built, see the root
+> [README](../../README.md), [TESTING](../TESTING.md) and [THIRD_PARTY](../../THIRD_PARTY.md).
+> Where these documents and the code differ, the code and those files are current.
 
 Prepared 2026-12-03. This package answers the three briefs (the premium dialer master prompt, the
 open-source research and reuse mandate, Vision 2036, and the communication-platform expansion)
@@ -29,7 +34,7 @@ open-source research and reuse mandate, Vision 2036, and the communication-platf
 5. **Reliability first:** the call path depends on nothing optional. Real-call validation requires
    physical devices, which this cloud environment cannot provide.
 
-## Decisions requested
+## Decisions (approved)
 
 - **D1 — Brand and package name** (permanent once on Play).
 - **D2 — minSdk 29 (Android 10)**, recommended, or 26 for wider reach at higher complexity.
