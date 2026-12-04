@@ -2,10 +2,12 @@
 
 Git Dailer is designed so that privacy is verifiable, not promised.
 
-- **Network is used for one thing only: downloading Git Dailer AI.** The app holds the INTERNET
-  permission so it can fetch the free 343 MB model after the user taps Download (from Hugging Face,
-  falling back to the ModelScope mirror). The file is checked against a pinned SHA-256 before it is
-  installed. Nothing is ever uploaded: no calls, contacts, history, notes or analytics. ML Kit's
+- **The network is used only for three things the user chooses:** Google sign-in (Firebase
+  Authentication), backup and contact export to the user's own Google Drive, and downloading the free
+  343 MB Git Dailer AI model after the user taps Download (from Hugging Face, falling back to the
+  ModelScope mirror; the file is checked against a pinned SHA-256 before it is installed). Calls,
+  contacts, call history and analytics are never uploaded; notes leave the phone only inside a Drive
+  backup the user starts. ML Kit's
   telemetry upload backend is removed from the build, and cleartext (http) traffic is disabled.
 - **No analytics, ads or crash-reporting SDKs.** Errors go to an in-memory, PII-scrubbed journal
   (Settings → Diagnostics) that the user may choose to share.
