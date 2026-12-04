@@ -16,7 +16,9 @@ the developer; only the owner's phone.
   `core/ai/src/main/AndroidManifest.xml`; the only FGS type is now `phoneCall`. `USE_FULL_SCREEN_INTENT` stays.
   Untested on a device: on-device AI should be unaffected (the app downloads its own model and never
   uses asset packs), but check AI once on the phone.
-- Screenshots: see the end of the NEXT block (in progress / status in the table).
+- **Screenshots done:** `release/1.0.0-2/screenshots/01-keypad.png` … `06-protection.png`, 1080×1920, demo
+  data (Asha Rao, Vikram Shah…), rendered by `app/src/test/.../play/PlayScreenshots.kt`. In-call is dark by design;
+  the contact page shows a private note but no AI card (on-device AI can't run in the test).
 
 ## ▶ NEXT FOR THE CLOUD SESSION (owner's request, 2026-12-04, via the PC session)
 
