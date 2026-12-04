@@ -23,13 +23,33 @@ lint pass at rc8. Nothing has been tested on a physical phone by the developer; 
 | 7 | Announce caller name ("call reading") | On incoming call, speak "Call from Asha" with `TextToSpeech` after the first ring, ringer volume lowered while speaking; setting in General (off by default), also only-when-headphones option. Skip for blocked/silenced calls |
 | 8 | Notes from a call recording | Android does not let third-party dialers record calls (call audio is system-only since Android 10; the accessibility workaround is banned on Play). Real route: the user picks a recording made by the phone's own recorder (Samsung, Xiaomi, OnePlus, Google Phone where available) or shares it to Git Dailer → transcribe on device (`SpeechRecognizer` with `EXTRA_AUDIO_SOURCE`, Android 13+, on-device recogniser) → `OnDeviceAi` writes summary + action items + call-back time → saved as a private note on the matched contact (match by number/time in the file name or call log). Add a share target for audio/*. Never claim the app records calls. **Minutes view the user can see**: a screen per recording with summary, action items and a transcript split into turns labelled "You" / contact name. Android's recogniser has no speaker separation, so turns come from pauses and the AI's guess from context; label it "speakers guessed", let the user tap a turn to swap the speaker, and save the corrected minutes with the note. If the recording is stereo (some recorders put each side on its own channel), split by channel instead, which is exact |
 | 9 | Follow-up reminders with a reason | Already there: an after-call note with a time ("call her back Friday at 5") becomes a call-back reminder (`ReminderExtractor` → `ReminderScheduler`). Extend it: (a) when AI is active, ask the model for follow-ups in the note, the AI contact brief and call minutes ("send the quote", "confirm Tuesday's visit") as JSON `{reason, when?}`; (b) show them as suggested reminders the user confirms with one tap (never set silently); no time given → suggest tomorrow 10 AM, editable; (c) store the reason in `Reminder.note` and show it in the notification: "Call Asha: send the quote" with Call and Snooze buttons; (d) list open follow-ups on the contact page and in Favourites' keep-in-touch card. Without AI, keep the rule parser and add phrases like "follow up", "get back to", "remind me to" |
-| 10 | rc9 | `testDebugUnitTest test lintDebug`, update README test count and features, PRIVACY (Wear Data Layer is local Bluetooth, no internet), TESTING checklist, release APK (+ wear APK) |
+| 10 | Google sign-in, asked only when needed (owner decision 2026-12-04) | No sign-in at first launch and no account wall: calling, contacts and recents never need an account. Show "Continue with Google" only when the user turns on (a) Google contact backup, (b) VCF export to Drive, or (c) AI features. Same flow as PDF Office ("one GIANT ROCK login"): Credential Manager `GetSignInWithGoogleOption(serverClientId = <web client ID below>)` → Google ID token → Firebase Auth `signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))`. Drive access is a separate step: `Identity.getAuthorizationClient` with the Drive scope, asked only when Drive is first used. Settings → Account shows email, name and photo, with Sign out (Firebase signOut + `ClearCredentialStateRequest` + revoke the Drive grant). Keep all of this in the opt-in `data:drive` module so the default build still has no INTERNET permission. Add `google-services.json` for `com.gitdailer.phone` once the owner sends it (it holds no secrets) |
+| 11 | Contacts to Google | (a) Contacts backup: in the contact editor and Settings, let the user pick their Google account as the save location (`RawContacts.ACCOUNT_TYPE = "com.google"`) so Android's own sync uploads them to Google Contacts. Offer "Move phone-only contacts to Google" in bulk, with a preview. No extra scope needed. (b) **VCF to Drive**: export all or selected contacts as one `.vcf` (`ContactsContract.Contacts.CONTENT_MULTI_VCARD_URI`) and upload it to a visible "Git Dailer" Drive folder (`drive.file`). Also offer a plain save to phone storage that needs no sign-in. Show the last export time |
+| 12 | Switch Drive backup to `drive.file` | The shared consent screen allows only `drive.file`; `drive.appdata` is not on it, and adding it would change the screen PDF Office uses. Move `DriveBackupProvider` from the app-data folder to `drive.file` in the same visible "Git Dailer" folder as the VCF. Never read or list files the app did not create: other GIANT ROCK apps share this project |
+| 13 | AI features behind sign-in | The AI runs on the phone and sends nothing out, so sign-in here is the owner's product choice, not a technical need. When the user turns on Smart features or taps "Download AI model", ask them to sign in first. If they say no, keep AI off and explain why. Say on that screen that the AI still runs only on the phone. **No server push notifications** (owner decision): local notifications stay as they are |
+| 14 | rc9 | `testDebugUnitTest test lintDebug`, update README test count and features, PRIVACY (Wear Data Layer is local Bluetooth, no internet), TESTING checklist, release APK (+ wear APK) |
 
 Build: `./gradlew testDebugUnitTest test lintDebug`, then `./gradlew :app:assembleRelease`
 (delete `app/build/intermediates/shrunk_resources_proto_format` first if a release build complains).
 Watch-outs: string names must be unique across modules; use `LocalResources.current` not
 `LocalContext.current.resources`, and `LocalConfiguration.current.locales[0]` not `Locale.getDefault()`
 in composables (lint errors).
+
+## Google Cloud project (shared GIANT ROCK login)
+
+Owner decision 2026-12-04: reuse the GIANT ROCK project that PDF Office, Rokvault and Munshi already use.
+Do not create a new Firebase or Cloud project.
+
+- Project ID: `pdf-office-giantrock`. Consent screen brand "GIANT ROCK", verified, in production.
+- Web client ID (public, used as `serverClientId`):
+  `1044745183886-2i3u73h22amimff2poesn7n3pu0lfm9g.apps.googleusercontent.com`
+- Scopes: `drive.file` only. AI needs no Google scope.
+- Registering `com.gitdailer.phone` in the project is done from the owner's PC (PDF Office session),
+  with the SHA-1 and SHA-256 of every key: debug, upload, and Play app signing after the first upload.
+- Gotchas: package + SHA-1 must be unique across all Google projects (409 ALREADY_EXISTS means it is
+  registered somewhere else; delete that Android OAuth client first). If the Play app-signing SHA-1 is
+  missing, Play-installed builds fail with DEVELOPER_ERROR (code 10). Use a Git Dailer upload key of its
+  own, not PDF Office's.
 
 ## What the owner needs to provide
 
