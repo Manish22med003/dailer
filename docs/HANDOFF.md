@@ -5,6 +5,29 @@ Play pack sent (owner's chat, not in git): unsigned phone AAB 1.0.0 (2), watch A
 **220 unit tests and lint pass** on the current branch. Nothing has been tested on a physical phone by
 the developer; only the owner's phone.
 
+## ▶ NEXT FOR THE CLOUD SESSION (owner's request, 2026-12-04, via the PC session)
+
+Order (as in "Next session" below): **20 → 19 → 21 → 22 → `testDebugUnitTest lintDebug` → rebuild 16.**
+
+**Delivery of the 1.0.0 build. The owner wants it in git, not only in chat.** Your safety check blocks
+new branches, so **commit the files on THIS branch** (`claude/premium-android-dialer-mhmjn8`) in the
+folder `release/1.0.0-2/`, with these exact names (the owner's `sign-dailer.cmd` expects them):
+
+| File | What |
+|---|---|
+| `release/1.0.0-2/git-dailer-1.0.0-2-unsigned.aab` | phone AAB, versionCode 2, 1.0.0, `-Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true` |
+| `release/1.0.0-2/git-dailer-1.0.0-2-unsigned.apk` | unsigned **universal** release APK, same flags (owner test of Google sign-in) |
+| `release/1.0.0-2/git-dailer-wear-1.0.0-100002-unsigned.aab` | watch AAB |
+| `release/1.0.0-2/mapping.txt` (+ `mapping-wear.txt`) | R8 mappings |
+| `release/1.0.0-2/PERMISSIONS.md` | from the **merged release manifest**: every `uses-permission`, and every service with its `foregroundServiceType`. Say whether `USE_FULL_SCREEN_INTENT` stays (source: phoneCall only in `telecom/service`; DATA_SYNC removed in `core/ai`). Check that WorkManager or any library adds no other FGS type |
+
+Each file is under GitHub's 100 MB limit. If one isn't, say so in your chat. Delete the folder in the commit after
+1.0.0 is on Play. Push after each item so the PC sees progress. The remote moved to
+`https://github.com/Manish22med003/dailer.git`; if a push fails, give the exact error.
+
+Play side is ready: listing, graphics, Data safety, https://dailer.giantrock.org/privacy and
+/delete-account are live. Only the build is missing.
+
 ## Current status (updated by the cloud session, 2026-12-04)
 
 | # | Status |
