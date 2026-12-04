@@ -46,7 +46,7 @@ Items 1–3 and 5–13 below are **done in code** and in the rc9 APK. Still open
 
 ## Version 1.1: Git Dailer on the web (owner approved 2026-12-04; start after 1.0.0 is live on Play)
 
-Web app at **dailer.giantrock.org** (Hostinger, the owner deploys). Same GIANT ROCK Google sign-in (web client above).
+Web app at **dailer.giantrock.org/app**. The public site at dailer.giantrock.org is already live (Cloudflare Worker `dailer-site`, GIANT ROCK account, kept on the owner's PC; the privacy page will be /privacy). The web app is added to that Worker under /app; the owner deploys. Same GIANT ROCK Google sign-in (web client above).
 
 | # | Item | Notes |
 |---|---|---|
