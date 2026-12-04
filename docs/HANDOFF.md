@@ -32,10 +32,7 @@ rebuild (still versionCode 2, nothing is uploaded to Play yet), item 23:
 
 | 24 | **Play declaration videos, on an emulator (owner decision: not on the owner's phone)** | Two MP4s, each ≤30 s, 1080×1920 or the emulator's native portrait, demo data only, with the release build from item 23 (debug is fine if Firebase is skipped). **(1) `video-1-default-dialer.mp4`**: fresh install → onboarding "Set as default phone app" → the system "Set Git Dailer as your default phone app?" dialog → choose Git Dailer → Set as default → Recents shows call history. **(2) `video-2-phone-call.mp4`**: place a call from the keypad to a demo number (emulator: `adb emu gsm call` for incoming, or outgoing to any number) → in-call screen with timer → the ongoing-call notification and the green call pill → end the call. `adb shell screenrecord`. Commit to `release/1.0.0-2/videos/`. The PDF Office session uploads them as unlisted YouTube videos for the call-log and `phoneCall` FGS declarations |
 
-**PC check of 2bd7a5f (build + screenshots received, thank you). One fix:** `screenshots/03-contact.png`
-shows the collapsing header mid-scroll: the faded Call/Message/Mail/Add-to-favourites row overlaps the
-"Asha Rao" title bar. Re-render 03 with the page scrolled to the top (full header with photo and action
-row), or scrolled past it so no faded row shows. Replace only that PNG. No rebuild needed.
+**Screenshot 03 (contact page): dropped by the owner. Don't re-render it; the listing uses 01, 02, 04, 05, 06.**
 
 **Delivery of the 1.0.0 build. The owner wants it in git, not only in chat.** Your safety check blocks
 new branches, so **commit the files on THIS branch** (`claude/premium-android-dialer-mhmjn8`) in the
