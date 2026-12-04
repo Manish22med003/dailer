@@ -196,6 +196,9 @@ internal fun CallingPage(onBack: () -> Unit) {
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.private_lock), b.privateLockScreen, { v -> vm.behaviour { it.copy(privateLockScreen = v) } },
                     icon = DialerIcons.Lock, iconTint = SettingsGray, subtitle = stringResource(R.string.private_lock_sub))
+                RowSeparator(inset = 60.dp)
+                SettingsToggleRow(stringResource(R.string.after_call_notes), b.afterCallNotes, { v -> vm.behaviour { it.copy(afterCallNotes = v) } },
+                    icon = DialerIcons.Note, iconTint = SettingsOrange, subtitle = stringResource(R.string.after_call_notes_sub))
             }
         }
         item { Spacer(Modifier.height(20.dp)) }

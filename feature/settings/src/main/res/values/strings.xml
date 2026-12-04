@@ -199,4 +199,6 @@
     <string name="licence_modified">Includes code adapted from this project.</string>
     <string name="spam_guard">Spam guard</string>
     <string name="spam_guard_sub">A small on-phone model spots spam patterns (look-alike numbers, premium lines, never-answered repeat callers) and warns you. No lookups, never blocks on its own.</string>
+    <string name="after_call_notes">After-call notes</string>
+    <string name="after_call_notes_sub">After a conversation with a contact, offer a quick voice note. Say “call back Friday at 5” and a reminder is set.</string>
 </resources>

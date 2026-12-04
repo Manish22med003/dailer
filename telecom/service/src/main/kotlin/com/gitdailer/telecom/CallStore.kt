@@ -50,6 +50,7 @@ class CallStore @Inject constructor(
     private val sims: SimRepository,
     private val numbers: PhoneNumbers,
     private val verdicts: ProtectionVerdictCache,
+    private val afterCall: dagger.Lazy<AfterCallPrompt>,
 ) : CallController {
 
     private val main = Handler(Looper.getMainLooper())
@@ -139,6 +140,7 @@ class CallStore @Inject constructor(
         t.unregister()
         t.missedTracker.onDisconnected(last.disconnect?.kind ?: com.gitdailer.telecom.core.DisconnectKind.NONE)
         onCallEnded?.invoke(TrackedCallInfo(t.number, t.missedTracker.shouldNotify()))
+        appScope.launch { runCatching { afterCall.get().onEnded(last) }.onFailure { AppLog.w("after-call prompt", it) } }
         publish(endedCandidate = if (tracked.isEmpty()) last.copy(state = CallState.DISCONNECTED) else null)
     }
 

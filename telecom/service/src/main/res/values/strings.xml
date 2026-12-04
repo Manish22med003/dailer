@@ -8,6 +8,11 @@
     <string name="channel_missed_desc">Tells you about calls you missed.</string>
     <string name="channel_reminders">Reminders</string>
     <string name="channel_reminders_desc">Call-back reminders and birthdays you asked for.</string>
+    <string name="channel_after_call">After-call notes</string>
+    <string name="channel_after_call_desc">A quiet prompt to note what you agreed on a call. Disappears after 15 minutes.</string>
+    <string name="after_call_title">Call with %1$s ended</string>
+    <string name="after_call_text">Add a note or a call-back reminder</string>
+    <string name="after_call_voice">Voice note</string>
 
     <string name="call_incoming">Incoming call</string>
     <string name="call_incoming_via">Incoming call · %1$s</string>

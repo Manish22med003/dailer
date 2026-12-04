@@ -25,6 +25,15 @@ class AppCallUiIntents @Inject constructor() : CallUiIntents {
     override fun dial(context: Context, number: String): Intent =
         Intent(Intent.ACTION_DIAL, if (number.isBlank()) null else Uri.fromParts("tel", number, null), context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+    override fun postCallNote(context: Context, number: String, name: String?, lookupKey: String, endedAt: Long, voice: Boolean): Intent =
+        Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_AFTER_CALL_NOTE)
+            // Distinct data per variant so the two notification PendingIntents don't collapse into one.
+            .setData(Uri.parse("gitdailer://note/" + (if (voice) "voice" else "text") + "/" + endedAt))
+            .putExtra(MainActivity.EXTRA_NUMBER, number).putExtra(MainActivity.EXTRA_NAME, name)
+            .putExtra(MainActivity.EXTRA_LOOKUP_KEY, lookupKey).putExtra(MainActivity.EXTRA_ENDED_AT, endedAt)
+            .putExtra(MainActivity.EXTRA_VOICE, voice)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 }
 
 @Module

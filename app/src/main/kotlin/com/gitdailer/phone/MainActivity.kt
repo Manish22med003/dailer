@@ -105,6 +105,12 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_SHOW_RECENTS = "com.gitdailer.phone.action.SHOW_RECENTS"
+        const val ACTION_AFTER_CALL_NOTE = "com.gitdailer.phone.action.AFTER_CALL_NOTE"
+        const val EXTRA_NUMBER = "number"
+        const val EXTRA_NAME = "name"
+        const val EXTRA_LOOKUP_KEY = "lookup_key"
+        const val EXTRA_ENDED_AT = "ended_at"
+        const val EXTRA_VOICE = "voice"
     }
 }
 
@@ -115,6 +121,9 @@ private object Routes {
     const val EDITOR = "editor?lookupKey={lookupKey}&number={number}"
     const val SETTINGS = "settings"
     const val STATS = "stats"
+    const val NOTE = "afterCallNote?number={number}&name={name}&lookupKey={lookupKey}&endedAt={endedAt}&voice={voice}"
+    fun note(r: LaunchRequest.AfterCallNote) = "afterCallNote?number=${Uri.encode(r.number)}&name=${Uri.encode(r.name.orEmpty())}" +
+        "&lookupKey=${Uri.encode(r.lookupKey)}&endedAt=${r.endedAt}&voice=${r.voice}"
     fun contact(lookupKey: String) = "contact/${Uri.encode(lookupKey)}"
     fun details(ids: List<Long>) = "callDetails/${ids.joinToString(",")}"
     fun editor(lookupKey: String? = null, number: String? = null) = buildString {
@@ -136,6 +145,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
         when (launch) {
             is LaunchRequest.Dial -> { tab = Tab.KEYPAD; prefill = launch.number; nav.popBackStack(Routes.HOME, inclusive = false) }
             LaunchRequest.ShowRecents -> { tab = Tab.RECENTS; nav.popBackStack(Routes.HOME, inclusive = false) }
+            is LaunchRequest.AfterCallNote -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.note(launch)) }
             LaunchRequest.None -> return@LaunchedEffect
         }
         onLaunchHandled()
@@ -170,6 +180,14 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             }
             composable(Routes.STATS) {
                 StatsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
+            }
+            composable(
+                Routes.NOTE,
+                arguments = listOf("number", "name", "lookupKey", "endedAt", "voice").map { n ->
+                    navArgument(n) { type = NavType.StringType; nullable = true; defaultValue = null }
+                },
+            ) {
+                com.gitdailer.feature.calls.note.AfterCallNoteScreen(onClose = { nav.popBackStack() })
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(appVersion = BuildConfig.VERSION_NAME, onBack = { nav.popBackStack() })

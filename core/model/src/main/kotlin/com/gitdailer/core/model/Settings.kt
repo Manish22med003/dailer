@@ -32,6 +32,8 @@ data class BehaviourSettings(
     val privateLockScreen: Boolean = false,
     val proximityAutoSpeaker: Boolean = false,
     val preferBluetooth: Boolean = true,
+    /** Offer a quick (voice) note after a real conversation with a saved contact. */
+    val afterCallNotes: Boolean = true,
 )
 
 data class ProtectionSettings(

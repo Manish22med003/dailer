@@ -137,4 +137,23 @@
     <string name="ask_last_month">Last month</string>
     <string name="ask_last_year">Last year</string>
     <string name="ask_all_time">All time</string>
+    <string name="note_title">Call note</string>
+    <string name="note_close">Close</string>
+    <string name="note_call_ended">Call ended %1$s</string>
+    <string name="note_hint">What did you agree? For example “Send the quote, call back Friday at 5”.</string>
+    <string name="note_reminder_title">Remind me to call back</string>
+    <string name="note_tidy">Tidy up</string>
+    <string name="note_listening">Listening… tap to stop</string>
+    <string name="note_no_match">Didn\'t catch that. Tap to try again.</string>
+    <string name="note_voice_error">Voice typing stopped. Tap to try again, or type.</string>
+    <string name="note_tap_to_speak">Tap to speak</string>
+    <string name="note_tap_to_speak_private">Tap to speak · recognised on this phone</string>
+    <string name="note_voice_unavailable">Voice typing isn\'t available on this phone. Type your note instead.</string>
+    <string name="note_mic_denied">Microphone access is needed for voice notes. You can still type.</string>
+    <string name="note_speak">Start voice note</string>
+    <string name="note_stop">Stop listening</string>
+    <string name="note_save">Save note</string>
+    <string name="note_save_remind">Save note and reminder</string>
+    <string name="note_saved">Note saved</string>
+    <string name="note_saved_reminder">Note saved. Reminder set for %1$s</string>
 </resources>

@@ -76,6 +76,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.privateLock] = n.privateLockScreen
         p[K.proxSpeaker] = n.proximityAutoSpeaker
         p[K.preferBt] = n.preferBluetooth
+        p[K.afterCallNotes] = n.afterCallNotes
     } }
 
     suspend fun updateProtection(transform: (ProtectionSettings) -> ProtectionSettings) { store.edit { p ->
@@ -135,6 +136,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val privateLock = booleanPreferencesKey("private_lock")
         val proxSpeaker = booleanPreferencesKey("prox_speaker")
         val preferBt = booleanPreferencesKey("prefer_bt")
+        val afterCallNotes = booleanPreferencesKey("after_call_notes")
         val protEnabled = booleanPreferencesKey("prot_enabled")
         val silenceHidden = booleanPreferencesKey("silence_hidden")
         val silenceUnknown = booleanPreferencesKey("silence_unknown")
@@ -148,7 +150,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val onboardingDone = booleanPreferencesKey("onboarding_done")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
-            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, protEnabled,
+            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, afterCallNotes, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, onboardingDone)
         val strings = listOf(themeMode, accent, keypadStyle, haptics)
         val ints = listOf(quietStart, quietEnd)
@@ -183,6 +185,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             privateLockScreen = this[K.privateLock] ?: d.privateLockScreen,
             proximityAutoSpeaker = this[K.proxSpeaker] ?: d.proximityAutoSpeaker,
             preferBluetooth = this[K.preferBt] ?: d.preferBluetooth,
+            afterCallNotes = this[K.afterCallNotes] ?: d.afterCallNotes,
         )
     }
 

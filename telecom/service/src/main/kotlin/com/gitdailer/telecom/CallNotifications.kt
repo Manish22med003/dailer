@@ -56,6 +56,9 @@ class CallNotifications @Inject constructor(
             NotificationChannel(CH_MISSED, context.getString(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.channel_missed_desc)
             },
+            NotificationChannel(CH_AFTER_CALL, context.getString(R.string.channel_after_call), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.channel_after_call_desc)
+            },
             NotificationChannel(CH_REMINDERS, context.getString(R.string.channel_reminders), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.channel_reminders_desc)
             },
@@ -206,6 +209,25 @@ class CallNotifications @Inject constructor(
 
     fun cancelMissed() = nm.cancel(ID_MISSED)
 
+    /** Quiet, self-expiring prompt to note down what was agreed on a call that just ended. */
+    fun showAfterCall(number: String, name: String, lookupKey: String, endedAt: Long) {
+        val open = intents.postCallNote(context, number, name, lookupKey, endedAt, voice = false) ?: return
+        val voice = intents.postCallNote(context, number, name, lookupKey, endedAt, voice = true) ?: return
+        val b = NotificationCompat.Builder(context, CH_AFTER_CALL)
+            .setSmallIcon(R.drawable.ic_stat_call)
+            .setContentTitle(context.getString(R.string.after_call_title, name))
+            .setContentText(context.getString(R.string.after_call_text))
+            .setContentIntent(PendingIntent.getActivity(context, 5, open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PI_FLAGS))
+            .addAction(R.drawable.ic_stat_call, context.getString(R.string.after_call_voice),
+                PendingIntent.getActivity(context, 6, voice.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PI_FLAGS))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setTimeoutAfter(AFTER_CALL_TIMEOUT_MS)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        notifySafely(ID_AFTER_CALL, b.build())
+    }
+
     fun notifySafely(id: Int, n: Notification) {
         try { nm.notify(id, n) } catch (e: SecurityException) { AppLog.w("notification permission missing") } catch (e: Exception) { AppLog.e("notify failed", e) }
     }
@@ -217,8 +239,11 @@ class CallNotifications @Inject constructor(
         const val CH_ONGOING = "ongoing_calls_v1"
         const val CH_MISSED = "missed_calls_v1"
         const val CH_REMINDERS = "reminders_v1"
+        const val CH_AFTER_CALL = "after_call_v1"
+        const val ID_AFTER_CALL = 1003
         const val ID_CALL = 1001
         const val ID_MISSED = 1002
+        const val AFTER_CALL_TIMEOUT_MS = 15 * 60_000L
         const val ACTION_ANSWER = "com.gitdailer.telecom.ANSWER"
         const val ACTION_DECLINE = "com.gitdailer.telecom.DECLINE"
         const val ACTION_HANG_UP = "com.gitdailer.telecom.HANG_UP"

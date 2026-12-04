@@ -7,6 +7,7 @@ import android.telephony.PhoneNumberUtils
 sealed interface LaunchRequest {
     data class Dial(val number: String?) : LaunchRequest
     data object ShowRecents : LaunchRequest
+    data class AfterCallNote(val number: String, val name: String?, val lookupKey: String, val endedAt: Long, val voice: Boolean) : LaunchRequest
     data object None : LaunchRequest
 }
 
@@ -22,6 +23,15 @@ object LaunchIntentParser {
             }
             Intent.ACTION_CALL_BUTTON -> LaunchRequest.Dial(null)
             MainActivity.ACTION_SHOW_RECENTS -> LaunchRequest.ShowRecents
+            MainActivity.ACTION_AFTER_CALL_NOTE -> {
+                val lookup = intent.getStringExtra(MainActivity.EXTRA_LOOKUP_KEY)?.takeIf { it.isNotBlank() && it.length <= 512 }
+                val number = sanitize(intent.getStringExtra(MainActivity.EXTRA_NUMBER))
+                if (lookup == null || number == null) LaunchRequest.None
+                else LaunchRequest.AfterCallNote(
+                    number, intent.getStringExtra(MainActivity.EXTRA_NAME)?.take(120), lookup,
+                    intent.getLongExtra(MainActivity.EXTRA_ENDED_AT, System.currentTimeMillis()), intent.getBooleanExtra(MainActivity.EXTRA_VOICE, false),
+                )
+            }
             else -> LaunchRequest.None
         }
     }

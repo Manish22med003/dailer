@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Rule
@@ -87,6 +88,22 @@ open class ScreenshotCapture {
             compose.onAllNodesWithContentDescription("New contact")[0].performClick()
             compose.waitUntil(5_000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
             compose.waitForIdle(); save("9-new-contact")
+        }
+    }
+
+    @Test fun captureAfterCallNote() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val intent = AppCallUiIntents().postCallNote(app, "+919876500001", "Mom", "lk-mom", System.currentTimeMillis(), voice = false)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithText("Not now").fetchSemanticsNodes().isNotEmpty() || compose.onAllNodesWithText("Call note").fetchSemanticsNodes().isNotEmpty()
+            }
+            if (compose.onAllNodesWithText("Not now").fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithText("Not now").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Call note").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("What did you agree?", substring = true)
+                .performTextInput("She wants the revised quote by email. Call her back tomorrow at 5 to confirm the delivery date.")
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Remind me to call back").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle(); save("10-after-call-note")
         }
     }
 
