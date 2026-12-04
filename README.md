@@ -5,9 +5,9 @@ liquid-glass design. It is a real default dialer built on Android Telecom (`Role
 `InCallService`, `CallScreeningService`) and ships without the internet permission.
 
 - Package: `com.gitdailer.phone` · minSdk 29 (Android 10) · targetSdk 36
-- Kotlin, Jetpack Compose, Hilt, Room, DataStore, coroutines; 22 Gradle modules
+- Kotlin, Jetpack Compose, Hilt, Room, DataStore, coroutines; 23 Gradle modules (one, Drive backup, is opt-in)
 
-> **Status: release candidate, not yet device-validated.** The code builds, 178 automated tests
+> **Status: release candidate, not yet device-validated.** The code builds, 195 automated tests
 > pass and lint is clean. Calls, audio routing and OEM behaviour must still be checked on physical
 > phones using the checklist in [docs/TESTING.md](docs/TESTING.md).
 
@@ -54,14 +54,24 @@ liquid-glass design. It is a real default dialer built on Android Telecom (`Role
 - Call brief on the call screen: when you last talked, for how long, missed tries since, last note
 - Offline spam guard: an on-device pattern score (premium-rate, look-alike numbers, repeated short
   calls…) that can only warn, never block
-- Photo, GIF or video as a contact's calling screen
-- Optional on-device AI (Gemini Nano via Android AICore, or a small imported LiteRT-LM model such as
-  Gemma 3 270M) that refines the features above; every feature works without it
+- Calling cards: full-screen photo, GIF or video, poster-style name fonts and colours, and a
+  per-contact choice to show or hide the number
+- Caller name from the network (CNAP) when the operator sends one, and TRAI series labels
+  (140 telemarketing, 1600 banks and services)
+- Repeated calls ring: a second call within 3 minutes gets past quiet hours and silencing
+- Their local time on international calls, with a late-night prompt
+- Keep in touch: Favourites suggests people you usually talk to but haven't lately
+- Best time to call each contact, from when your conversations happen
+- Duplicate finder by number, exact and similar names, with one-tap linking
+- Work profile: caller ID, contact search and calendar, when the admin allows it
+- Optional on-device AI (Gemini Nano via Android AICore, or the free Qwen3 0.6B LiteRT-LM model
+  downloaded once in the browser) that refines the features above; every feature works without it
 
 **Personalisation and data**
 - Light, dark or system theme; 8 accent colours plus wallpaper colours on Android 12+; round or
   squircle keys; three haptic levels; glass effects; high contrast; reduced motion; larger layout
-- Versioned backup and restore to a file you choose (no cloud); call-back reminders
+- Back up with Google (Android's end-to-end encrypted backup, restored on a new phone), file
+  backup and restore, and opt-in Google Drive backup ([docs/DRIVE_BACKUP.md](docs/DRIVE_BACKUP.md)); call-back reminders
 - Permissions overview, PII-scrubbed diagnostics, open-source licences
 
 Not included, deliberately: call recording and live call transcription. Android does not give
