@@ -107,6 +107,6 @@ Do not create a new Firebase or Cloud project.
 | G1 | Kove (org.giantrock.kove, SMS) | Shared AI model | Each app exposes its verified Qwen3 file read-only through a provider; before downloading, use the other app's file if its SHA-256 matches. Send Kove the authority and URI when built |
 | G2 | Kove | Shared spam rules + block list | Android's `BlockedNumberContract` is the shared block list (default dialer + default SMS app). The rules library is a copy per repo until the owner OKs code moving between repos (this repo is under manish22med003) |
 | G3 | Kove | Contact cards | Recent SMS in call details, calls in Kove threads. Decline-with-text already reaches Kove (its RespondViaMessageService) |
-| G4 | Rokvault | Scam-call shield | On the incoming/in-call screen (not in CallScreeningService): "Number saved in Rokvault for <Bank>" / "Not the saved number". Rokvault answers match / no match only |
-| G5 | Rokvault | Fill phone-banking PIN | The in-call keypad sends DTMF from Rokvault after a biometric unlock; never stored, logged or shown |
-| G6 | All | App-to-app trust | `protectionLevel="knownSigner"` + `knownCerts` (each app's Play app-signing SHA-256, known after its first Play upload) and a runtime `hasSigningCertificate(SHA256)` allow-list for API 26–30 |
+| ~~G4~~ | Rokvault | ~~Scam-call shield~~ | **Declined by the owner 2026-12-04. Do not build.** |
+| ~~G5~~ | Rokvault | ~~Fill phone-banking PIN~~ | **Declined by the owner 2026-12-04. Do not build.** (Emergency speed-dial, shared approve pattern and a More-apps row with Rokvault were declined too.) |
+| G6 | Kove only (Rokvault declined) | App-to-app trust | `protectionLevel="knownSigner"` + `knownCerts` (each app's Play app-signing SHA-256, known after its first Play upload) and a runtime `hasSigningCertificate(SHA256)` allow-list for API 26–30 |
