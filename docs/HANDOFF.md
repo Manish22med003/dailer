@@ -20,6 +20,11 @@ Build exactly as item 16 with `-PappVersionCode=3 -PappVersionName=1.0.0 -Pgitda
 Then delete the AAB/APK files in `release/1.0.0-2/` (keep its `screenshots/` and `videos/`). Push.
 The owner signs with `sign-dailer-3.cmd` on the PC and uploads once.
 
+**✅ Done (cloud, 2026-12-05):** `release/1.0.0-3/` committed with the five files above, built from the
+same code as `495b489` (only docs changed since). Checked: phone APK versionCode 3 / versionName 1.0.0,
+watch AAB versionCode 100003. The AAB/APK files in `release/1.0.0-2/` are deleted; its screenshots, videos
+script, mappings and docs are kept.
+
 ## ✅ CLOUD SESSION RESULT (2026-12-04)
 
 - **23 done and pushed.** The "Pro features free until …" row now opens a Pro page: free-until date,
