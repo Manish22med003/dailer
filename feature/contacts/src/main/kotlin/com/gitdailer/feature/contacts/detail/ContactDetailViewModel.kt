@@ -32,6 +32,8 @@ data class ContactDetailUiState(
     val simPreference: String? = null,
     val blockedCount: Int = 0,
     val canBlock: Boolean = false,
+    /** When they're usually reachable, from past conversations (null until there's enough history). */
+    val bestTime: com.gitdailer.data.calllog.stats.BestTime? = null,
 )
 
 @HiltViewModel
@@ -62,11 +64,13 @@ class ContactDetailViewModel @Inject constructor(
     ) { c, notes, log, accounts, blockedList ->
         val region = sims.regionIso(null)
         val phones = c?.phones.orEmpty()
+        val theirs = log.filter { e -> !e.isPrivate && phones.any { numbers.isSameNumber(it.number, e.number, region) } }
         ContactDetailUiState(
+            bestTime = com.gitdailer.data.calllog.stats.Relationships.bestTime(theirs),
             loading = false,
             contact = c,
             notes = notes,
-            recentCalls = log.filter { e -> !e.isPrivate && phones.any { numbers.isSameNumber(it.number, e.number, region) } }.take(10),
+            recentCalls = theirs.take(10),
             sims = if (accounts.size > 1) accounts else emptyList(),
             simPreference = if (accounts.size > 1) runCatching { simPrefs.forContact(lookupKey) }.getOrNull() else null,
             blockedCount = phones.count { p -> blockedList.any { b -> numbers.isSameNumber(b.number, p.number, region) } },

@@ -251,6 +251,20 @@ fun ContactDetailScreen(
                 item { SectionHeader(stringResource(R.string.recent_calls)) }
                 item {
                     GroupedSection {
+                        s.bestTime?.let { b ->
+                            val fmt = java.time.format.DateTimeFormatter.ofPattern(if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h a")
+                            val from = fmt.format(java.time.LocalTime.of(b.startHour, 0)).replace('\u202F', ' ')
+                            val to = fmt.format(java.time.LocalTime.of(b.endHour, 0)).replace('\u202F', ' ')
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(DialerIcons.Sparkle, null, tint = colors.accent)
+                                Spacer(Modifier.padding(start = 12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.best_time, from, to), style = DialerTheme.typography.callout, color = colors.textPrimary)
+                                    Text(stringResource(if (b.weekendsOnly) R.string.best_time_sub_weekend else R.string.best_time_sub), style = DialerTheme.typography.caption, color = colors.textSecondary)
+                                }
+                            }
+                            RowSeparator(inset = 52.dp)
+                        }
                         s.recentCalls.forEach { e ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Formatters.typeIcon(e.type), null, tint = Formatters.typeTint(e.type))

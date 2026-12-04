@@ -14,6 +14,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.gitdailer.data.calllog.CallLogRepository
+import com.gitdailer.data.calllog.stats.CallArchiveRepository
+import com.gitdailer.data.calllog.stats.KeepInTouch
+import com.gitdailer.data.calllog.stats.Relationships
+import com.gitdailer.data.local.WarningsRepository
 import javax.inject.Inject
 
 data class FavouritesUiState(
@@ -22,7 +27,11 @@ data class FavouritesUiState(
     val favourites: List<ContactSummary> = emptyList(),
     /** Non-favourite contacts with numbers, for the "Add favourite" picker. */
     val candidates: List<ContactSummary> = emptyList(),
+    /** People you usually talk to but haven't lately (contacts only, max 3). */
+    val nudges: List<Nudge> = emptyList(),
 )
+
+data class Nudge(val contact: ContactSummary, val number: String, val info: KeepInTouch)
 
 @HiltViewModel
 class FavouritesViewModel @Inject constructor(
@@ -30,11 +39,39 @@ class FavouritesViewModel @Inject constructor(
     private val order: FavoriteOrderRepository,
     private val sims: SimRepository,
     private val numbers: PhoneNumbers,
+    private val archive: CallArchiveRepository,
+    private val callLog: CallLogRepository,
+    private val warnings: WarningsRepository,
 ) : ViewModel() {
     private val permission = MutableStateFlow(contacts.hasReadPermission())
+    private val nudgeCandidates = MutableStateFlow<List<KeepInTouch>>(emptyList())
 
-    val state: StateFlow<FavouritesUiState> = combine(contacts.contacts, order.order, permission) { list, saved, _ ->
+    init { refreshNudges() }
+
+    /** Recomputed when the screen opens; cheap (one archive read, pure grouping). */
+    fun refreshNudges() = viewModelScope.launch {
+        if (!callLog.hasReadPermission()) return@launch
+        runCatching {
+            archive.sync()
+            val now = System.currentTimeMillis()
+            val found = Relationships.keepInTouch(archive.since(now - 366 * 86_400_000L), now, limit = 6)
+            nudgeCandidates.value = found.filterNot { warnings.isDismissed(it.key, kindOf(it)) }
+        }
+    }
+
+    fun dismissNudge(n: Nudge) = viewModelScope.launch {
+        warnings.dismiss(n.info.key, kindOf(n.info))
+        nudgeCandidates.value = nudgeCandidates.value.filterNot { it.key == n.info.key }
+    }
+
+    // A new conversation changes lastTalkedAt, so a later silence can nudge again.
+    private fun kindOf(k: KeepInTouch) = "KEEP_IN_TOUCH:${k.lastTalkedAt}"
+
+    val state: StateFlow<FavouritesUiState> = combine(contacts.contacts, order.order, permission, nudgeCandidates) { list, saved, _, found ->
+        val byKey = HashMap<String, ContactSummary>()
+        list.forEach { c -> c.phones.forEach { p -> p.number.filter(Char::isDigit).takeLast(9).takeIf { it.length >= 7 }?.let { byKey.putIfAbsent(it, c) } } }
         FavouritesUiState(
+            nudges = found.mapNotNull { k -> byKey[k.key]?.let { Nudge(it, k.number, k) } }.take(3),
             loading = false,
             hasPermission = contacts.hasReadPermission(),
             favourites = FavouriteOrdering.apply(list.filter { it.starred }, saved),

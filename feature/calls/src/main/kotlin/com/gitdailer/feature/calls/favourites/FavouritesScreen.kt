@@ -1,5 +1,8 @@
 package com.gitdailer.feature.calls.favourites
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import android.Manifest
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -119,6 +122,9 @@ fun FavouritesScreen(
                     actionLabel = stringResource(R.string.add_favourite), onAction = { picker = true })
             }
         }
+        if (state.nudges.isNotEmpty() && !editing) {
+            item(span = { GridItemSpan(maxLineSpan) }) { KeepInTouchCard(state.nudges, { n -> launcher.call(CallRequest(n.number, n.contact.lookupKey)) }, vm::dismissNudge) }
+        }
         items(state.favourites, key = { it.lookupKey }) { c ->
             val moveUp = stringResource(R.string.move_up)
             val moveDown = stringResource(R.string.move_down)
@@ -198,4 +204,42 @@ private fun FavouritePicker(candidates: List<ContactSummary>, format: (String) -
             }
         }
     }
+}
+
+@Composable
+private fun KeepInTouchCard(nudges: List<Nudge>, onCall: (Nudge) -> Unit, onDismiss: (Nudge) -> Unit) {
+    val colors = DialerTheme.colors
+    Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp).clip(RoundedCornerShape(20.dp)).background(colors.surface).padding(vertical = 8.dp)) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Icon(DialerIcons.Sparkle, null, tint = colors.accent, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.keep_in_touch), style = DialerTheme.typography.footnote, color = colors.textSecondary)
+        }
+        nudges.forEach { n ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                ContactAvatar(n.contact.displayName, n.contact.thumbnailUri, n.contact.lookupKey, 40.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(n.contact.displayName, style = DialerTheme.typography.callout, color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(keepInTouchLine(n.info), style = DialerTheme.typography.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                BareIconButton(DialerIcons.Close, stringResource(R.string.not_now), { onDismiss(n) })
+                BareIconButton(DialerIcons.Call, stringResource(R.string.call_number, n.contact.displayName), { onCall(n) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun keepInTouchLine(k: com.gitdailer.data.calllog.stats.KeepInTouch): String {
+    val usual = when {
+        k.usualGapDays <= 1 -> stringResource(R.string.usual_daily)
+        k.usualGapDays <= 9 -> stringResource(R.string.usual_weekly)
+        k.usualGapDays <= 20 -> stringResource(R.string.usual_fortnightly)
+        else -> stringResource(R.string.usual_monthly)
+    }
+    val since = if (k.daysSince >= 60) pluralStringResource(R.plurals.months_ago, k.daysSince / 30, k.daysSince / 30)
+        else if (k.daysSince >= 14) pluralStringResource(R.plurals.weeks_ago, k.daysSince / 7, k.daysSince / 7)
+        else pluralStringResource(R.plurals.days_ago, k.daysSince, k.daysSince)
+    return stringResource(R.string.keep_in_touch_line, since, usual)
 }

@@ -140,4 +140,7 @@
     <string name="card_use_contact_photo">Use contact photo</string>
     <string name="card_show_number">Show phone number</string>
     <string name="work_profile">Work</string>
+    <string name="best_time">Best time: %1$s – %2$s</string>
+    <string name="best_time_sub">When most of your calls happen</string>
+    <string name="best_time_sub_weekend">Mostly at weekends</string>
 </resources>
