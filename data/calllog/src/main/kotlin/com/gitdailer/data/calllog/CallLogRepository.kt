@@ -38,6 +38,8 @@ interface CallLogRepository {
     /** Clears NEW / IS_READ on missed calls so the system badge and our notification agree. */
     suspend fun markMissedRead()
     suspend fun lastOutgoingNumber(): String?
+    /** Every entry that started at or after [fromMillis], newest first (used to fill the statistics archive). */
+    suspend fun since(fromMillis: Long, limit: Int = 5000): List<CallLogEntry>
     fun hasReadPermission(): Boolean
 
     companion object { const val DEFAULT_LIMIT = 500 }
@@ -71,6 +73,10 @@ class ProviderCallLogRepository @Inject constructor(
         if (digits.isEmpty()) return@withContext emptyList()
         val key = if (digits.length > 9) digits.takeLast(9) else digits
         query(null, null, scan).filter { !it.isPrivate && CallLogGrouper.defaultKey(it) == key }
+    }
+
+    override suspend fun since(fromMillis: Long, limit: Int): List<CallLogEntry> = withContext(io) {
+        query(Calls.DATE + " >= ?", arrayOf(fromMillis.toString()), limit)
     }
 
     private fun query(selection: String?, args: Array<String>?, limit: Int): List<CallLogEntry> {

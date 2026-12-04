@@ -65,6 +65,35 @@ open class ScreenshotCapture {
             compose.onNodeWithText("Appearance").performClick(); compose.waitForIdle(); save("6-appearance")
         }
     }
+
+    /** Seeds the private statistics archive with sample calls and renders the dashboard. */
+    @Test fun captureStats() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_CALL_LOG, android.Manifest.permission.READ_CONTACTS)
+        val db = androidx.room.Room.databaseBuilder(app, com.gitdailer.data.local.AppDatabase::class.java, com.gitdailer.data.local.AppDatabase.NAME)
+            .addMigrations(*com.gitdailer.data.local.AppDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        val now = System.currentTimeMillis()
+        val people = listOf("+919876500001" to "Mom", "+919876500002" to "Rahul", "+919876500003" to "Office", "+14155550100" to null)
+        val rows = (0 until 60).map { i ->
+            val (num, name) = people[(i * 7 + i / 3) % people.size]
+            val type = listOf("OUTGOING", "INCOMING", "INCOMING", "MISSED", "OUTGOING")[i % 5]
+            com.gitdailer.data.local.CallArchiveEntity(
+                date = now - i * 9L * 60 * 60 * 1000 / 3, number = num, type = type, normalizedNumber = num,
+                durationSeconds = if (type == "MISSED") 0 else (30L + (i * 97) % 1500), phoneAccountComponent = null, phoneAccountId = null,
+                cachedName = name, presentation = "ALLOWED",
+            )
+        }
+        kotlinx.coroutines.runBlocking { db.callArchive().insertAll(rows) }
+        db.close()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            skipOnboarding()
+            compose.onNodeWithContentDescription("Recents").performClick(); compose.waitForIdle()
+            compose.onNodeWithContentDescription("Call statistics").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Talk time").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle(); save("7-stats-week")
+            compose.onNodeWithText("Month").performClick(); compose.waitForIdle(); save("8-stats-month")
+        }
+    }
 }
 
 @Config(sdk = [35], qualifiers = "w360dp-h740dp-xhdpi")

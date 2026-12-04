@@ -24,6 +24,7 @@ class MainViewModel @Inject constructor(
     private val role: DialerRole,
     calls: CallController,
     val sources: com.gitdailer.data.sim.CallSourceResolver,
+    private val archive: com.gitdailer.data.calllog.stats.CallArchiveRepository,
 ) : ViewModel() {
     /** Null until DataStore has loaded, so the first frame never flashes the wrong screen. */
     val appearance: StateFlow<AppearanceSettings?> = settings.appearance
@@ -36,6 +37,9 @@ class MainViewModel @Inject constructor(
     private val _roleHeld = MutableStateFlow(role.isHeld())
     val roleHeld: StateFlow<Boolean> = _roleHeld.asStateFlow()
     fun refreshRole() { _roleHeld.value = role.isHeld() }
+
+    /** Keeps the private statistics archive current; called whenever the app comes to the foreground. */
+    fun syncArchive() { viewModelScope.launch { runCatching { archive.sync() } } }
     fun roleAvailable() = role.isAvailable()
     fun roleRequestIntent() = role.requestIntent()
 

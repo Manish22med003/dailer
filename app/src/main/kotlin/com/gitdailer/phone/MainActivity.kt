@@ -60,6 +60,7 @@ import com.gitdailer.feature.calls.details.CallDetailsScreen
 import com.gitdailer.feature.calls.favourites.FavouritesScreen
 import com.gitdailer.feature.calls.keypad.KeypadScreen
 import com.gitdailer.feature.calls.recents.RecentsScreen
+import com.gitdailer.feature.calls.stats.StatsScreen
 import com.gitdailer.feature.contacts.detail.ContactDetailScreen
 import com.gitdailer.feature.contacts.editor.ContactEditorScreen
 import com.gitdailer.feature.contacts.list.ContactsListScreen
@@ -82,6 +83,7 @@ class MainActivity : ComponentActivity() {
             val vm: MainViewModel = hiltViewModel()
             val appearance by vm.appearance.collectAsStateWithLifecycle()
             val onboarded by vm.onboardingDone.collectAsStateWithLifecycle()
+            androidx.lifecycle.compose.LifecycleResumeEffect(vm) { vm.syncArchive(); onPauseOrDispose { } }
             val look = appearance ?: return@setContent // DataStore loads in a few ms; window background shows meanwhile
             GitDailerTheme(look) {
                 Box(Modifier.fillMaxSize().background(DialerTheme.colors.background)) {
@@ -112,6 +114,7 @@ private object Routes {
     const val DETAILS = "callDetails/{ids}"
     const val EDITOR = "editor?lookupKey={lookupKey}&number={number}"
     const val SETTINGS = "settings"
+    const val STATS = "stats"
     fun contact(lookupKey: String) = "contact/${Uri.encode(lookupKey)}"
     fun details(ids: List<Long>) = "callDetails/${ids.joinToString(",")}"
     fun editor(lookupKey: String? = null, number: String? = null) = buildString {
@@ -162,6 +165,9 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             ) {
                 ContactEditorScreen(onClose = { nav.popBackStack() }, onSaved = { nav.popBackStack() })
             }
+            composable(Routes.STATS) {
+                StatsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
+            }
             composable(Routes.SETTINGS) {
                 SettingsScreen(appVersion = BuildConfig.VERSION_NAME, onBack = { nav.popBackStack() })
             }
@@ -190,7 +196,7 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
                 when (tab) {
                     Tab.FAVOURITES -> FavouritesScreen(padding, openContact)
                     Tab.RECENTS -> RecentsScreen(padding, onOpenDetails = { nav.navigate(Routes.details(it)) }, onOpenContact = openContact,
-                        onAddContact = addContact, onOpenSettings = openSettings)
+                        onAddContact = addContact, onOpenSettings = openSettings, onOpenStats = { nav.navigate(Routes.STATS) })
                     Tab.CONTACTS -> ContactsListScreen(padding, onOpenContact = openContact, onNewContact = { nav.navigate(Routes.editor()) }, onOpenSettings = openSettings)
                     Tab.KEYPAD -> KeypadScreen(prefill, onPrefillConsumed, onAddContact = addContact, onOpenContact = openContact, contentPadding = padding)
                 }

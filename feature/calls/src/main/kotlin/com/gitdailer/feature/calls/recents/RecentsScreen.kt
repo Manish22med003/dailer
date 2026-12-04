@@ -82,6 +82,7 @@ fun RecentsScreen(
     onOpenContact: (String) -> Unit,
     onAddContact: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenStats: () -> Unit = {},
     vm: RecentsViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -101,6 +102,7 @@ fun RecentsScreen(
             item(key = "top") { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(44.dp)) }
             item(key = "title") {
                 LargeTitle(stringResource(R.string.recents_title)) {
+                    if (state.hasPermission) BareIconButton(DialerIcons.Dashboard, stringResource(R.string.stats_open), onOpenStats)
                     if (state.hasPermission && state.rows.isNotEmpty()) BareIconButton(DialerIcons.Delete, stringResource(R.string.clear_history), { confirmClear = true })
                     BareIconButton(DialerIcons.Settings, stringResource(R.string.settings), onOpenSettings)
                 }
