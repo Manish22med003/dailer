@@ -32,4 +32,8 @@
     <string name="widget_description">Call your favourites in one tap</string>
     <string name="widget_empty">Add favourites in Git Dailer</string>
     <string name="widget_call">Call %1$s</string>
+    <string name="lock_title">Call history is locked</string>
+    <string name="lock_desc">Unlock to see your calls. The keypad still works.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt">Unlock call history</string>
 </resources>

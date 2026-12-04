@@ -56,6 +56,8 @@ data class RecentRow(
 sealed interface RecentFilter {
     data object All : RecentFilter
     data object Missed : RecentFilter
+    /** Numbers that aren't saved contacts (private numbers included): the calls you most often need to sort out. */
+    data object Unknown : RecentFilter
     data class Sim(val key: String) : RecentFilter
 }
 
@@ -113,6 +115,7 @@ class RecentsViewModel @Inject constructor(
             when (f) {
                 RecentFilter.All -> true
                 RecentFilter.Missed -> r.type == CallType.MISSED
+                RecentFilter.Unknown -> r.contact == null && r.appLabel == null
                 is RecentFilter.Sim -> r.sim?.key == f.key
             }
         }.filter { r -> q.isBlank() || r.title.contains(q, ignoreCase = true) || r.number.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "\u0000" }) }

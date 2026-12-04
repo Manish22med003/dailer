@@ -55,3 +55,7 @@ as the acceptance checklist before any store release.
 9. **Process death:** kill the app during a call; Telecom rebinds the InCallService and the UI recovers.
 10. **Backup:** export on device A, restore on device B; vCard export opens in another contacts app.
 11. **Accessibility:** TalkBack through the keypad, in-call controls and settings; font scale 200 %; Larger layout; Reduce motion.
+12. **Smart features:** AI model download on Wi-Fi and mobile data, airplane mode mid-download, cancel; speed dial (long-press 2–9, assign, remove); scheduled call fires; temporary contact disappears after its date; birthday notification at 9:00; favourites widget calls on tap; Quick Settings tile toggles quiet hours; block-list import from a file.
+13. **Lock call history:** with a fingerprint, with only a PIN, and with no screen lock (must not lock you out); relocks a minute after leaving the app; keypad and an incoming call still work while locked.
+14. **Work profile:** caller ID and search for work contacts when the admin allows it, and graceful absence when not.
+15. **WhatsApp:** voice, video and chat buttons appear only when WhatsApp (or Business) is installed and open the right chat.

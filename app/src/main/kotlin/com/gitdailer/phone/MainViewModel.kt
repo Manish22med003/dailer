@@ -33,6 +33,8 @@ class MainViewModel @Inject constructor(
         .map<Boolean, Boolean?> { it }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val calls: StateFlow<CallsState> = calls.state
+    val historyLock: StateFlow<Boolean> = settings.behaviour.map { it.historyLock }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _roleHeld = MutableStateFlow(role.isHeld())
     val roleHeld: StateFlow<Boolean> = _roleHeld.asStateFlow()

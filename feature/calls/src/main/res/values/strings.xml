@@ -21,6 +21,9 @@
     <string name="recents_title">Recents</string>
     <string name="filter_all">All</string>
     <string name="filter_missed">Missed</string>
+    <string name="filter_unknown">Unknown</string>
+    <string name="unknown_empty_title">No unknown callers</string>
+    <string name="unknown_empty_body">Every recent call is from a saved contact.</string>
     <string name="search_recents">Search recents</string>
     <string name="call_back_title">Call back</string>
     <string name="recents_empty_title">No recent calls</string>

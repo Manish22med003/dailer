@@ -74,6 +74,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.groupLog] = n.groupCallLog
         p[K.birthdays] = n.birthdayReminders
         p[K.privateLock] = n.privateLockScreen
+        p[K.historyLock] = n.historyLock
         p[K.proxSpeaker] = n.proximityAutoSpeaker
         p[K.preferBt] = n.preferBluetooth
         p[K.afterCallNotes] = n.afterCallNotes
@@ -138,6 +139,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val groupLog = booleanPreferencesKey("group_log")
         val birthdays = booleanPreferencesKey("birthdays")
         val privateLock = booleanPreferencesKey("private_lock")
+        val historyLock = booleanPreferencesKey("history_lock")
         val proxSpeaker = booleanPreferencesKey("prox_speaker")
         val preferBt = booleanPreferencesKey("prefer_bt")
         val afterCallNotes = booleanPreferencesKey("after_call_notes")
@@ -191,6 +193,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             groupCallLog = this[K.groupLog] ?: d.groupCallLog,
             birthdayReminders = this[K.birthdays] ?: d.birthdayReminders,
             privateLockScreen = this[K.privateLock] ?: d.privateLockScreen,
+            historyLock = this[K.historyLock] ?: d.historyLock,
             proximityAutoSpeaker = this[K.proxSpeaker] ?: d.proximityAutoSpeaker,
             preferBluetooth = this[K.preferBt] ?: d.preferBluetooth,
             afterCallNotes = this[K.afterCallNotes] ?: d.afterCallNotes,

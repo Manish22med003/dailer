@@ -30,7 +30,12 @@ download the optional on-device AI model when you ask for it.
 - Proximity screen-off; a "return to call" pill on every screen
 
 **Recents, contacts, favourites**
-- Grouped call history with filters (All, Missed, per SIM), a call-back strip and call details
+- Grouped call history with filters (All, Missed, Unknown, per SIM), a call-back strip and call details
+- Lock call history: Recents, call details and statistics ask for fingerprint, face or screen lock
+  (the keypad and calling are never locked)
+- Speed dial on keys 2–9, scheduled calls, temporary contacts that remove themselves, and birthday
+  nudges
+- Home-screen favourites widget and a Quick Settings tile for quiet hours
 - Contacts with an A–Z scrubber, profile, editor, linking of duplicates, vCard export
 - Private notes per contact, encrypted on the device
 - Favourites grid with reordering (including accessibility actions)
@@ -40,9 +45,11 @@ download the optional on-device AI model when you ask for it.
   block, silence, warn or always-allow actions and optional schedules
 - Quiet hours, silence hidden or unknown callers, warnings for failed network verification and
   repeated short calls; contacts and people you recently called always get through
+- Import a block list from a text or CSV file
 - System blocked-numbers list (shared with the phone and carrier) and numbers you reported
 
 **Insights and smart features (all offline)**
+- Calls Wrapped: your year in calls (people, talk time, longest call, busiest day, peak hour)
 - Call statistics: calls and talk time per day, week, month and year, top people by calls and by
   minutes, breakdown by direction and by calling app (WhatsApp, Teams…), with a private archive so
   totals outlive Android's short call-log window
@@ -63,6 +70,7 @@ download the optional on-device AI model when you ask for it.
 - Their local time on international calls, with a late-night prompt
 - Keep in touch: Favourites suggests people you usually talk to but haven't lately
 - Best time to call each contact, from when your conversations happen
+- WhatsApp voice, video and chat buttons on contacts and in Recents (when WhatsApp is installed)
 - Duplicate finder by number, exact and similar names, with one-tap linking
 - Work profile: caller ID, contact search and calendar, when the admin allows it
 - Optional on-device AI (Gemini Nano via Android AICore, or Git Dailer AI: the free Qwen3 0.6B

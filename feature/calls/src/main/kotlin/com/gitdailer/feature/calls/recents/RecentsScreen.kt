@@ -116,16 +116,17 @@ fun RecentsScreen(
             item(key = "search") { SearchField(state.query, vm::setQuery, stringResource(R.string.search_recents), Modifier.padding(vertical = 6.dp)) }
             item(key = "filters") {
                 val options = buildList {
-                    add(stringResource(R.string.filter_all)); add(stringResource(R.string.filter_missed))
+                    add(stringResource(R.string.filter_all)); add(stringResource(R.string.filter_missed)); add(stringResource(R.string.filter_unknown))
                     state.sims.forEach { add(it.shortLabel()) }
                 }
                 val selected = when (val f = state.filter) {
                     is RecentFilter.All -> 0
                     is RecentFilter.Missed -> 1
-                    is RecentFilter.Sim -> 2 + state.sims.indexOfFirst { it.key == f.key }.coerceAtLeast(0)
+                    is RecentFilter.Unknown -> 2
+                    is RecentFilter.Sim -> 3 + state.sims.indexOfFirst { it.key == f.key }.coerceAtLeast(0)
                 }
                 SegmentedControl(options, selected, { i ->
-                    vm.setFilter(when (i) { 0 -> RecentFilter.All; 1 -> RecentFilter.Missed; else -> RecentFilter.Sim(state.sims[i - 2].key) })
+                    vm.setFilter(when (i) { 0 -> RecentFilter.All; 1 -> RecentFilter.Missed; 2 -> RecentFilter.Unknown; else -> RecentFilter.Sim(state.sims[i - 3].key) })
                 }, Modifier.padding(vertical = 6.dp))
             }
             if (state.callBack.isNotEmpty() && state.filter == RecentFilter.All && state.query.isBlank()) {
@@ -140,6 +141,7 @@ fun RecentsScreen(
                 item(key = "empty") {
                     if (state.query.isNotBlank()) EmptyState(DialerIcons.Search, stringResource(R.string.no_results), "")
                     else if (state.filter == RecentFilter.Missed) EmptyState(DialerIcons.Missed, stringResource(R.string.missed_empty_title), stringResource(R.string.missed_empty_body))
+                    else if (state.filter == RecentFilter.Unknown) EmptyState(DialerIcons.Contacts, stringResource(R.string.unknown_empty_title), stringResource(R.string.unknown_empty_body))
                     else EmptyState(DialerIcons.Recents, stringResource(R.string.recents_empty_title), stringResource(R.string.recents_empty_body))
                 }
             }

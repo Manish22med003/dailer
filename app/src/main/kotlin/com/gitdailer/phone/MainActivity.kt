@@ -77,8 +77,14 @@ class MainActivity : ComponentActivity() {
     @javax.inject.Inject lateinit var googleBackup: com.gitdailer.feature.settings.backup.GoogleAutoBackup
 
     /** Leaving the app is when settings, notes and rules have settled: refresh the Android backup snapshot. */
+    override fun onStart() {
+        super.onStart()
+        HistoryLock.onStart()
+    }
+
     override fun onStop() {
         super.onStop()
+        HistoryLock.onStop()
         runCatching { googleBackup.refresh(BuildConfig.VERSION_NAME) }
         runCatching { FavouritesWidget.refresh(this) }
     }
@@ -164,9 +170,10 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
     }
 
     Box(Modifier.fillMaxSize()) {
+        val historyLocked by vm.historyLock.collectAsStateWithLifecycle()
         NavHost(nav, startDestination = Routes.HOME) {
             composable(Routes.HOME) {
-                Home(tab, onTab = { tab = it }, prefill = prefill, onPrefillConsumed = { prefill = null }, nav = nav)
+                Home(tab, onTab = { tab = it }, prefill = prefill, onPrefillConsumed = { prefill = null }, nav = nav, historyLocked = historyLocked)
             }
             composable(Routes.CONTACT, arguments = listOf(navArgument("lookupKey") { type = NavType.StringType })) {
                 ContactDetailScreen(
@@ -178,11 +185,13 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                 com.gitdailer.feature.contacts.card.CallingCardScreen(onClose = { nav.popBackStack() })
             }
             composable(Routes.DETAILS, arguments = listOf(navArgument("ids") { type = NavType.StringType })) {
-                CallDetailsScreen(
-                    onBack = { nav.popBackStack() },
-                    onOpenContact = { nav.navigate(Routes.contact(it)) },
-                    onAddContact = { nav.navigate(Routes.editor(number = it)) },
-                )
+                HistoryGate(historyLocked) {
+                    CallDetailsScreen(
+                        onBack = { nav.popBackStack() },
+                        onOpenContact = { nav.navigate(Routes.contact(it)) },
+                        onAddContact = { nav.navigate(Routes.editor(number = it)) },
+                    )
+                }
             }
             composable(
                 Routes.EDITOR,
@@ -197,7 +206,9 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                 )
             }
             composable(Routes.STATS) {
-                StatsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
+                HistoryGate(historyLocked) {
+                    StatsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
+                }
             }
             composable(
                 Routes.NOTE,
@@ -216,7 +227,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
 }
 
 @Composable
-private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillConsumed: () -> Unit, nav: NavHostController) {
+private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillConsumed: () -> Unit, nav: NavHostController, historyLocked: Boolean) {
     val navBarHeight = 74.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val padding = PaddingValues(bottom = navBarHeight)
     val openContact: (String) -> Unit = { nav.navigate(Routes.contact(it)) }
@@ -234,8 +245,10 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
             Box(Modifier.fillMaxSize().background(DialerTheme.colors.background)) {
                 when (tab) {
                     Tab.FAVOURITES -> FavouritesScreen(padding, openContact)
-                    Tab.RECENTS -> RecentsScreen(padding, onOpenDetails = { nav.navigate(Routes.details(it)) }, onOpenContact = openContact,
-                        onAddContact = addContact, onOpenSettings = openSettings, onOpenStats = { nav.navigate(Routes.STATS) })
+                    Tab.RECENTS -> HistoryGate(historyLocked, padding) {
+                        RecentsScreen(padding, onOpenDetails = { nav.navigate(Routes.details(it)) }, onOpenContact = openContact,
+                            onAddContact = addContact, onOpenSettings = openSettings, onOpenStats = { nav.navigate(Routes.STATS) })
+                    }
                     Tab.CONTACTS -> ContactsListScreen(padding, onOpenContact = openContact, onNewContact = { nav.navigate(Routes.editor()) }, onOpenSettings = openSettings)
                     Tab.KEYPAD -> KeypadScreen(prefill, onPrefillConsumed, onAddContact = addContact, onOpenContact = openContact, contentPadding = padding)
                 }

@@ -69,6 +69,8 @@
     <string name="group_log">Group similar calls</string>
     <string name="group_log_sub">Show consecutive calls from the same number on one row.</string>
     <string name="private_lock">Hide caller details on lock screen</string>
+    <string name="history_lock">Lock call history</string>
+    <string name="history_lock_sub">Recents, call details and statistics ask for your fingerprint, face or screen lock. The keypad and calling always stay open.</string>
     <string name="private_lock_sub">Call notifications show \"Incoming call\" until you unlock.</string>
     <string name="sim_assignments">Per-contact SIM choices are set from each contact or call\'s details page.</string>
     <string name="call_settings_system">Carrier &amp; call settings</string>
