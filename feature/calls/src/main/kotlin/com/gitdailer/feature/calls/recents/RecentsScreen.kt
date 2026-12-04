@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -212,6 +213,11 @@ private fun RecentRowItem(r: RecentRow, onCall: () -> Unit, onInfo: () -> Unit, 
                 Icon(Formatters.typeIcon(r.type), Formatters.typeLabel(context, r.type), tint = Formatters.typeTint(r.type), modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
                 r.sim?.let { SimBadge(it, 14); Spacer(Modifier.width(4.dp)) }
+                r.appLabel?.let {
+                    Text(it, style = DialerTheme.typography.caption, color = colors.accent, maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(colors.accentSoft).padding(horizontal = 5.dp, vertical = 1.dp))
+                    Spacer(Modifier.width(5.dp))
+                }
                 Text(r.subtitle, style = DialerTheme.typography.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },

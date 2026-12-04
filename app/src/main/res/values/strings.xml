@@ -7,6 +7,8 @@
     <string name="tab_keypad">Keypad</string>
     <string name="return_to_call">Return to call</string>
     <string name="ongoing_call">Call in progress</string>
+    <string name="app_call">%1$s call</string>
+    <string name="app_call_open">Open %1$s</string>
 
     <string name="onboarding_title">Welcome to Git Dailer</string>
     <string name="onboarding_body">A calm, private phone app. No ads, no tracking, no internet access.</string>

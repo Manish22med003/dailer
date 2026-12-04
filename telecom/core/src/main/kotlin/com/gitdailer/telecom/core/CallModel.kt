@@ -77,9 +77,25 @@ data class AudioState(
     val needsPicker: Boolean get() = available.count { it.type != AudioRouteType.SPEAKER } > 1
 }
 
+/**
+ * A call owned by another app's self-managed ConnectionService (e.g. WhatsApp, Teams), visible only
+ * when that app opts in to sharing calls with InCallServices. The owning app keeps its own call UI;
+ * Git Dailer only shows it and offers to open that app.
+ */
+data class AppCall(
+    val id: String,
+    val packageName: String,
+    val state: CallState,
+    val isIncoming: Boolean,
+    val displayName: String?,
+    val connectedAtMillis: Long?,
+)
+
 /** Snapshot of everything the in-call UI renders. */
 data class CallsState(
     val calls: List<CallSnapshot> = emptyList(),
+    /** Calls from other apps (never part of [calls], never drive our call screen or notification). */
+    val appCalls: List<AppCall> = emptyList(),
     val audio: AudioState = AudioState(),
     val canAddCall: Boolean = false,
     /** The most recent call that ended while it was the only call, kept briefly for "Call ended". */

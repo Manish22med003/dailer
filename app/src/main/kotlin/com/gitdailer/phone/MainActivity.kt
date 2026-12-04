@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -171,7 +172,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
 
 @Composable
 private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillConsumed: () -> Unit, nav: NavHostController) {
-    val navBarHeight = 84.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val navBarHeight = 74.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val padding = PaddingValues(bottom = navBarHeight)
     val openContact: (String) -> Unit = { nav.navigate(Routes.contact(it)) }
     val addContact: (String) -> Unit = { nav.navigate(Routes.editor(number = it)) }
@@ -203,38 +204,52 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
     )
 }
 
-/** Shown on every screen while a call is live, so the call is always one tap away. */
+/**
+ * Shown on every screen while a call is live, so the call is always one tap away. Calls from
+ * other apps (WhatsApp, Teams…, only when they share them) are labelled and open their own app.
+ */
 @Composable
 private fun OngoingCallPill(vm: MainViewModel) {
     val calls by vm.calls.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val primary = calls.primary
-    val live = calls.hasCalls && primary != null && !primary.state.isIncomingRinging
-    AnimatedVisibility(live, enter = slideInVertically { -it }, exit = slideOutVertically { -it }) {
+    val primary = calls.primary?.takeIf { calls.hasCalls && !it.state.isIncomingRinging }
+    val appCall = if (primary == null) calls.appCalls.firstOrNull() else null
+    val appLabel = appCall?.let { vm.sources.labelOf(it.packageName) ?: it.packageName }
+    AnimatedVisibility(primary != null || appCall != null, enter = slideInVertically { -it }, exit = slideOutVertically { -it }) {
         val colors = DialerTheme.colors
-        val connectedAt = primary?.connectedAtMillis
+        val connectedAt = primary?.connectedAtMillis ?: appCall?.connectedAtMillis
         val elapsed by produceState(0L, connectedAt) {
             while (connectedAt != null) { value = (System.currentTimeMillis() - connectedAt) / 1000; delay(1000) }
+        }
+        val title = when {
+            primary != null -> primary.displayName ?: stringResource(R.string.ongoing_call)
+            else -> appCall?.displayName ?: stringResource(R.string.app_call, appLabel.orEmpty())
+        }
+        val trailing = when {
+            appCall != null -> stringResource(R.string.app_call_open, appLabel.orEmpty())
+            connectedAt != null -> CallDuration.format(elapsed)
+            else -> stringResource(R.string.return_to_call)
         }
         Row(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 4.dp)
                 .clip(RoundedCornerShape(18.dp)).background(colors.accent)
                 .clickable(role = Role.Button) {
-                    context.startActivity(Intent(context, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    val intent = if (appCall != null) vm.sources.launchIntent(appCall.packageName)
+                    else Intent(context, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    intent?.let { runCatching { context.startActivity(it) } }
                 }
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(DialerIcons.Call, null, tint = colors.onAccent)
             Spacer(Modifier.width(10.dp))
-            Text(
-                primary?.displayName ?: stringResource(R.string.ongoing_call), color = colors.onAccent,
-                style = DialerTheme.typography.headline, maxLines = 1, modifier = Modifier.weight(1f),
-            )
-            Text(
-                if (connectedAt != null) CallDuration.format(elapsed) else stringResource(R.string.return_to_call),
-                color = colors.onAccent, style = DialerTheme.typography.callout,
-            )
+            Column(Modifier.weight(1f)) {
+                Text(title, color = colors.onAccent, style = DialerTheme.typography.headline, maxLines = 1)
+                if (appCall != null && appCall.displayName != null) {
+                    Text(stringResource(R.string.app_call, appLabel.orEmpty()), color = colors.onAccent, style = DialerTheme.typography.footnote, maxLines = 1)
+                }
+            }
+            Text(trailing, color = colors.onAccent, style = DialerTheme.typography.callout)
         }
     }
 }

@@ -71,12 +71,14 @@ class CallStore @Inject constructor(
         service = s
         audio.attach(s)
         // Recover calls if we were re-bound mid-call (process restart).
-        runCatching { s.calls.forEach(::add) }
+        runCatching { s.calls.forEach { if (isFromOtherApp(it)) addAppCall(it) else add(it) } }
     }
 
     internal fun detach() {
         tracked.values.forEach { it.unregister() }
         tracked.clear()
+        appCalls.forEach { (c, e) -> runCatching { c.unregisterCallback(e.second) } }
+        appCalls.clear()
         audio.detach()
         service = null
         _state.value = CallsState()
@@ -90,6 +92,45 @@ class CallStore @Inject constructor(
         // Conference children are reported via the parent; track them too.
         call.children.forEach(::add)
         enrich(t)
+    }
+
+    // ---------------- calls from other apps (self-managed) ----------------
+    private val appCalls = IdentityHashMap<Call, Pair<String, Call.Callback>>()
+
+    internal fun addAppCall(call: Call) {
+        if (appCalls.containsKey(call)) return
+        val cb = object : Call.Callback() {
+            override fun onStateChanged(c: Call, state: Int) = publishAppCalls()
+            override fun onDetailsChanged(c: Call, details: Call.Details) = publishAppCalls()
+        }
+        appCalls[call] = "app-${sequence++}" to cb
+        runCatching { call.registerCallback(cb, main) }
+        publishAppCalls()
+    }
+
+    internal fun removeAppCall(call: Call) {
+        val entry = appCalls.remove(call) ?: return
+        runCatching { call.unregisterCallback(entry.second) }
+        publishAppCalls()
+    }
+
+    private fun publishAppCalls() {
+        val list = appCalls.mapNotNull { (call, entry) ->
+            runCatching {
+                val d = call.details
+                @Suppress("DEPRECATION") val st = TelecomMapping.state(if (android.os.Build.VERSION.SDK_INT >= 31) call.details.state else call.state)
+                com.gitdailer.telecom.core.AppCall(
+                    id = entry.first,
+                    packageName = d.accountHandle?.componentName?.packageName ?: return@runCatching null,
+                    state = st,
+                    isIncoming = TelecomMapping.isIncoming(d),
+                    displayName = d.callerDisplayName?.takeIf { it.isNotBlank() }
+                        ?: (if (android.os.Build.VERSION.SDK_INT >= 30) d.contactDisplayName else null)?.takeIf { it.isNotBlank() },
+                    connectedAtMillis = d.connectTimeMillis.takeIf { it > 0 },
+                )
+            }.getOrNull()
+        }.filter { it.state.isLive }
+        _state.update { it.copy(appCalls = list) }
     }
 
     internal fun remove(call: Call) {
@@ -257,3 +298,7 @@ class CallStore @Inject constructor(
 abstract class TelecomBindings {
     @Binds abstract fun controller(impl: CallStore): CallController
 }
+
+/** Self-managed calls belong to another app (WhatsApp, Teams, …), which shows its own UI. */
+internal fun isFromOtherApp(call: Call): Boolean =
+    runCatching { call.details.hasProperty(Call.Details.PROPERTY_SELF_MANAGED) }.getOrDefault(false)

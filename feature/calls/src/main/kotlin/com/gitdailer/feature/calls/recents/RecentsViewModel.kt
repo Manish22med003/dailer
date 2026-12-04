@@ -48,6 +48,8 @@ data class RecentRow(
     val colorKey: String,
     val isVideo: Boolean,
     val date: Long,
+    /** Name of the calling app ("WhatsApp") when the call didn't go through a SIM. */
+    val appLabel: String? = null,
 )
 
 sealed interface RecentFilter {
@@ -81,6 +83,7 @@ class RecentsViewModel @Inject constructor(
     private val rules: RulesRepository,
     private val numbers: PhoneNumbers,
     private val notifications: CallNotifications,
+    private val sources: com.gitdailer.data.sim.CallSourceResolver,
 ) : ViewModel() {
     private val limit = MutableStateFlow(CallLogRepository.DEFAULT_LIMIT)
     private val filter = MutableStateFlow<RecentFilter>(RecentFilter.All)
@@ -159,6 +162,7 @@ class RecentsViewModel @Inject constructor(
             key = "g" + e.id, ids = g.ids, title = title, number = e.number, isPrivate = e.isPrivate,
             type = e.type, count = g.count, subtitle = subtitle, time = Formatters.relativeDay(context, e.date),
             sim = sim, contact = contact, colorKey = contact?.lookupKey ?: e.number, isVideo = e.isVideo, date = e.date,
+            appLabel = if (sim == null) (sources.sourceOf(e.phoneAccountComponent, e.phoneAccountId) as? com.gitdailer.data.sim.CallSource.App)?.label else null,
         )
     }
 

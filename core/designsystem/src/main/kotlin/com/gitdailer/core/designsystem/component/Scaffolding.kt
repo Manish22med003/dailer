@@ -122,13 +122,13 @@ fun GlassNavigationBar(
         modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 24.dp, vertical = 10.dp),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(58.dp)
                 .glass(RoundedCornerShape(32.dp)),
         ) {
             val itemWidth = maxWidth / items.size
@@ -160,7 +160,7 @@ fun GlassNavigationBar(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(item.icon, null, tint = tint, modifier = Modifier.size(24.dp))
+                        Icon(item.icon, null, tint = tint, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.height(2.dp))
                         Text(item.label, style = DialerTheme.typography.caption, color = tint, maxLines = 1)
                     }

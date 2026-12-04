@@ -91,3 +91,14 @@ interface DismissedWarningDao {
     @Query("SELECT * FROM dismissed_warning") suspend fun all(): List<DismissedWarningEntity>
     @Query("DELETE FROM dismissed_warning") suspend fun clear()
 }
+
+@Dao
+interface CallArchiveDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(rows: List<CallArchiveEntity>)
+    @Query("SELECT * FROM call_archive WHERE date >= :from ORDER BY date DESC") suspend fun since(from: Long): List<CallArchiveEntity>
+    @Query("SELECT MAX(date) FROM call_archive") suspend fun newest(): Long?
+    @Query("SELECT MIN(date) FROM call_archive") suspend fun oldest(): Long?
+    @Query("SELECT COUNT(*) FROM call_archive") suspend fun count(): Int
+    @Query("DELETE FROM call_archive WHERE date < :before") suspend fun deleteBefore(before: Long): Int
+    @Query("DELETE FROM call_archive") suspend fun clear()
+}

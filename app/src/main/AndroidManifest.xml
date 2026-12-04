@@ -11,6 +11,10 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <queries>
+        <!-- Calling apps (WhatsApp, Teams, …): needed to show their name for their calls. -->
+        <intent>
+            <action android:name="android.telecom.ConnectionService" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="smsto" />

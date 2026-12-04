@@ -64,3 +64,21 @@ data class QuickResponseEntity(
 /** "Don't warn me again" acknowledgements for roaming / international prompts. */
 @Entity(tableName = "dismissed_warning", primaryKeys = ["number", "kind"])
 data class DismissedWarningEntity(val number: String, val kind: String, val at: Long)
+
+/**
+ * Private, on-device copy of call history used only for statistics. Android keeps roughly the
+ * 500 most recent calls; this archive lets weekly / monthly / yearly totals grow beyond that.
+ * Never uploaded; the user can delete it from the statistics screen.
+ */
+@Entity(tableName = "call_archive", primaryKeys = ["date", "number", "type"])
+data class CallArchiveEntity(
+    val date: Long,
+    val number: String,
+    val type: String,
+    val normalizedNumber: String?,
+    val durationSeconds: Long,
+    val phoneAccountComponent: String?,
+    val phoneAccountId: String?,
+    val cachedName: String?,
+    val presentation: String,
+)

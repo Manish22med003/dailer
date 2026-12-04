@@ -23,6 +23,7 @@ class MainViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val role: DialerRole,
     calls: CallController,
+    val sources: com.gitdailer.data.sim.CallSourceResolver,
 ) : ViewModel() {
     /** Null until DataStore has loaded, so the first frame never flashes the wrong screen. */
     val appearance: StateFlow<AppearanceSettings?> = settings.appearance

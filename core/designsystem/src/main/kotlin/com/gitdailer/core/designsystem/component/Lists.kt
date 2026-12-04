@@ -140,9 +140,9 @@ fun GroupedSection(modifier: Modifier = Modifier, content: @Composable () -> Uni
 @Composable
 fun SettingsIcon(icon: ImageVector, tint: Color) {
     Box(
-        Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(tint),
+        Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(tint),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
 }
 
 @Composable

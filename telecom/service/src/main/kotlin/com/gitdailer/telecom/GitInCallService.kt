@@ -72,13 +72,16 @@ class GitInCallService : InCallService() {
 
     override fun onCallAdded(call: Call) {
         guard("onCallAdded") {
+            if (isFromOtherApp(call)) { store.addAppCall(call); return@guard }
             store.add(call)
             // Outgoing calls: bring up our UI immediately. Incoming calls use the full-screen intent.
             if (call.details.callDirection == Call.Details.DIRECTION_OUTGOING) openUi()
         }
     }
 
-    override fun onCallRemoved(call: Call) { guard("onCallRemoved") { store.remove(call) } }
+    override fun onCallRemoved(call: Call) {
+        guard("onCallRemoved") { if (isFromOtherApp(call)) store.removeAppCall(call) else store.remove(call) }
+    }
 
     @Deprecated("Deprecated in API 34")
     override fun onCallAudioStateChanged(audioState: CallAudioState) { guard("onCallAudioStateChanged") { store.onAudioState(audioState) } }

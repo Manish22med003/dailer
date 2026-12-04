@@ -3,7 +3,11 @@ plugins {
     id("gitdailer.android.hilt")
     alias(libs.plugins.room)
 }
-android { namespace = "com.gitdailer.data.local" }
+android {
+    namespace = "com.gitdailer.data.local"
+    // MigrationTestHelper reads the exported schemas as assets under Robolectric.
+    sourceSets { getByName("test") { assets.directories.add("$projectDir/schemas") } }
+}
 room { schemaDirectory("$projectDir/schemas") }
 dependencies {
     api(project(":core:model"))

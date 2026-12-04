@@ -58,6 +58,7 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":data:preferences"))
     implementation(project(":data:local"))
+    implementation(project(":data:sim"))
     implementation(project(":telecom:core"))
     implementation(project(":telecom:service"))
     implementation(project(":feature:calls"))

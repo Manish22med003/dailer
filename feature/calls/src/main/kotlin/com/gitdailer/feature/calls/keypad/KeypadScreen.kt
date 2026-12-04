@@ -135,33 +135,33 @@ fun KeypadScreen(
             }
         }
         NumberDisplay(state, onPaste = vm::paste, onAddContact = onAddContact)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         Keypad(
             onPress = vm::press,
             onRelease = { },
             onLongPress = vm::longPress,
             longPressKeys = setOf('0', '1', '*', '#'),
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 36.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(DialerTheme.dimens.callButton), contentAlignment = Alignment.Center) {
                 if (state.accounts.size > 1) SimSelector(state.accounts, state.selectedSim, vm::selectSim)
             }
             CallButton(
                 onClick = vm::call,
                 contentDescription = if (state.input.isEmpty()) stringResource(R.string.call) else stringResource(R.string.call_number, state.formatted),
             )
-            Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(DialerTheme.dimens.callButton), contentAlignment = Alignment.Center) {
                 if (state.input.isNotEmpty()) {
                     BackspaceButton(onBackspace = vm::backspace, onClear = vm::clear)
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -170,7 +170,7 @@ private fun NumberDisplay(state: KeypadUiState, onPaste: (String) -> Unit, onAdd
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     val colors = DialerTheme.colors
-    Column(Modifier.fillMaxWidth().heightIn(min = 92.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxWidth().heightIn(min = 72.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box {
             @OptIn(ExperimentalFoundationApi::class)
             BasicText(
@@ -178,7 +178,7 @@ private fun NumberDisplay(state: KeypadUiState, onPaste: (String) -> Unit, onAdd
                 style = DialerTheme.typography.dialedNumber.copy(color = colors.textPrimary, textAlign = TextAlign.Center),
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = DialerTheme.typography.dialedNumber.fontSize),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 52.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).heightIn(min = 42.dp)
                     .combinedClickable(onClick = {}, onLongClick = { menu = true })
                     .semantics { liveRegion = LiveRegionMode.Polite; contentDescription = state.input.toList().joinToString(" ") },
             )
@@ -213,13 +213,13 @@ private fun SuggestionRow(s: Suggestion, onCall: () -> Unit, onOpen: () -> Unit)
     val colors = DialerTheme.colors
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.call_number, s.contact.displayName), onClick = onCall)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ContactAvatar(s.contact.displayName, s.contact.thumbnailUri, s.contact.lookupKey, 40.dp)
-        Spacer(Modifier.width(12.dp))
+        ContactAvatar(s.contact.displayName, s.contact.thumbnailUri, s.contact.lookupKey, 34.dp)
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(highlighted(s.contact.displayName, s.nameRanges), style = DialerTheme.typography.headline, color = colors.textPrimary, maxLines = 1)
+            Text(highlighted(s.contact.displayName, s.nameRanges), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 1)
             Text(s.formattedNumber, style = DialerTheme.typography.footnote, color = if (s.numberRange != null) colors.accent else colors.textSecondary, maxLines = 1)
         }
         BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.open_contact_desc, s.contact.displayName), onOpen)
@@ -239,7 +239,7 @@ private fun BackspaceButton(onBackspace: () -> Unit, onClear: () -> Unit) {
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(DialerIcons.Backspace, stringResource(R.string.backspace), tint = DialerTheme.colors.textSecondary, modifier = Modifier.size(28.dp))
+        Icon(DialerIcons.Backspace, stringResource(R.string.backspace), tint = DialerTheme.colors.textSecondary, modifier = Modifier.size(24.dp))
     }
 }
 

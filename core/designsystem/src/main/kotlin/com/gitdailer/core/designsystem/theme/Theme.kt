@@ -32,13 +32,13 @@ import com.gitdailer.core.model.ThemeMode
 
 @Immutable
 data class DialerDimens(
-    val gutter: Dp = 20.dp,
-    val rowHeight: Dp = 64.dp,
-    val avatarRow: Dp = 44.dp,
-    val keypadKey: Dp = 78.dp,
-    val keypadSpacingH: Dp = 26.dp,
-    val keypadSpacingV: Dp = 14.dp,
-    val callButton: Dp = 72.dp,
+    val gutter: Dp = 16.dp,
+    val rowHeight: Dp = 56.dp,
+    val avatarRow: Dp = 40.dp,
+    val keypadKey: Dp = 66.dp,
+    val keypadSpacingH: Dp = 24.dp,
+    val keypadSpacingV: Dp = 10.dp,
+    val callButton: Dp = 62.dp,
     val minTouch: Dp = 48.dp,
 )
 
@@ -96,11 +96,15 @@ fun GitDailerTheme(
         ?: AccentPalettes[settings.accent]?.let { if (dark) it.dark else it.light }
         ?: AccentPalettes.getValue(AccentColor.SIGNAL_GREEN).let { if (dark) it.dark else it.light }
     val colors = if (dark) darkColors(accent, settings.highContrast) else lightColors(accent, settings.highContrast)
-    val scale = if (settings.seniorMode) 1.25f else 1f
+    val scale = if (settings.seniorMode) 1.2f else 1f
     val typography = remember(scale) { dialerTypography(scale) }
-    val dimens = if (settings.seniorMode) {
-        DialerDimens(keypadKey = 88.dp, keypadSpacingH = 20.dp, keypadSpacingV = 12.dp, rowHeight = 76.dp, avatarRow = 52.dp, callButton = 84.dp)
-    } else DialerDimens()
+    // Keys shrink on short screens so the T9 results above the keypad keep room for several rows.
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val dimens = when {
+        settings.seniorMode -> DialerDimens(keypadKey = 76.dp, keypadSpacingH = 20.dp, keypadSpacingV = 10.dp, rowHeight = 68.dp, avatarRow = 48.dp, callButton = 72.dp)
+        screenHeight < 720 -> DialerDimens(keypadKey = 58.dp, keypadSpacingH = 22.dp, keypadSpacingV = 8.dp, callButton = 56.dp)
+        else -> DialerDimens()
+    }
     val motion = DialerMotion(settings.reducedMotion || systemReducedMotion)
     val look = DialerLook(
         keypadStyle = settings.keypadStyle,
