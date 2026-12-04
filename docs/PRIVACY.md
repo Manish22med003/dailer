@@ -26,7 +26,10 @@ Git Dailer is designed so that privacy is verifiable, not promised.
   your other files. It uploads only when you tap it.
 - **Continue with Google is optional.** Sign-in uses Android's Credential Manager. Only the email,
   name and photo link are kept on the phone to show who is signed in; the sign-in token is not
-  stored or sent anywhere by the app. Signing out clears it.
+  kept by the app. In Play builds it is exchanged once with Firebase Auth (GIANT ROCK's shared
+  Google login), which creates a Firebase user ID for that email. Signing out clears it; Settings →
+  Account → Delete account deletes the Firebase user, withdraws Drive access and can delete the
+  "Git Dailer" Drive folder. Data on the phone is never touched by either.
 - **Recordings you share stay on the phone.** "Minutes" uses only the on-device speech recogniser
   (it refuses to run when only an online recogniser exists) and on-device AI. The app does not
   record calls and does not keep a copy of the audio; only the text you save becomes a note.
