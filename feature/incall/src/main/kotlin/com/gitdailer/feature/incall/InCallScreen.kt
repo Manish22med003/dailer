@@ -270,6 +270,7 @@ private fun reasonText(code: ReasonCode): String = stringResource(
         ReasonCode.NETWORK_VERIFICATION_FAILED -> R.string.incall_reason_unverified
         ReasonCode.REPEATED_SHORT_CALLS -> R.string.incall_reason_repeated
         ReasonCode.FIRST_TIME_CALLER -> R.string.incall_reason_first_time
+        ReasonCode.LIKELY_SPAM -> R.string.incall_reason_likely_spam
         ReasonCode.QUIET_HOURS -> R.string.reason_quiet
         ReasonCode.USER_BLOCK_RULE, ReasonCode.PREFIX_RULE, ReasonCode.COUNTRY_RULE -> R.string.incall_reason_rule
         else -> R.string.reason_other

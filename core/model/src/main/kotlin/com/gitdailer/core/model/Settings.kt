@@ -41,6 +41,8 @@ data class ProtectionSettings(
     val warnFailedVerification: Boolean = true,
     val warnFirstTimeCallers: Boolean = false,
     val warnRepeatedShortCalls: Boolean = true,
+    /** On-device spam score (pattern model, no lookups); can only warn. */
+    val spamGuard: Boolean = true,
     val quietHoursEnabled: Boolean = false,
     /** Minutes after midnight. */
     val quietHoursStart: Int = 22 * 60,

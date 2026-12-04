@@ -119,6 +119,9 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                 SettingsToggleRow(stringResource(R.string.warn_first), p.warnFirstTimeCallers, { v -> settingsVm.protection { it.copy(warnFirstTimeCallers = v) } }, enabled = p.enabled)
                 RowSeparator(inset = 16.dp)
                 SettingsToggleRow(stringResource(R.string.warn_short), p.warnRepeatedShortCalls, { v -> settingsVm.protection { it.copy(warnRepeatedShortCalls = v) } }, enabled = p.enabled)
+                RowSeparator(inset = 16.dp)
+                SettingsToggleRow(stringResource(R.string.spam_guard), p.spamGuard, { v -> settingsVm.protection { it.copy(spamGuard = v) } },
+                    subtitle = stringResource(R.string.spam_guard_sub), enabled = p.enabled)
             }
         }
         item { SectionHeader(stringResource(R.string.quiet_hours)) }

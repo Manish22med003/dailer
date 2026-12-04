@@ -47,4 +47,5 @@
     <string name="reason_reported">you reported this number</string>
     <string name="reason_blocked">blocked number</string>
     <string name="reason_rule">your rule</string>
+    <string name="reason_likely_spam">looks like spam</string>
 </resources>

@@ -1,0 +1,56 @@
+package com.gitdailer.core.ai
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import com.gitdailer.core.common.AppLog
+import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
+import com.google.ai.edge.litertlm.Engine
+import com.google.ai.edge.litertlm.EngineConfig
+import java.io.File
+
+/**
+ * A small open model (for example Gemma 3 270M, ~300 MB) that the user downloads in their browser
+ * and imports, run with LiteRT-LM on the CPU. Loaded lazily and released when AI is turned off.
+ */
+internal class LocalModelEngine(private val context: Context) {
+    private val dir: File get() = File(context.filesDir, "models").apply { mkdirs() }
+    private var engine: Engine? = null
+
+    fun modelFile(): File? = dir.listFiles()?.firstOrNull { it.isFile && it.extension in EXTENSIONS }
+
+    fun import(uri: Uri): Boolean {
+        val resolver = context.contentResolver
+        val name = runCatching {
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull() ?: "model.litertlm"
+        val ext = name.substringAfterLast('.', "").lowercase()
+        if (ext !in EXTENSIONS) return false
+        release()
+        val tmp = File(dir, "import.part")
+        return try {
+            resolver.openInputStream(uri)?.use { input -> tmp.outputStream().use { input.copyTo(it, 256 * 1024) } } ?: return false
+            dir.listFiles()?.filter { it != tmp }?.forEach { it.delete() }
+            tmp.renameTo(File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_")))
+        } catch (e: Exception) {
+            AppLog.w("model import failed", e); tmp.delete(); false
+        }
+    }
+
+    fun delete() { release(); dir.listFiles()?.forEach { it.delete() } }
+
+    @Synchronized
+    fun release() { runCatching { engine?.close() }; engine = null }
+
+    @Synchronized
+    fun generate(prompt: String): String? {
+        val file = modelFile() ?: return null
+        val e = engine ?: Engine(EngineConfig(file.path, Backend.CPU(), cacheDir = context.cacheDir.path)).also { it.initialize(); engine = it }
+        return e.createConversation().use { conv ->
+            conv.sendMessage(prompt).contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
+        }
+    }
+
+    private companion object { val EXTENSIONS = setOf("litertlm", "task") }
+}

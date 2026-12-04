@@ -197,4 +197,6 @@
     <string name="licences_intro">Git Dailer is built with these open-source projects. Thank you to their authors.</string>
     <string name="licence_view">View licence</string>
     <string name="licence_modified">Includes code adapted from this project.</string>
+    <string name="spam_guard">Spam guard</string>
+    <string name="spam_guard_sub">A small on-phone model spots spam patterns (look-alike numbers, premium lines, never-answered repeat callers) and warns you. No lookups, never blocks on its own.</string>
 </resources>

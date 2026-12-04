@@ -74,4 +74,5 @@
     <string name="default_reply_2">I\'ll call you right back.</string>
     <string name="default_reply_3">I\'ll call you later.</string>
     <string name="default_reply_4">Can\'t talk now. Call me later?</string>
+    <string name="incall_reason_likely_spam">looks like spam</string>
 </resources>

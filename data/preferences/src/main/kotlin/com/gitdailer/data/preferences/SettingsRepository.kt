@@ -86,6 +86,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.warnVerif] = n.warnFailedVerification
         p[K.warnFirst] = n.warnFirstTimeCallers
         p[K.warnShort] = n.warnRepeatedShortCalls
+        p[K.spamGuard] = n.spamGuard
         p[K.quietOn] = n.quietHoursEnabled
         p[K.quietStart] = n.quietHoursStart
         p[K.quietEnd] = n.quietHoursEnd
@@ -140,6 +141,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val warnVerif = booleanPreferencesKey("warn_verif")
         val warnFirst = booleanPreferencesKey("warn_first")
         val warnShort = booleanPreferencesKey("warn_short")
+        val spamGuard = booleanPreferencesKey("spam_guard")
         val quietOn = booleanPreferencesKey("quiet_on")
         val quietStart = intPreferencesKey("quiet_start")
         val quietEnd = intPreferencesKey("quiet_end")
@@ -147,7 +149,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
             confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, protEnabled,
-            silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, quietOn, onboardingDone)
+            silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, onboardingDone)
         val strings = listOf(themeMode, accent, keypadStyle, haptics)
         val ints = listOf(quietStart, quietEnd)
     }
@@ -193,6 +195,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             warnFailedVerification = this[K.warnVerif] ?: d.warnFailedVerification,
             warnFirstTimeCallers = this[K.warnFirst] ?: d.warnFirstTimeCallers,
             warnRepeatedShortCalls = this[K.warnShort] ?: d.warnRepeatedShortCalls,
+            spamGuard = this[K.spamGuard] ?: d.spamGuard,
             quietHoursEnabled = this[K.quietOn] ?: d.quietHoursEnabled,
             quietHoursStart = this[K.quietStart] ?: d.quietHoursStart,
             quietHoursEnd = this[K.quietEnd] ?: d.quietHoursEnd,

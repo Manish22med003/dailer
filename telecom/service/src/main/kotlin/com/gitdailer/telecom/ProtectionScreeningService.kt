@@ -16,6 +16,7 @@ import com.gitdailer.data.preferences.SettingsRepository
 import com.gitdailer.data.sim.SimRepository
 import com.gitdailer.core.model.CallType
 import com.gitdailer.domain.protection.CallFacts
+import com.gitdailer.domain.protection.LineType
 import com.gitdailer.domain.protection.ProtectionEngine
 import com.gitdailer.domain.protection.Verdict
 import com.gitdailer.domain.protection.Verification
@@ -44,6 +45,35 @@ class ProtectionScreeningService : CallScreeningService() {
     @Inject lateinit var verdicts: ProtectionVerdictCache
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private fun lineType(name: String?): LineType = when (name) {
+        "MOBILE", "FIXED_LINE_OR_MOBILE" -> LineType.MOBILE
+        "FIXED_LINE" -> LineType.FIXED
+        "TOLL_FREE" -> LineType.TOLL_FREE
+        "PREMIUM_RATE" -> LineType.PREMIUM_RATE
+        "SHARED_COST" -> LineType.SHARED_COST
+        "VOIP" -> LineType.VOIP
+        else -> LineType.UNKNOWN
+    }
+
+    /** Same national number except the last two digits as one of this phone's SIMs: classic neighbour spoofing. */
+    private fun looksLikeOwn(number: String, region: String): Boolean {
+        val theirs = numbers.nationalDigits(number, region) ?: return false
+        if (theirs.length < 8) return false
+        return sims.accounts.value.mapNotNull { it.number?.let { n -> numbers.nationalDigits(n, region) } }.any { own ->
+            own != theirs && own.length == theirs.length && own.dropLast(2) == theirs.dropLast(2)
+        }
+    }
+
+    private suspend fun samePrefixReports(number: String, region: String): Int {
+        val theirs = numbers.nationalDigits(number, region)?.takeIf { it.length >= 8 } ?: return 0
+        return runCatching {
+            rules.reportsNow().count { r ->
+                val d = numbers.nationalDigits(r.number, region)
+                d != null && d != theirs && d.length >= 8 && d.take(7) == theirs.take(7)
+            }
+        }.getOrDefault(0)
+    }
 
     override fun onScreenCall(details: Call.Details) {
         if (details.callDirection != Call.Details.DIRECTION_INCOMING) { respond(details, null); return }
@@ -78,6 +108,12 @@ class ProtectionScreeningService : CallScreeningService() {
             recentShortCalls = history.count { now - it.date < 3_600_000L && (it.type == CallType.MISSED || it.durationSeconds < 10) },
             hasCalledBefore = history.isNotEmpty(),
             minuteOfDay = LocalTime.now().let { it.hour * 60 + it.minute },
+            lineType = if (hidden) LineType.UNKNOWN else lineType(numbers.lineTypeName(number, region)),
+            isInternational = !hidden && numbers.isInternational(number, region),
+            looksLikeOwnNumber = !hidden && contact == null && looksLikeOwn(number, region),
+            reportsSamePrefix = if (hidden) 0 else samePrefixReports(number, region),
+            unansweredBefore = history.count { it.type == CallType.MISSED || it.type == CallType.REJECTED },
+            realConversations = history.count { (it.type == CallType.INCOMING || it.type == CallType.OUTGOING) && it.durationSeconds >= 30 },
         )
         val verdict = ProtectionEngine.evaluate(facts, rules.rulesNow(), settings.protectionNow())
         verdicts.put(number, verdict)

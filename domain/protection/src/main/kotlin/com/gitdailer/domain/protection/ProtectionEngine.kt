@@ -28,7 +28,21 @@ data class CallFacts(
     val hasCalledBefore: Boolean = false,
     /** Local minutes after midnight. */
     val minuteOfDay: Int,
+    /** libphonenumber's view of the number. */
+    val lineType: LineType = LineType.UNKNOWN,
+    /** Calling country differs from the SIM's. */
+    val isInternational: Boolean = false,
+    /** Shares the first digits (after the country code) with the phone's own number, a common spoofing trick. */
+    val looksLikeOwnNumber: Boolean = false,
+    /** Spam reports the user filed for numbers sharing this number's first 7 digits. */
+    val reportsSamePrefix: Int = 0,
+    /** Earlier calls from this number that were never answered (missed / rejected). */
+    val unansweredBefore: Int = 0,
+    /** Earlier calls from this number that were answered and lasted 30 s or more. */
+    val realConversations: Int = 0,
 )
+
+enum class LineType { MOBILE, FIXED, TOLL_FREE, PREMIUM_RATE, SHARED_COST, VOIP, UNKNOWN }
 
 data class Verdict(val action: RuleAction, val reasons: List<Reason>) {
     val primaryReason: Reason? get() = reasons.firstOrNull()
@@ -85,6 +99,12 @@ object ProtectionEngine {
         }
         if (!facts.isHidden && !facts.hasCalledBefore && settings.warnFirstTimeCallers) {
             signals += RuleAction.WARN to Reason(ReasonCode.FIRST_TIME_CALLER)
+        }
+        if (settings.spamGuard && !facts.isHidden) {
+            val score = SpamScorer.score(facts)
+            if (score.probability >= SpamScorer.WARN_THRESHOLD) {
+                signals += RuleAction.WARN to Reason(ReasonCode.LIKELY_SPAM, (score.probability * 100).toInt().toString())
+            }
         }
         if (settings.quietHoursEnabled && inWindow(facts.minuteOfDay, settings.quietHoursStart, settings.quietHoursEnd)) {
             signals += RuleAction.SILENCE to Reason(ReasonCode.QUIET_HOURS)

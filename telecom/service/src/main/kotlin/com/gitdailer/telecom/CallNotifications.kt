@@ -150,6 +150,7 @@ class CallNotifications @Inject constructor(
             ReasonCode.NETWORK_VERIFICATION_FAILED -> R.string.reason_unverified
             ReasonCode.REPEATED_SHORT_CALLS -> R.string.reason_repeated
             ReasonCode.FIRST_TIME_CALLER -> R.string.reason_first_time
+            ReasonCode.LIKELY_SPAM -> R.string.reason_likely_spam
             ReasonCode.QUIET_HOURS -> R.string.reason_quiet_hours
             ReasonCode.REPORTED_BY_YOU -> R.string.reason_reported
             ReasonCode.SYSTEM_BLOCKED -> R.string.reason_blocked

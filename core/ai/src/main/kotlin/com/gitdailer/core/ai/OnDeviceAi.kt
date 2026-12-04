@@ -1,0 +1,105 @@
+package com.gitdailer.core.ai
+
+import android.content.Context
+import android.net.Uri
+import com.gitdailer.core.common.AppLog
+import com.gitdailer.core.common.di.IoDispatcher
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class AiEngineKind { GEMINI_NANO, LOCAL_MODEL }
+
+/** What the phone can do right now. */
+data class AiStatus(
+    val enabled: Boolean = false,
+    val nano: NanoState = NanoState.UNKNOWN,
+    val localModelName: String? = null,
+    val localModelBytes: Long = 0,
+    val active: AiEngineKind? = null,
+)
+
+enum class NanoState { UNKNOWN, UNAVAILABLE, DOWNLOADABLE, DOWNLOADING, READY }
+
+/**
+ * Single entry point for generative features. Every feature has a rule-based path that works without
+ * a model; [complete] returns null when AI is off, no engine is ready, or generation is too slow, so
+ * callers simply keep their non-AI result. All inference runs on the phone.
+ */
+@Singleton
+class OnDeviceAi @Inject constructor(
+    @ApplicationContext private val context: Context,
+    @IoDispatcher private val io: CoroutineDispatcher,
+) {
+    private val prefs = context.getSharedPreferences("on_device_ai", Context.MODE_PRIVATE)
+    private val nano = GeminiNanoEngine()
+    private val local = LocalModelEngine(context)
+    private val lock = Mutex()
+
+    private val _status = MutableStateFlow(AiStatus(enabled = prefs.getBoolean(KEY_ENABLED, false)))
+    val status: StateFlow<AiStatus> = _status.asStateFlow()
+
+    val modelDir: File get() = File(context.filesDir, "models").apply { mkdirs() }
+
+    suspend fun refresh(): AiStatus = withContext(io) {
+        val nanoState = nano.state()
+        val model = local.modelFile()
+        val active = when {
+            !prefs.getBoolean(KEY_ENABLED, false) -> null
+            nanoState == NanoState.READY -> AiEngineKind.GEMINI_NANO
+            model != null -> AiEngineKind.LOCAL_MODEL
+            else -> null
+        }
+        AiStatus(prefs.getBoolean(KEY_ENABLED, false), nanoState, model?.name, model?.length() ?: 0, active).also { _status.value = it }
+    }
+
+    suspend fun setEnabled(on: Boolean) {
+        prefs.edit().putBoolean(KEY_ENABLED, on).apply()
+        if (!on) local.release()
+        refresh()
+    }
+
+    /** Asks AICore to fetch Gemini Nano (the OS downloads it; this app never touches the network). */
+    suspend fun downloadNano() { nano.download { refresh() }; refresh() }
+
+    /** Copies a user-picked .litertlm / .task model file into private storage. */
+    suspend fun importModel(uri: Uri): Boolean = withContext(io) {
+        val ok = local.import(uri)
+        refresh()
+        ok
+    }
+
+    suspend fun removeModel() = withContext(io) { local.delete(); refresh() }
+
+    /**
+     * Runs [prompt] on the best ready engine. Returns null instead of throwing, and gives up after
+     * [timeoutMs] so a slow phone never blocks the UI path that called it.
+     */
+    suspend fun complete(prompt: String, timeoutMs: Long = 8_000): String? {
+        val s = if (_status.value.nano == NanoState.UNKNOWN) refresh() else _status.value
+        val engine = s.active ?: return null
+        return withContext(io) {
+            lock.withLock {
+                withTimeoutOrNull(timeoutMs) {
+                    runCatching {
+                        when (engine) {
+                            AiEngineKind.GEMINI_NANO -> nano.generate(prompt)
+                            AiEngineKind.LOCAL_MODEL -> local.generate(prompt)
+                        }
+                    }.onFailure { AppLog.w("on-device generation failed", it) }.getOrNull()
+                }
+            }?.trim()?.takeIf { it.isNotEmpty() }
+        }
+    }
+
+    private companion object { const val KEY_ENABLED = "enabled" }
+}

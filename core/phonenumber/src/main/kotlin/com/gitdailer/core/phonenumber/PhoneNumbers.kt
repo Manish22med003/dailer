@@ -39,6 +39,17 @@ class PhoneNumbers(private val util: PhoneNumberUtil = PhoneNumberUtil.getInstan
         return if (util.isPossibleNumber(parsed)) util.format(parsed, PhoneNumberFormat.E164) else null
     }
 
+    /** libphonenumber line type name (MOBILE, PREMIUM_RATE, VOIP, ...) for valid numbers, else null. */
+    fun lineTypeName(number: String, regionIso: String?): String? {
+        val parsed = parse(number, regionIso) ?: return null
+        if (!util.isValidNumber(parsed)) return null
+        return util.getNumberType(parsed).name
+    }
+
+    /** Digits of the national significant number ("9876543210" for +91 98765 43210), or null. */
+    fun nationalDigits(number: String, regionIso: String?): String? =
+        parse(number, regionIso)?.let { util.getNationalSignificantNumber(it) }?.takeIf { it.isNotEmpty() }
+
     /** Region (ISO 3166 alpha-2) the number belongs to, if determinable. */
     fun regionOf(number: String, defaultRegion: String?): String? {
         val parsed = parse(number, defaultRegion) ?: return null
