@@ -51,6 +51,8 @@ data class StatsUiState(
     /** Contact photos/lookup keys for the top lists, by person key. */
     val contacts: Map<String, ContactSummary> = emptyMap(),
     val ask: AskState = AskState(),
+    /** "Your year in calls": this year from December, last year in January–November. */
+    val wrapped: com.gitdailer.data.calllog.stats.Wrapped? = null,
 )
 
 data class AskState(
@@ -91,7 +93,11 @@ class StatsViewModel @Inject constructor(
                 val byKey = HashMap<String, ContactSummary>()
                 contactList.forEach { c -> c.phones.forEach { p -> byKey.putIfAbsent(digitsKey(p.normalizedNumber ?: p.number), c) } }
                 calls = entries.map { it.toStat(byKey, region) }
-                _state.update { s -> s.copy(hasPermission = true, coverageSince = entries.minOfOrNull { it.date }, contacts = byKey) }
+                val today = java.time.LocalDate.now()
+                val wrapYear = if (today.monthValue == 12) today.year else today.year - 1
+                val wrapped = com.gitdailer.data.calllog.stats.CallsWrapped.build(calls, wrapYear)
+                    ?: com.gitdailer.data.calllog.stats.CallsWrapped.build(calls, today.year)
+                _state.update { s -> s.copy(hasPermission = true, coverageSince = entries.minOfOrNull { it.date }, contacts = byKey, wrapped = wrapped) }
             }
             recompute()
         }

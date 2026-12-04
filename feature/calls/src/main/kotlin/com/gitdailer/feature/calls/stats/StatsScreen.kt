@@ -103,6 +103,7 @@ fun StatsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: StatsVi
                 item { EmptyState(DialerIcons.Dashboard, stringResource(R.string.stats_title), stringResource(R.string.stats_no_permission)) }
                 return@LazyColumn
             }
+            s.wrapped?.let { w -> item { WrappedCard(w) } }
             item { AskCard(s.ask, vm::setQuestion, vm::ask, vm::clearAsk, s, onOpenContact) }
             item {
                 val periods = StatsPeriod.entries
@@ -501,6 +502,41 @@ private fun CallRows(calls: List<StatCall>, date: (StatCall) -> String) {
                 }
                 if (c.durationSeconds > 0) Text(talkTime(c.durationSeconds), style = DialerTheme.typography.footnote, color = colors.textSecondary)
             }
+        }
+    }
+}
+
+@Composable
+private fun WrappedCard(w: com.gitdailer.data.calllog.stats.Wrapped) {
+    val colors = DialerTheme.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val gradient = androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF5E5CE6), androidx.compose.ui.graphics.Color(0xFFBF5AF2), androidx.compose.ui.graphics.Color(0xFFFF375F)))
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(gradient)
+            .clickable { open = !open }.padding(18.dp),
+    ) {
+        val white = androidx.compose.ui.graphics.Color.White
+        Text(stringResource(R.string.wrapped_title, w.year), style = DialerTheme.typography.title, color = white)
+        Text(stringResource(R.string.wrapped_sub, w.calls, w.people), style = DialerTheme.typography.callout, color = white.copy(alpha = 0.85f))
+        if (open) {
+            Spacer(Modifier.height(12.dp))
+            val hours = w.talkSeconds / 3600
+            val lines = buildList {
+                add(stringResource(R.string.wrapped_talk, hours, (w.talkSeconds % 3600) / 60))
+                w.topPerson?.let { add(stringResource(R.string.wrapped_top, it.label, it.seconds / 60)) }
+                w.longestWith?.let { add(stringResource(R.string.wrapped_longest, it, w.longestSeconds / 60)) }
+                w.busiestDay?.let { d -> add(stringResource(R.string.wrapped_busiest, d.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)), w.busiestDayCalls)) }
+                w.favouriteWeekday?.let { add(stringResource(R.string.wrapped_weekday, it.getDisplayName(java.time.format.TextStyle.FULL, androidx.compose.ui.platform.LocalConfiguration.current.locales[0]))) }
+                w.peakHour?.let { h -> add(stringResource(R.string.wrapped_hour, java.time.LocalTime.of(h, 0).format(java.time.format.DateTimeFormatter.ofPattern(if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h a")).replace('\u202F', ' '))) }
+                if (w.newPeople > 0) add(stringResource(R.string.wrapped_new, w.newPeople))
+                add(stringResource(R.string.wrapped_missed, w.missed))
+            }
+            lines.forEach { Text("• $it", style = DialerTheme.typography.body, color = white, modifier = Modifier.padding(vertical = 3.dp)) }
+        } else {
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.wrapped_tap), style = DialerTheme.typography.footnote, color = white.copy(alpha = 0.8f))
         }
     }
 }

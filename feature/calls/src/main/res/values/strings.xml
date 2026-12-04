@@ -175,4 +175,15 @@
     <string name="speed_dial_body">Choose who to call when you hold %1$d.</string>
     <string name="speed_dial_choose">Choose contact</string>
     <string name="speed_dial_set">Hold %1$d to call %2$s</string>
+    <string name="wrapped_title">Your %1$d in calls</string>
+    <string name="wrapped_sub">%1$d calls with %2$d people</string>
+    <string name="wrapped_tap">Tap to see your year</string>
+    <string name="wrapped_talk">%1$d h %2$d min on the phone</string>
+    <string name="wrapped_top">Most time with %1$s: %2$d min</string>
+    <string name="wrapped_longest">Longest call: %2$d min with %1$s</string>
+    <string name="wrapped_busiest">Busiest day: %1$s (%2$d calls)</string>
+    <string name="wrapped_weekday">Favourite day to call: %1$s</string>
+    <string name="wrapped_hour">You talk most around %1$s</string>
+    <string name="wrapped_new">%1$d new people to talk to</string>
+    <string name="wrapped_missed">%1$d missed calls</string>
 </resources>
