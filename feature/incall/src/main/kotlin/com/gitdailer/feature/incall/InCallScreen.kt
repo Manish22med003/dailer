@@ -1,5 +1,7 @@
 package com.gitdailer.feature.incall
 
+import android.text.format.DateUtils
+
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -232,9 +235,42 @@ private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onM
         val badges = listOfNotNull(if (c.isHdAudio) stringResource(R.string.hd_call) else null, if (c.isWifi) stringResource(R.string.wifi_call) else null)
         if (badges.isNotEmpty()) Text(badges.joinToString(" · "), style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.6f))
         ProtectionNotice(c)
+        if (c.state.isIncomingRinging || c.state == CallState.DIALING || c.state == CallState.CONNECTING) {
+            val brief by remember(c.id) { vm.brief(c) }.collectAsStateWithLifecycle()
+            brief?.let { BriefCard(it) }
+        }
         if (c.isConference && childCount > 0) {
             Spacer(Modifier.height(10.dp))
             PillButton(stringResource(R.string.manage), onManage, style = PillStyle.Glass)
+        }
+    }
+}
+
+/** "Last talked 3 days ago · 12 min" plus the latest note, so you pick up knowing the context. */
+@Composable
+private fun BriefCard(b: com.gitdailer.data.calllog.stats.CallBrief) {
+    val res = androidx.compose.ui.platform.LocalResources.current
+    val lines = buildList {
+        b.lastTalkedAt?.let { at ->
+            val ago = DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
+            val mins = (b.lastTalkSeconds + 59) / 60
+            add(res.getString(R.string.brief_last_talked, ago.replaceFirstChar { it.lowercase() }, mins))
+        } ?: add(res.getString(R.string.brief_never_talked))
+        if (b.missedSince > 0) add(res.getQuantityString(R.plurals.brief_missed, b.missedSince, b.missedSince))
+    }
+    Spacer(Modifier.height(12.dp))
+    Column(
+        Modifier.widthIn(max = 340.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(lines.joinToString(" · "), style = DialerTheme.typography.footnote, color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center)
+        b.note?.let {
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(DialerIcons.Note, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(it, style = DialerTheme.typography.footnote, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

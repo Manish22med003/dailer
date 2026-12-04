@@ -17,6 +17,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -35,10 +36,28 @@ class InCallViewModel @Inject constructor(
     private val calendar: com.gitdailer.data.local.replies.CalendarBusyReader,
     private val callLog: com.gitdailer.data.calllog.CallLogRepository,
     private val ai: com.gitdailer.core.ai.OnDeviceAi,
+    private val notes: com.gitdailer.data.local.NotesRepository,
 ) : ViewModel() {
     private val _smart = kotlinx.coroutines.flow.MutableStateFlow<List<SmartReply>>(emptyList())
     /** Context-aware replies for the current incoming call; empty until [loadSmartReplies] runs. */
     val smartReplies: StateFlow<List<SmartReply>> = _smart
+
+    private val briefs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.flow.MutableStateFlow<com.gitdailer.data.calllog.stats.CallBrief?>>()
+
+    /** Context for the person on this call (last conversation, missed tries, latest note); computed once per call. */
+    fun brief(c: CallSnapshot): StateFlow<com.gitdailer.data.calllog.stats.CallBrief?> = briefs.getOrPut(c.id) {
+        kotlinx.coroutines.flow.MutableStateFlow<com.gitdailer.data.calllog.stats.CallBrief?>(null).also { flow ->
+            if (c.isHidden || c.number.isBlank() || c.isEmergency || c.isConference) return@also
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                val region = sims.regionIso(null)
+                val history = runCatching {
+                    callLog.since(System.currentTimeMillis() - 365L * 86_400_000L, 3000).filter { numbers.isSameNumber(it.number, c.number, region) }
+                }.getOrDefault(emptyList())
+                val note = c.lookupKey?.let { k -> runCatching { notes.notesFor(k).first().maxByOrNull { it.updatedAt }?.text }.getOrNull() }
+                flow.value = com.gitdailer.data.calllog.stats.CallBriefBuilder.build(history, note).takeUnless { it.isEmpty }
+            }
+        }
+    }
 
     fun loadSmartReplies(c: CallSnapshot) {
         _smart.value = emptyList()

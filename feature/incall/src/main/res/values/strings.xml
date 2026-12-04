@@ -75,4 +75,10 @@
     <string name="default_reply_3">I\'ll call you later.</string>
     <string name="default_reply_4">Can\'t talk now. Call me later?</string>
     <string name="incall_reason_likely_spam">looks like spam</string>
+    <string name="brief_last_talked">Last talked %1$s · %2$d min</string>
+    <string name="brief_never_talked">No conversation in the last year</string>
+    <plurals name="brief_missed">
+        <item quantity="one">%d missed since</item>
+        <item quantity="other">%d missed since</item>
+    </plurals>
 </resources>
