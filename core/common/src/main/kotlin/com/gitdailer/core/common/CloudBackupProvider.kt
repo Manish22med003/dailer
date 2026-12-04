@@ -6,7 +6,7 @@ import android.content.Intent
 import android.content.IntentSender
 
 /**
- * Optional online backup (Google Drive's hidden app folder). The default build has no
+ * Optional online backup (a "Git Dailer" folder in Google Drive, scope drive.file). The default build has no
  * implementation and no INTERNET permission; the `data:drive` module provides one when the app is
  * built with `-Pgitdailer.drive=true`. Screens inject `Optional<CloudBackupProvider>` and hide the
  * feature when it's absent.
@@ -29,6 +29,10 @@ interface CloudBackupProvider {
 
     /** Downloads the backup JSON, or null when there is none. */
     suspend fun download(context: Context): Result<String?>
+
+    /** Saves another file (e.g. contacts as .vcf) next to the backup, replacing one with the same name. */
+    suspend fun uploadFile(context: Context, name: String, mimeType: String, bytes: ByteArray): Result<Long> =
+        Result.failure(UnsupportedOperationException())
 
     /** Removes the backup from the account. */
     suspend fun delete(context: Context): Result<Unit>

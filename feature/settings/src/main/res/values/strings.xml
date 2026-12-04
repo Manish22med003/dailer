@@ -298,4 +298,6 @@
         <item quantity="one">%d contact is saved only on this phone:</item>
         <item quantity="other">%d contacts are saved only on this phone:</item>
     </plurals>
+    <string name="backup_drive_vcf">Save contacts to %1$s</string>
+    <string name="backup_drive_vcf_sub">One .vcf file in the \"Git Dailer\" folder, replaced each time</string>
 </resources>

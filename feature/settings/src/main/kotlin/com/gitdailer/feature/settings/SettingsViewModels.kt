@@ -220,6 +220,16 @@ class BackupViewModel @Inject constructor(
         c.upload(context, backup.snapshot(includeNotes = true, appVersion = version))
             .fold({ _cloudLast.value = it; BackupEvent.Exported }, { BackupEvent.Failed(it.message) })
     }
+    /** Contacts as one .vcf in the "Git Dailer" Drive folder (replaces the previous one). */
+    fun cloudVcf() = run {
+        val c = cloud ?: return@run BackupEvent.Failed(null)
+        runCatching {
+            val out = java.io.ByteArrayOutputStream()
+            val n = contacts.exportVCards(contacts.contacts.first().map { it.lookupKey }, out)
+            c.uploadFile(context, "Git Dailer contacts.vcf", "text/x-vcard", out.toByteArray()).getOrThrow()
+            n
+        }.fold({ vcfPrefs.edit().putLong("last", System.currentTimeMillis()).apply(); BackupEvent.VCardsExported(it) }, { BackupEvent.Failed(it.message) })
+    }
     fun cloudRestore() = run {
         val c = cloud ?: return@run BackupEvent.Failed(null)
         c.download(context).fold({ text ->

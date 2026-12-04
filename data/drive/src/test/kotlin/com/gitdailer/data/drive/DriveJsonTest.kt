@@ -14,4 +14,9 @@ class DriveJsonTest {
         assertThat(DriveJson.firstId("""{"files":[]}""")).isNull()
         assertThat(DriveJson.modifiedTime("""{"files":[]}""")).isNull()
     }
+
+    @Test fun escapesNames() {
+        assertThat(DriveJson.quote("a\"b")).isEqualTo("\"a\\\"b\"")
+        assertThat(DriveJson.queryLiteral("Asha's.vcf")).isEqualTo("'Asha\\'s.vcf'")
+    }
 }

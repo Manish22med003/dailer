@@ -23,8 +23,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Backs up to the app's hidden folder in the user's Google Drive (scope drive.appdata: the app can
- * see only its own file, never the user's documents). Auth uses Google Identity Services'
+ * Backs up to a visible "Git Dailer" folder in the user's Google Drive with scope drive.file: the
+ * app can only see files it created itself, never the user's other documents (or files of other
+ * apps sharing the same Google Cloud project). Auth uses Google Identity Services'
  * AuthorizationClient, so no client ID lives in the code: Google matches the OAuth client by package
  * name and signing certificate, configured once in Google Cloud Console (docs/DRIVE_BACKUP.md).
  */
@@ -33,7 +34,7 @@ class DriveBackupProvider @Inject constructor() : CloudBackupProvider {
     override val displayName: String = "Google Drive"
 
     private val request: AuthorizationRequest =
-        AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SCOPE_APPDATA))).build()
+        AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(SCOPE_FILE))).build()
 
     override suspend fun authorize(activity: Activity): CloudAuth = runCatching {
         toAuth(Identity.getAuthorizationClient(activity).authorize(request).await())
@@ -44,15 +45,23 @@ class DriveBackupProvider @Inject constructor() : CloudBackupProvider {
     }.getOrElse { CloudAuth.Failed(it.message) }
 
     override suspend fun upload(context: Context, json: String): Result<Long> = withToken(context) { token ->
-        val existing = findFileId(token)
-        val body = json.toByteArray(Charsets.UTF_8)
+        put(token, FILE_NAME, "application/json", json.toByteArray(Charsets.UTF_8))
+    }
+
+    /** Saves (replaces by name) any file in the "Git Dailer" folder, e.g. a contacts .vcf. */
+    override suspend fun uploadFile(context: Context, name: String, mimeType: String, bytes: ByteArray): Result<Long> = withToken(context) { token ->
+        put(token, name, mimeType, bytes)
+    }
+
+    private fun put(token: String, name: String, mimeType: String, body: ByteArray): Long {
+        val folder = folderId(token, create = true)!!
+        val existing = findFileId(token, name, folder)
         val conn = if (existing == null) {
-            // Multipart create in appDataFolder.
             val boundary = "gitdailer" + System.nanoTime()
-            val meta = """{"name":"$FILE_NAME","parents":["appDataFolder"],"mimeType":"application/json"}"""
+            val meta = """{"name":${DriveJson.quote(name)},"parents":["$folder"],"mimeType":${DriveJson.quote(mimeType)}}"""
             val payload = buildString {
                 append("--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$meta\r\n")
-                append("--$boundary\r\nContent-Type: application/json\r\n\r\n")
+                append("--$boundary\r\nContent-Type: $mimeType\r\n\r\n")
             }.toByteArray() + body + "\r\n--$boundary--\r\n".toByteArray()
             open("$UPLOAD/files?uploadType=multipart&fields=id,modifiedTime", "POST", token).apply {
                 setRequestProperty("Content-Type", "multipart/related; boundary=$boundary")
@@ -60,25 +69,41 @@ class DriveBackupProvider @Inject constructor() : CloudBackupProvider {
             }
         } else {
             open("$UPLOAD/files/$existing?uploadType=media&fields=id,modifiedTime", "PATCH", token).apply {
-                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Content-Type", mimeType)
                 doOutput = true; outputStream.use { it.write(body) }
             }
         }
-        DriveJson.modifiedTime(conn.readOk()) ?: System.currentTimeMillis()
+        return DriveJson.modifiedTime(conn.readOk()) ?: System.currentTimeMillis()
+    }
+
+    /** The app's own "Git Dailer" folder (drive.file only ever lists files this app created). */
+    private fun folderId(token: String, create: Boolean): String? {
+        val q = "name='$FOLDER_NAME' and mimeType='$FOLDER_MIME' and trashed=false"
+        DriveJson.firstId(open("$API/files?q=${enc(q)}&fields=files(id)&pageSize=1", "GET", token).readOk())?.let { return it }
+        if (!create) return null
+        val conn = open("$API/files?fields=id", "POST", token).apply {
+            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            doOutput = true
+            outputStream.use { it.write("""{"name":"$FOLDER_NAME","mimeType":"$FOLDER_MIME"}""".toByteArray()) }
+        }
+        return DriveJson.firstId(conn.readOk())
     }
 
     override suspend fun latest(context: Context): Result<Long?> = withToken(context) { token ->
-        val list = open("$API/files?spaces=appDataFolder&q=${enc("name='$FILE_NAME'")}&fields=files(id,modifiedTime)&orderBy=modifiedTime%20desc&pageSize=1", "GET", token).readOk()
+        val folder = folderId(token, create = false) ?: return@withToken null
+        val q = "name='$FILE_NAME' and '$folder' in parents and trashed=false"
+        val list = open("$API/files?q=${enc(q)}&fields=files(id,modifiedTime)&orderBy=modifiedTime%20desc&pageSize=1", "GET", token).readOk()
         DriveJson.modifiedTime(list)
     }
 
     override suspend fun download(context: Context): Result<String?> = withToken(context) { token ->
-        val id = findFileId(token) ?: return@withToken null
+        val folder = folderId(token, create = false) ?: return@withToken null
+        val id = findFileId(token, FILE_NAME, folder) ?: return@withToken null
         open("$API/files/$id?alt=media", "GET", token).readOk()
     }
 
     override suspend fun delete(context: Context): Result<Unit> = withToken(context) { token ->
-        findFileId(token)?.let { open("$API/files/$it", "DELETE", token).readOk() }
+        folderId(token, create = false)?.let { f -> findFileId(token, FILE_NAME, f)?.let { open("$API/files/$it", "DELETE", token).readOk() } }
         Unit
     }
 
@@ -101,9 +126,9 @@ class DriveBackupProvider @Inject constructor() : CloudBackupProvider {
         runCatching { block(token(context)) }.onFailure { AppLog.w("drive backup", it) }
     }
 
-    private fun findFileId(token: String): String? {
-        val list = open("$API/files?spaces=appDataFolder&q=${enc("name='$FILE_NAME'")}&fields=files(id)&pageSize=1", "GET", token).readOk()
-        return DriveJson.firstId(list)
+    private fun findFileId(token: String, name: String, folder: String): String? {
+        val q = "name=${DriveJson.queryLiteral(name)} and '$folder' in parents and trashed=false"
+        return DriveJson.firstId(open("$API/files?q=${enc(q)}&fields=files(id)&pageSize=1", "GET", token).readOk())
     }
 
     private fun open(url: String, method: String, token: String): HttpURLConnection =
@@ -131,7 +156,10 @@ class DriveBackupProvider @Inject constructor() : CloudBackupProvider {
     }
 
     companion object {
-        const val SCOPE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
+        /** Only files this app creates; the one Drive scope on the shared GIANT ROCK consent screen. */
+        const val SCOPE_FILE = "https://www.googleapis.com/auth/drive.file"
+        const val FOLDER_NAME = "Git Dailer"
+        private const val FOLDER_MIME = "application/vnd.google-apps.folder"
         const val FILE_NAME = "git-dailer-backup.json"
         private const val API = "https://www.googleapis.com/drive/v3"
         private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3"
@@ -143,5 +171,9 @@ internal object DriveJson {
     private val ID = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"")
     private val MODIFIED = Regex("\"modifiedTime\"\\s*:\\s*\"([^\"]+)\"")
     fun firstId(json: String): String? = ID.find(json)?.groupValues?.get(1)
+    /** A JSON string literal. */
+    fun quote(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    /** A Drive query string literal ('...' with \ and ' escaped). */
+    fun queryLiteral(s: String): String = "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
     fun modifiedTime(json: String): Long? = MODIFIED.find(json)?.groupValues?.get(1)?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
 }

@@ -211,6 +211,9 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
                             subtitle = ago(cloudLast)?.let { stringResource(R.string.backup_drive_last, it) } ?: stringResource(R.string.backup_drive_none))
                         RowSeparator(inset = 60.dp)
                         SettingsNavRow(stringResource(R.string.backup_drive_restore, cloud.displayName), { if (!busy) vm.cloudRestore() }, DialerIcons.Resume, SettingsGreen)
+                        RowSeparator(inset = 60.dp)
+                        SettingsNavRow(stringResource(R.string.backup_drive_vcf, cloud.displayName), { if (!busy) vm.cloudVcf() }, DialerIcons.Contacts, SettingsTeal,
+                            subtitle = stringResource(R.string.backup_drive_vcf_sub))
                     }
                 }
             }

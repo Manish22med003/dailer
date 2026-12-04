@@ -26,7 +26,7 @@ open the app.
 ## 2. Google Drive backup (opt-in build)
 
 This adds "Connect Google Drive", "Back up to Google Drive now" and "Restore from Google Drive"
-to the Backup page. It uses Drive's hidden **app folder** (scope `drive.appdata`), so Git Dailer can
+to the Backup page. It uses Drive's hidden **app folder** (scope `drive.file`), so Git Dailer can
 see only its own backup file and none of your documents.
 
 It needs the INTERNET permission, so it lives in the separate `data:drive` module. That module is
@@ -43,7 +43,7 @@ client ID or secret in the code.
 
 1. Create a project at console.cloud.google.com.
 2. Enable the **Google Drive API**.
-3. OAuth consent screen: set it to External, add the scope `.../auth/drive.appdata`, and add test
+3. OAuth consent screen: set it to External, add the scope `.../auth/drive.file`, and add test
    users until the app is verified.
 4. Credentials → Create OAuth client ID → **Android**:
    - Package: `com.gitdailer.phone` (`com.gitdailer.phone.debug` for debug builds).
@@ -51,4 +51,4 @@ client ID or secret in the code.
      including Play App Signing's key if you publish through Play.
 5. Build with `-Pgitdailer.drive=true`.
 
-The `drive.appdata` scope is non-sensitive, so Google does not require a security assessment.
+The `drive.file` scope is non-sensitive, so Google does not require a security assessment.
