@@ -31,6 +31,11 @@ class SimPreferenceRepository @Inject constructor(private val dao: SimPreference
     /** The SIM set for the first of [groupIds] that has one (contacts in "Work" use SIM 2…). */
     suspend fun forGroups(groupIds: List<Long>): String? = groupIds.firstNotNullOfOrNull { dao.get(GROUP + it)?.simKey }
     suspend fun removeForSim(simKey: String) = dao.deleteForSim(simKey)
+    /** A contact's lookup key changed (e.g. moved to another account): keep its SIM choice. */
+    suspend fun rekeyContact(old: String, new: String) {
+        val e = dao.get(contactKey(old)) ?: return
+        dao.upsert(e.copy(key = contactKey(new))); dao.delete(contactKey(old))
+    }
     suspend fun snapshot(): List<SimPreference> = dao.all().mapNotNull { it.toModel() }
     suspend fun restore(prefs: List<SimPreference>) = prefs.forEach {
         set(when (it.scope) {
@@ -64,6 +69,10 @@ class SimPreferenceRepository @Inject constructor(private val dao: SimPreference
 class FavoriteOrderRepository @Inject constructor(private val dao: FavoriteOrderDao) {
     val order: Flow<List<String>> = dao.observe().map { l -> l.map { it.lookupKey } }
     suspend fun setOrder(lookupKeys: List<String>) = dao.replace(lookupKeys)
+    suspend fun rekey(old: String, new: String) {
+        val cur = snapshot()
+        if (old in cur) dao.replace(cur.map { if (it == old) new else it })
+    }
     suspend fun snapshot(): List<String> = dao.all().map { it.lookupKey }
 }
 
@@ -91,6 +100,7 @@ class NotesRepository @Inject constructor(
     }
 
     suspend fun delete(id: Long) = dao.delete(id)
+    suspend fun rekey(old: String, new: String) = dao.rekey(old, new)
     suspend fun snapshot(): List<ContactNote> = dao.all().mapNotNull(::decrypt)
     suspend fun clear() = dao.clear()
     suspend fun restore(notes: List<ContactNote>) = notes.forEach {

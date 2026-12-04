@@ -285,4 +285,17 @@
     <string name="sim_group_auto">Automatic</string>
     <string name="sim_by_group_foot">Contacts in a group call from its SIM. A SIM set on a contact or number still wins.</string>
     <string name="sim_group_sheet_sub">Call contacts in this group from</string>
+    <string name="vcard_export_last">Last saved %1$s</string>
+    <string name="move_google">Move phone-only contacts to Google</string>
+    <string name="move_google_sub">So Google Contacts backs them up and they follow you to a new phone</string>
+    <string name="move_google_no_account">There is no Google account on this phone. Add one in the phone\'s Settings → Accounts, then try again.</string>
+    <string name="move_google_none">All your contacts are already saved to an account. Nothing to move.</string>
+    <string name="move_google_note">Each contact is copied to Google and the phone-only copy removed in one step. Group labels stay behind. Notes and settings in Git Dailer follow the contact.</string>
+    <string name="move_google_action">Move</string>
+    <string name="move_google_done">Moved %1$d contacts to Google.</string>
+    <string name="move_google_failed">%1$d couldn\'t be moved and are unchanged.</string>
+    <plurals name="move_google_count">
+        <item quantity="one">%d contact is saved only on this phone:</item>
+        <item quantity="other">%d contacts are saved only on this phone:</item>
+    </plurals>
 </resources>

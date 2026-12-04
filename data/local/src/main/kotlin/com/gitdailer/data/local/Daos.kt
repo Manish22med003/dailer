@@ -42,6 +42,7 @@ interface ContactNoteDao {
     @Query("DELETE FROM contact_note WHERE id = :id") suspend fun delete(id: Long)
     @Query("DELETE FROM contact_note") suspend fun clear()
     @Query("SELECT COUNT(*) FROM contact_note") fun count(): Flow<Int>
+    @Query("UPDATE contact_note SET lookupKey = :new WHERE lookupKey = :old") suspend fun rekey(old: String, new: String)
 }
 
 @Dao
@@ -110,6 +111,7 @@ interface CallerMediaDao {
     @Query("SELECT * FROM caller_media WHERE lookupKey = :lookupKey") fun observe(lookupKey: String): Flow<CallerMediaEntity?>
     @Query("SELECT * FROM caller_media") suspend fun all(): List<CallerMediaEntity>
     @Query("DELETE FROM caller_media WHERE lookupKey = :lookupKey") suspend fun delete(lookupKey: String)
+    @Query("UPDATE OR REPLACE caller_media SET lookupKey = :new WHERE lookupKey = :old") suspend fun rekey(old: String, new: String)
 }
 
 @Dao

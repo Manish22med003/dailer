@@ -73,6 +73,8 @@ class CallerMediaRepository @Inject constructor(
         }
     }
 
+    suspend fun rekey(old: String, new: String) = withContext(io) { dao.rekey(old, new) }
+
     suspend fun remove(lookupKey: String) = withContext(io) {
         dao.get(lookupKey)?.let { File(it.path).delete() }
         dao.delete(lookupKey)

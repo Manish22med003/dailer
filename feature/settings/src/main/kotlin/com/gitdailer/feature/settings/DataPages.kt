@@ -8,6 +8,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -150,6 +155,8 @@ internal fun RemindersPage(onBack: () -> Unit) {
 
 @Composable
 internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
+    var moveDialog by remember { mutableStateOf(false) }
+    if (moveDialog) MoveToGoogleDialog { moveDialog = false }
     val vm: BackupViewModel = hiltViewModel()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val event by vm.event.collectAsStateWithLifecycle()
@@ -230,7 +237,11 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
                 SettingsNavRow(stringResource(R.string.vcard_export), {
                     if (busy) return@SettingsNavRow
                     if (vm.canReadContacts()) safeLaunch(context) { vcardLauncher.launch("contacts.vcf") } else askContacts()
-                }, DialerIcons.Contacts, SettingsTeal, subtitle = stringResource(R.string.vcard_export_sub))
+                }, DialerIcons.Contacts, SettingsTeal,
+                    subtitle = vm.vcfLastAt()?.let { stringResource(R.string.vcard_export_last, ago(it).orEmpty()) } ?: stringResource(R.string.vcard_export_sub))
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.move_google), { moveDialog = true }, DialerIcons.Contacts, SettingsBlue,
+                    subtitle = stringResource(R.string.move_google_sub))
             }
         }
         if (busy) item { CircularProgressIndicator(Modifier.padding(24.dp)) }
@@ -241,4 +252,52 @@ internal fun safeLaunch(context: android.content.Context, block: () -> Unit) {
     try { block() } catch (_: ActivityNotFoundException) {
         Toast.makeText(context, R.string.no_file_app, Toast.LENGTH_SHORT).show()
     }
+}
+
+@Composable
+private fun MoveToGoogleDialog(onDismiss: () -> Unit) {
+    val vm: MoveToGoogleViewModel = hiltViewModel()
+    val s by vm.state.collectAsStateWithLifecycle()
+    val colors = DialerTheme.colors
+    val askWrite = rememberPermissionAction(listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)) { ok -> if (ok) vm.load() }
+    LaunchedEffect(Unit) { askWrite() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!s.moving) onDismiss() },
+        title = { Text(stringResource(R.string.move_google)) },
+        text = {
+            Column {
+                when {
+                    s.loading -> CircularProgressIndicator()
+                    s.result != null -> Text(stringResource(R.string.move_google_done, s.result!!.moved) +
+                        if (s.result!!.failed > 0) " " + stringResource(R.string.move_google_failed, s.result!!.failed) else "")
+                    s.accounts.isEmpty() -> Text(stringResource(R.string.move_google_no_account))
+                    s.phoneOnly.isEmpty() -> Text(stringResource(R.string.move_google_none))
+                    else -> {
+                        Text(pluralStringResource(R.plurals.move_google_count, s.phoneOnly.size, s.phoneOnly.size))
+                        Spacer(Modifier.height(8.dp))
+                        Text(s.phoneOnly.take(8).joinToString(", ") { it.name } + if (s.phoneOnly.size > 8) "…" else "",
+                            style = DialerTheme.typography.footnote, color = colors.textSecondary)
+                        Spacer(Modifier.height(12.dp))
+                        s.accounts.forEach { a ->
+                            Row(Modifier.fillMaxWidth().clickable { vm.choose(a) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.RadioButton(selected = s.chosen == a, onClick = { vm.choose(a) })
+                                Text(a.name.orEmpty(), style = DialerTheme.typography.body, color = colors.textPrimary)
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(R.string.move_google_note), style = DialerTheme.typography.footnote, color = colors.textSecondary)
+                        if (s.moving) { Spacer(Modifier.height(8.dp)); androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (s.result == null && s.phoneOnly.isNotEmpty() && s.accounts.isNotEmpty() && !s.loading) {
+                androidx.compose.material3.TextButton(onClick = vm::move, enabled = !s.moving && s.chosen != null) { Text(stringResource(R.string.move_google_action)) }
+            } else androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
+        },
+        dismissButton = {
+            if (s.result == null && !s.moving) androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }

@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -242,8 +243,10 @@ class BackupViewModel @Inject constructor(
         runCatching {
             val keys = contacts.contacts.first().map { it.lookupKey }
             context.contentResolver.openOutputStream(uri, "wt")?.use { contacts.exportVCards(keys, it) } ?: error("cannot open file")
-        }.fold({ BackupEvent.VCardsExported(it) }, { BackupEvent.Failed(it.message) })
+        }.fold({ vcfPrefs.edit().putLong("last", System.currentTimeMillis()).apply(); BackupEvent.VCardsExported(it) }, { BackupEvent.Failed(it.message) })
     }
+    private val vcfPrefs by lazy { context.getSharedPreferences("vcf_export", android.content.Context.MODE_PRIVATE) }
+    fun vcfLastAt(): Long? = vcfPrefs.getLong("last", 0L).takeIf { it > 0 }
     fun canReadContacts() = contacts.hasReadPermission()
 
     private fun run(block: suspend () -> BackupEvent) {
@@ -271,4 +274,49 @@ class SimGroupsViewModel @Inject constructor(
 
     init { viewModelScope.launch { _groups.value = groups.groups() } }
     fun set(groupId: Long, simKey: String?) = viewModelScope.launch { simPrefs.setForGroup(groupId, simKey) }
+}
+
+/** "Move phone-only contacts to Google": preview, pick the Google account, move (atomic per contact). */
+@HiltViewModel
+class MoveToGoogleViewModel @Inject constructor(
+    private val mover: com.gitdailer.data.contacts.ContactMover,
+    private val contacts: com.gitdailer.data.contacts.ContactsRepository,
+    private val notes: NotesRepository,
+    private val simPrefs: com.gitdailer.data.local.SimPreferenceRepository,
+    private val favourites: com.gitdailer.data.local.FavoriteOrderRepository,
+    private val media: com.gitdailer.data.local.CallerMediaRepository,
+) : ViewModel() {
+    data class State(
+        val loading: Boolean = true,
+        val phoneOnly: List<com.gitdailer.data.contacts.PhoneOnlyContact> = emptyList(),
+        val accounts: List<com.gitdailer.core.model.ContactAccount> = emptyList(),
+        val chosen: com.gitdailer.core.model.ContactAccount? = null,
+        val moving: Boolean = false,
+        val result: com.gitdailer.data.contacts.MoveResult? = null,
+    )
+    private val _state = MutableStateFlow(State())
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    fun load() = viewModelScope.launch {
+        _state.value = State(loading = true)
+        val google = contacts.writableAccounts().filter { it.type == com.gitdailer.data.contacts.ContactMover.GOOGLE }
+        _state.value = State(loading = false, phoneOnly = mover.phoneOnly(), accounts = google, chosen = google.firstOrNull())
+    }
+    fun choose(a: com.gitdailer.core.model.ContactAccount) = _state.update { it.copy(chosen = a) }
+    fun move() {
+        val s = _state.value
+        val account = s.chosen ?: return
+        if (s.moving || s.phoneOnly.isEmpty()) return
+        _state.update { it.copy(moving = true) }
+        viewModelScope.launch {
+            val r = mover.moveTo(account, s.phoneOnly) { old, new ->
+                runCatching { notes.rekey(old, new) }
+                runCatching { simPrefs.rekeyContact(old, new) }
+                runCatching { favourites.rekey(old, new) }
+                runCatching { media.rekey(old, new) }
+            }
+            contacts.refresh()
+            _state.update { it.copy(moving = false, result = r, phoneOnly = mover.phoneOnly()) }
+        }
+    }
 }
