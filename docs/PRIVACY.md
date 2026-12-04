@@ -10,9 +10,17 @@ Git Dailer is designed so that privacy is verifiable, not promised.
   providers. Git Dailer's own data (settings, rules, reported numbers, SIM choices, favourites order,
   quick responses, reminders, private notes) is stored locally in Room and DataStore.
 - **Private notes are encrypted at rest** with an Android Keystore key (AES-GCM).
-- **No cloud backup.** Android Auto Backup and device transfer are disabled. Backups happen only
-  when the user exports a file. Notes are excluded unless the user opts in, and the screen warns that
-  the file holds them as plain text.
+- **Google backup is Android's own, end-to-end encrypted.** With "Back up with Google" on (the
+  default), one JSON snapshot of Git Dailer's data, notes included, is left for Android's backup to
+  upload. It is only uploaded when the phone can encrypt the backup with the screen lock, and it is
+  restored on a new phone. The app has no network access; the system does the upload. Turning the
+  switch off deletes the snapshot. The database, caller media and AI model are never backed up.
+  Details: [DRIVE_BACKUP.md](DRIVE_BACKUP.md).
+- **File backups** happen only when the user exports a file. Notes are excluded unless the user
+  opts in, and the screen warns that the file holds them as plain text.
+- **Google Drive backup is not in the default build.** It needs the INTERNET permission and is only
+  compiled in with `-Pgitdailer.drive=true`. It then uses Drive's private app folder and uploads only
+  when the user taps it.
 - **Statistics archive.** A private copy of the call log (numbers, times, durations, types) is kept in
   the app database so statistics cover more than Android's own history. It can be deleted from the
   statistics screen and is never exported except in a backup the user makes.

@@ -158,6 +158,18 @@
 
     <!-- Backup -->
     <string name="backup_intro">Back up Git Dailer\'s own data to a file you choose: settings, rules, reported numbers, SIM choices, favourites order, quick responses and pending reminders. Contacts and call history are kept by your phone and aren\'t included.</string>
+    <string name="backup_google_header">Google account</string>
+    <string name="backup_google">Back up with Google</string>
+    <string name="backup_google_sub">Restores automatically on a new phone</string>
+    <string name="backup_google_ready">Ready for the next phone backup · updated %1$s</string>
+    <string name="backup_google_foot">Uses your phone\'s Google backup, end-to-end encrypted with your screen lock. Contacts and call history are backed up by your phone.</string>
+    <string name="backup_drive_connect">Connect %1$s</string>
+    <string name="backup_drive_sub">Private app folder, only Git Dailer can see it</string>
+    <string name="backup_drive_now">Back up to %1$s now</string>
+    <string name="backup_drive_last">Last backup %1$s</string>
+    <string name="backup_drive_none">No backup yet</string>
+    <string name="backup_drive_restore">Restore from %1$s</string>
+    <string name="backup_file_header">File</string>
     <string name="backup_include_notes">Include private notes</string>
     <string name="backup_include_notes_sub">Notes are encrypted on this phone but are written to the backup file as plain text.</string>
     <string name="backup_export">Back up to file</string>

@@ -158,7 +158,52 @@ class BackupViewModel @Inject constructor(
     private val backup: BackupManager,
     private val contacts: ContactsRepository,
     private val context: android.app.Application,
+    private val settings: SettingsRepository,
+    private val googleBackup: com.gitdailer.feature.settings.backup.GoogleAutoBackup,
+    cloud: java.util.Optional<com.gitdailer.core.common.CloudBackupProvider>,
 ) : ViewModel() {
+    /** Present only in builds with Drive backup (-Pgitdailer.drive=true). */
+    val cloud: com.gitdailer.core.common.CloudBackupProvider? = cloud.orElse(null)
+    val googleOn: StateFlow<Boolean> = settings.behaviour.map { it.googleBackup }.stateIn(this, true)
+    private val _cloudLast = MutableStateFlow<Long?>(null)
+    val cloudLast: StateFlow<Long?> = _cloudLast.asStateFlow()
+    private val _cloudConnected = MutableStateFlow(false)
+    val cloudConnected: StateFlow<Boolean> = _cloudConnected.asStateFlow()
+    private val _consent = MutableStateFlow<android.content.IntentSender?>(null)
+    val consent: StateFlow<android.content.IntentSender?> = _consent.asStateFlow()
+
+    fun setGoogle(on: Boolean, version: String) = viewModelScope.launch {
+        settings.updateBehaviour { it.copy(googleBackup = on) }
+        googleBackup.refresh(version)
+    }
+    fun googleLastAt(): Long? = googleBackup.lastSnapshotAt()
+
+    fun connectCloud(activity: android.app.Activity) = viewModelScope.launch {
+        handleAuth(cloud?.authorize(activity) ?: return@launch)
+    }
+    fun consentResult(data: android.content.Intent?) = viewModelScope.launch {
+        _consent.value = null
+        handleAuth(cloud?.completeAuthorization(context, data) ?: return@launch)
+    }
+    private suspend fun handleAuth(a: com.gitdailer.core.common.CloudAuth) {
+        when (a) {
+            com.gitdailer.core.common.CloudAuth.Ready -> { _cloudConnected.value = true; _cloudLast.value = cloud?.latest(context)?.getOrNull() }
+            is com.gitdailer.core.common.CloudAuth.NeedsConsent -> _consent.value = a.intentSender
+            is com.gitdailer.core.common.CloudAuth.Failed -> _event.value = BackupEvent.Failed(a.message)
+        }
+    }
+    fun cloudBackup(version: String) = run {
+        val c = cloud ?: return@run BackupEvent.Failed(null)
+        c.upload(context, backup.snapshot(includeNotes = true, appVersion = version))
+            .fold({ _cloudLast.value = it; BackupEvent.Exported }, { BackupEvent.Failed(it.message) })
+    }
+    fun cloudRestore() = run {
+        val c = cloud ?: return@run BackupEvent.Failed(null)
+        c.download(context).fold({ text ->
+            if (text == null) BackupEvent.Failed(null) else runCatching { BackupEvent.Restored(backup.restoreText(text)) }.getOrElse { BackupEvent.Failed(it.message) }
+        }, { BackupEvent.Failed(it.message) })
+    }
+
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
     private val _event = MutableStateFlow<BackupEvent?>(null)

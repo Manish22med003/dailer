@@ -1,0 +1,41 @@
+package com.gitdailer.core.common
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.IntentSender
+
+/**
+ * Optional online backup (Google Drive's hidden app folder). The default build has no
+ * implementation and no INTERNET permission; the `data:drive` module provides one when the app is
+ * built with `-Pgitdailer.drive=true`. Screens inject `Optional<CloudBackupProvider>` and hide the
+ * feature when it's absent.
+ */
+interface CloudBackupProvider {
+    /** Shown in the UI, e.g. "Google Drive". */
+    val displayName: String
+
+    /** Asks for access; may need a one-time consent screen the caller launches. */
+    suspend fun authorize(activity: Activity): CloudAuth
+
+    /** Finishes [CloudAuth.NeedsConsent] with the result Intent of the consent screen. */
+    suspend fun completeAuthorization(context: Context, data: Intent?): CloudAuth
+
+    /** Uploads (replaces) the backup; returns its server time in millis. */
+    suspend fun upload(context: Context, json: String): Result<Long>
+
+    /** The most recent backup's time, or null when there is none. */
+    suspend fun latest(context: Context): Result<Long?>
+
+    /** Downloads the backup JSON, or null when there is none. */
+    suspend fun download(context: Context): Result<String?>
+
+    /** Removes the backup from the account. */
+    suspend fun delete(context: Context): Result<Unit>
+}
+
+sealed interface CloudAuth {
+    data object Ready : CloudAuth
+    data class NeedsConsent(val intentSender: IntentSender) : CloudAuth
+    data class Failed(val message: String?) : CloudAuth
+}

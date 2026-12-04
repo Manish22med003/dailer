@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only merged in builds with -Pgitdailer.drive=true: keeps INTERNET for Google Drive backup,
+     overriding core:ai's removal marker. The default build has no network access at all. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" tools:node="replace" />
+</manifest>

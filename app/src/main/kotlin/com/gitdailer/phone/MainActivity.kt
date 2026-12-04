@@ -74,6 +74,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val launches = MutableStateFlow<LaunchRequest>(LaunchRequest.None)
+    @javax.inject.Inject lateinit var googleBackup: com.gitdailer.feature.settings.backup.GoogleAutoBackup
+
+    /** Leaving the app is when settings, notes and rules have settled: refresh the Android backup snapshot. */
+    override fun onStop() {
+        super.onStop()
+        runCatching { googleBackup.refresh(BuildConfig.VERSION_NAME) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

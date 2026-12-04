@@ -22,6 +22,7 @@ libphonenumber = "9.0.45"
 geocoder = "3.45"
 junit = "4.13.2"
 truth = "1.4.5"
+playServicesAuth = "21.3.0"
 turbine = "1.2.1"
 robolectric = "4.18.1"
 androidxTestCore = "1.7.0"
@@ -69,6 +70,7 @@ libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", vers
 libphonenumber-geocoder = { module = "com.googlecode.libphonenumber:geocoder", version.ref = "geocoder" }
 junit = { module = "junit:junit", version.ref = "junit" }
 truth = { module = "com.google.truth:truth", version.ref = "truth" }
+play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidxTestCore" }

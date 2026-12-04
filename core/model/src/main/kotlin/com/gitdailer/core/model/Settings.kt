@@ -38,6 +38,8 @@ data class BehaviourSettings(
     val showSavedNumbers: Boolean = true,
     /** Fill the calling screen with a contact's photo when it is sharp enough. */
     val fullScreenPhotos: Boolean = true,
+    /** Include settings, rules, notes and reminders in the phone's Google (Android) backup, end-to-end encrypted. */
+    val googleBackup: Boolean = true,
 )
 
 data class ProtectionSettings(

@@ -37,6 +37,11 @@ android {
         }
     }
     buildFeatures { buildConfig = true }
+    // Drive backup builds (-Pgitdailer.drive=true) merge an extra manifest that grants INTERNET.
+    if (providers.gradleProperty("gitdailer.drive").orNull == "true") {
+        sourceSets.getByName("debug").manifest.srcFile("src/drive/AndroidManifest.xml")
+        sourceSets.getByName("release").manifest.srcFile("src/drive/AndroidManifest.xml")
+    }
     // Sideload APKs per CPU type: the on-device AI runtime (LiteRT) ships ~20 MB of native code per ABI.
     // App bundles ignore this and let the store deliver the right slice automatically.
     splits {
@@ -80,6 +85,8 @@ dependencies {
     implementation(project(":feature:contacts"))
     implementation(project(":feature:incall"))
     implementation(project(":feature:settings"))
+    // Google Drive backup is opt-in at build time: it's the only part that needs INTERNET.
+    if (providers.gradleProperty("gitdailer.drive").orNull == "true") implementation(project(":data:drive"))
     testImplementation(libs.androidx.room.runtime)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)

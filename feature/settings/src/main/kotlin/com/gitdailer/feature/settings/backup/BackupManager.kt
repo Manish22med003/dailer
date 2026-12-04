@@ -35,6 +35,13 @@ class BackupManager @Inject constructor(
 ) {
     suspend fun export(uri: Uri, includeNotes: Boolean, appVersion: String): Result<Unit> = withContext(io) {
         runCatching {
+            val text = snapshot(includeNotes, appVersion)
+            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: error("cannot open file")
+        }
+    }
+
+    /** The whole backup as JSON text (used for files, Android backup and Drive). */
+    suspend fun snapshot(includeNotes: Boolean, appVersion: String): String = withContext(io) {
             val data = BackupData(
                 appVersion = appVersion,
                 createdAt = System.currentTimeMillis(),
@@ -47,14 +54,19 @@ class BackupManager @Inject constructor(
                 reminders = reminders.snapshot().filter { !it.done },
                 quickResponses = quickResponses.snapshot(),
             )
-            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(BackupCodec.encode(data).toByteArray()) } ?: error("cannot open file")
-        }
+            BackupCodec.encode(data)
     }
 
     /** Restore merges: existing rules/notes are kept, backup items are added; settings are overwritten. */
     suspend fun restore(uri: Uri): Result<RestoreSummary> = withContext(io) {
         runCatching {
             val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: error("cannot open file")
+            restoreText(text)
+        }
+    }
+
+    /** Restores from JSON text; same merge rules as [restore]. */
+    suspend fun restoreText(text: String): RestoreSummary = withContext(io) {
             if (text.length > MAX_BYTES) throw BackupFormatException("file too large")
             val d = BackupCodec.decode(text)
             settings.importAll(d.settings)
@@ -69,7 +81,6 @@ class BackupManager @Inject constructor(
             future.forEach { scheduler.add(it) }
             if (d.quickResponses.isNotEmpty()) quickResponses.replaceAll(d.quickResponses)
             RestoreSummary(newRules.size, d.notes.size, future.size, d.simPreferences.size)
-        }
     }
 
     private companion object { const val MAX_BYTES = 5 * 1024 * 1024 }

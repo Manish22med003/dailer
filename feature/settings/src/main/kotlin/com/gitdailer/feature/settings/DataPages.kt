@@ -21,6 +21,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -171,8 +173,43 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
         vm.consumeEvent()
     }
 
+    val googleOn by vm.googleOn.collectAsStateWithLifecycle()
+    val cloudConnected by vm.cloudConnected.collectAsStateWithLifecycle()
+    val cloudLast by vm.cloudLast.collectAsStateWithLifecycle()
+    val consent by vm.consent.collectAsStateWithLifecycle()
+    val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r -> vm.consentResult(r.data) }
+    LaunchedEffect(consent) {
+        consent?.let { runCatching { consentLauncher.launch(androidx.activity.result.IntentSenderRequest.Builder(it).build()) } }
+    }
+    fun ago(t: Long?) = t?.let { DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString() }
+
     SettingsPageFrame(stringResource(R.string.backup), onBack) {
-        item { Footnote(stringResource(R.string.backup_intro)) }
+        item { SectionHeader(stringResource(R.string.backup_google_header)) }
+        item {
+            GroupedSection {
+                SettingsToggleRow(stringResource(R.string.backup_google), googleOn, { vm.setGoogle(it, appVersion) },
+                    icon = Icons.Rounded.CloudUpload, iconTint = SettingsBlue,
+                    subtitle = if (googleOn) ago(vm.googleLastAt())?.let { stringResource(R.string.backup_google_ready, it) } ?: stringResource(R.string.backup_google_sub)
+                    else stringResource(R.string.backup_google_sub))
+                val cloud = vm.cloud
+                if (cloud != null) {
+                    RowSeparator(inset = 60.dp)
+                    if (!cloudConnected) {
+                        SettingsNavRow(stringResource(R.string.backup_drive_connect, cloud.displayName), {
+                            (context as? android.app.Activity)?.let { vm.connectCloud(it) }
+                        }, Icons.Rounded.CloudUpload, SettingsGreen, subtitle = stringResource(R.string.backup_drive_sub))
+                    } else {
+                        SettingsNavRow(stringResource(R.string.backup_drive_now, cloud.displayName), { if (!busy) vm.cloudBackup(appVersion) },
+                            Icons.Rounded.CloudUpload, SettingsGreen,
+                            subtitle = ago(cloudLast)?.let { stringResource(R.string.backup_drive_last, it) } ?: stringResource(R.string.backup_drive_none))
+                        RowSeparator(inset = 60.dp)
+                        SettingsNavRow(stringResource(R.string.backup_drive_restore, cloud.displayName), { if (!busy) vm.cloudRestore() }, DialerIcons.Resume, SettingsGreen)
+                    }
+                }
+            }
+        }
+        item { Footnote(stringResource(R.string.backup_google_foot)) }
+        item { SectionHeader(stringResource(R.string.backup_file_header)) }
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.backup_include_notes), includeNotes, { includeNotes = it },
@@ -187,7 +224,7 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
                 }, DialerIcons.Resume, SettingsGreen, subtitle = stringResource(R.string.backup_restore_sub))
             }
         }
-        item { Spacer(Modifier.height(20.dp)) }
+        item { Footnote(stringResource(R.string.backup_intro)) }
         item {
             GroupedSection {
                 SettingsNavRow(stringResource(R.string.vcard_export), {

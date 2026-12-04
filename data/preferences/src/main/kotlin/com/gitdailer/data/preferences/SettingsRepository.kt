@@ -79,6 +79,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.afterCallNotes] = n.afterCallNotes
         p[K.showSavedNumbers] = n.showSavedNumbers
         p[K.fullScreenPhotos] = n.fullScreenPhotos
+        p[K.googleBackup] = n.googleBackup
     } }
 
     suspend fun updateProtection(transform: (ProtectionSettings) -> ProtectionSettings) { store.edit { p ->
@@ -141,6 +142,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val afterCallNotes = booleanPreferencesKey("after_call_notes")
         val showSavedNumbers = booleanPreferencesKey("show_saved_numbers")
         val fullScreenPhotos = booleanPreferencesKey("full_screen_photos")
+        val googleBackup = booleanPreferencesKey("google_backup")
         val protEnabled = booleanPreferencesKey("prot_enabled")
         val silenceHidden = booleanPreferencesKey("silence_hidden")
         val silenceUnknown = booleanPreferencesKey("silence_unknown")
@@ -154,7 +156,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val onboardingDone = booleanPreferencesKey("onboarding_done")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
-            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, protEnabled,
+            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, onboardingDone)
         val strings = listOf(themeMode, accent, keypadStyle, haptics)
         val ints = listOf(quietStart, quietEnd)
@@ -192,6 +194,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             afterCallNotes = this[K.afterCallNotes] ?: d.afterCallNotes,
             showSavedNumbers = this[K.showSavedNumbers] ?: d.showSavedNumbers,
             fullScreenPhotos = this[K.fullScreenPhotos] ?: d.fullScreenPhotos,
+            googleBackup = this[K.googleBackup] ?: d.googleBackup,
         )
     }
 
