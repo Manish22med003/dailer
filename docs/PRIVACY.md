@@ -30,8 +30,10 @@ Git Dailer is designed so that privacy is verifiable, not promised.
   name and photo link are kept on the phone to show who is signed in; the sign-in token is not
   kept by the app. In Play builds it is exchanged once with Firebase Auth (GIANT ROCK's shared
   Google login), which creates a Firebase user ID for that email. Signing out clears it; Settings →
-  Account → Delete account deletes the Firebase user, withdraws Drive access and can delete the
-  "Git Dailer" Drive folder. Data on the phone is never touched by either.
+  Account → Delete my Git Dailer data withdraws Drive access, can delete the "Git Dailer" Drive
+  folder and signs out. It does not delete the shared GIANT ROCK login, which other GIANT ROCK apps
+  also use; that is deleted at https://giantrock.org/delete-account. Data on the phone is never
+  touched by either.
 - **Recordings you share stay on the phone.** "Minutes" uses only the on-device speech recogniser
   (it refuses to run when only an online recogniser exists) and on-device AI. The app does not
   record calls and does not keep a copy of the audio; only the text you save becomes a note.
