@@ -5,7 +5,11 @@ Play pack sent (owner's chat, not in git): unsigned phone AAB 1.0.0 (2), watch A
 **232 unit tests and lint pass** on the current branch. Nothing has been tested on a physical phone by
 the developer; only the owner's phone.
 
-## ▶▶▶ NOW (2026-12-05, owner approved): item 25, privacy policy link in the app → versionCode 4
+## ⛔ CANCELLED by the owner (2026-12-05): item 25 / versionCode 4. DO NOT BUILD. Version 3 ships as is.
+
+The dead in-app link is fixed on the web instead: giantrock.org/delete-account redirects to dailer.giantrock.org/delete-account, which links to /privacy. Keep the notes below for a later update.
+
+### (cancelled) item 25, privacy policy link in the app
 
 Play's review requires the privacy policy to be **accessible from within the app**. The app has no link
 to it (grep: no `dailer.giantrock.org/privacy` anywhere). Version 3 is NOT submitted yet. The owner will
