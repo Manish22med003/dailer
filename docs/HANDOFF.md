@@ -5,6 +5,21 @@ Play pack sent (owner's chat, not in git): unsigned phone AAB 1.0.0 (2), watch A
 **232 unit tests and lint pass** on the current branch. Nothing has been tested on a physical phone by
 the developer; only the owner's phone.
 
+## ▶▶ NOW (2026-12-05): rebuild the SAME code as versionCode 3. Nothing else changes
+
+Play already holds versionCode 2: the owner uploaded the first signed build, from before item 23. The final
+code (commit `495b489` + docs) must go out as **versionCode 3, versionName 1.0.0**. **No code changes.**
+Build exactly as item 16 with `-PappVersionCode=3 -PappVersionName=1.0.0 -Pgitdailer.drive=true
+-Pgitdailer.signin=true -Pgitdailer.unsigned=true` (wear: versionCode **100003**). Commit to a NEW folder
+`release/1.0.0-3/`:
+- `git-dailer-1.0.0-3-unsigned.aab`
+- `git-dailer-1.0.0-3-unsigned.apk`
+- `git-dailer-wear-1.0.0-100003-unsigned.aab`
+- `mapping.txt`, `mapping-wear.txt`
+
+Then delete the AAB/APK files in `release/1.0.0-2/` (keep its `screenshots/` and `videos/`). Push.
+The owner signs with `sign-dailer-3.cmd` on the PC and uploads once.
+
 ## ✅ CLOUD SESSION RESULT (2026-12-04)
 
 - **23 done and pushed.** The "Pro features free until …" row now opens a Pro page: free-until date,
