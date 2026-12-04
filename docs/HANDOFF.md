@@ -99,3 +99,14 @@ Do not create a new Firebase or Cloud project.
 | 5 | Play Console account and forms | Default-dialer apps need the call-log/phone permissions declaration, privacy policy URL, data-safety form | Play Console; texts can be drafted from `docs/PRIVACY.md` |
 | 6 | A Wear OS watch (for item 5) | To test the watch app; the emulator covers basics only | Pair it with your phone; install the wear APK with the same signing key |
 | 7 | Privacy policy hosting | Play requires a public URL | Publish `docs/PRIVACY.md` (e.g. GitHub Pages) |
+
+## After 1.0: GIANT ROCK integrations (proposed 2026-12-04, waiting on the owner's OK; do not build yet)
+
+| # | With | Item | Notes |
+|---|---|---|---|
+| G1 | Kove (org.giantrock.kove, SMS) | Shared AI model | Each app exposes its verified Qwen3 file read-only through a provider; before downloading, use the other app's file if its SHA-256 matches. Send Kove the authority and URI when built |
+| G2 | Kove | Shared spam rules + block list | Android's `BlockedNumberContract` is the shared block list (default dialer + default SMS app). The rules library is a copy per repo until the owner OKs code moving between repos (this repo is under manish22med003) |
+| G3 | Kove | Contact cards | Recent SMS in call details, calls in Kove threads. Decline-with-text already reaches Kove (its RespondViaMessageService) |
+| G4 | Rokvault | Scam-call shield | On the incoming/in-call screen (not in CallScreeningService): "Number saved in Rokvault for <Bank>" / "Not the saved number". Rokvault answers match / no match only |
+| G5 | Rokvault | Fill phone-banking PIN | The in-call keypad sends DTMF from Rokvault after a biometric unlock; never stored, logged or shown |
+| G6 | All | App-to-app trust | `protectionLevel="knownSigner"` + `knownCerts` (each app's Play app-signing SHA-256, known after its first Play upload) and a runtime `hasSigningCertificate(SHA256)` allow-list for API 26–30 |
