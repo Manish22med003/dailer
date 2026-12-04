@@ -95,6 +95,23 @@ class ProtectionViewModel @Inject constructor(
         rules.save(if (rule.createdAt == 0L) rule.copy(createdAt = System.currentTimeMillis()) else rule)
     }
     fun setEnabled(rule: BlockRule, enabled: Boolean) = viewModelScope.launch { rules.save(rule.copy(enabled = enabled)) }
+
+    /** Imports a spam list file as exact-number block rules; returns how many were new. */
+    fun importList(text: String, done: (Int) -> Unit) = viewModelScope.launch {
+        val numbers = com.gitdailer.domain.protection.BlockListParser.parse(text)
+        val existing = rules.rulesNow().filter { it.match == com.gitdailer.core.model.RuleMatch.EXACT }.map { it.pattern.filter(Char::isDigit).takeLast(9) }.toHashSet()
+        val now = System.currentTimeMillis()
+        var added = 0
+        numbers.forEach { n ->
+            if (existing.add(n.filter(Char::isDigit).takeLast(9))) {
+                rules.save(BlockRule(match = com.gitdailer.core.model.RuleMatch.EXACT, pattern = n, action = com.gitdailer.core.model.RuleAction.BLOCK, label = LABEL_IMPORTED, createdAt = now))
+                added++
+            }
+        }
+        done(added)
+    }
+    fun removeImported() = viewModelScope.launch { rules.rulesNow().filter { it.label == LABEL_IMPORTED }.forEach { rules.delete(it.id) } }
+    companion object { const val LABEL_IMPORTED = "Imported list" }
     fun delete(id: Long) = viewModelScope.launch { rules.delete(id) }
     fun unreport(number: String) = viewModelScope.launch { rules.unreport(number) }
     fun unblock(number: String) = viewModelScope.launch { blocked.unblock(number) }

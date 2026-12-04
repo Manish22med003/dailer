@@ -271,4 +271,9 @@
     <string name="speed_dial_empty">Hold 2–9 on the keypad to set one up.</string>
     <string name="birthday_reminders">Birthday reminders</string>
     <string name="birthday_reminders_sub">A nudge at 9 AM to call</string>
+    <string name="import_list">Import block list</string>
+    <string name="import_list_sub">A text or CSV file of spam numbers</string>
+    <string name="import_failed">Couldn\'t read that file</string>
+    <plurals name="import_done"><item quantity="one">%1$d number blocked</item><item quantity="other">%1$d numbers blocked</item></plurals>
+    <plurals name="imported_count"><item quantity="one">Imported list · %1$d number</item><item quantity="other">Imported list · %1$d numbers</item></plurals>
 </resources>

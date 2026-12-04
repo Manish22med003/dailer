@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -97,6 +98,15 @@ internal fun ProtectionPage(onBack: () -> Unit) {
     var editingRule by remember { mutableStateOf<BlockRule?>(null) }
     var timeFor by rememberSaveable { mutableStateOf<Int?>(null) } // 0 = quiet start, 1 = quiet end
     var blockDialog by rememberSaveable { mutableStateOf(false) }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val text = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().take(2_000_000).toByteArray().toString(Charsets.UTF_8) } }.getOrNull()
+            if (text == null) android.widget.Toast.makeText(context, R.string.import_failed, android.widget.Toast.LENGTH_SHORT).show()
+            else vm.importList(text) { n -> android.widget.Toast.makeText(context, context.resources.getQuantityString(R.plurals.import_done, n, n), android.widget.Toast.LENGTH_LONG).show() }
+        }
+    }
+    val imported = rules.count { it.label == ProtectionViewModel.LABEL_IMPORTED }
+    val shownRules = rules.filter { it.label != ProtectionViewModel.LABEL_IMPORTED }
 
     SettingsPageFrame(stringResource(R.string.protection), onBack) {
         if (!roleHeld) item { Banner(DialerIcons.Warning, stringResource(R.string.protection_needs_role), tone = BannerTone.Warning) }
@@ -143,8 +153,13 @@ internal fun ProtectionPage(onBack: () -> Unit) {
         item { SectionHeader(stringResource(R.string.rules)) }
         item {
             GroupedSection {
-                if (rules.isEmpty()) Footnote(stringResource(R.string.rules_empty))
-                rules.forEachIndexed { i, rule ->
+                if (shownRules.isEmpty() && imported == 0) Footnote(stringResource(R.string.rules_empty))
+                if (imported > 0) {
+                    SettingsNavRow(pluralStringResource(R.plurals.imported_count, imported, imported), vm::removeImported,
+                        icon = DialerIcons.Blocked, iconTint = SettingsRed, value = stringResource(R.string.remove))
+                    if (shownRules.isNotEmpty()) RowSeparator(inset = 16.dp)
+                }
+                shownRules.forEachIndexed { i, rule ->
                     val title = rule.label ?: listOfNotNull(matchLabel(rule.match), rule.pattern.takeIf { it.isNotEmpty() }).joinToString(" ")
                     val rs = rule.startMinute
                     val re = rule.endMinute
@@ -156,7 +171,7 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                         onClickLabel = stringResource(R.string.edit_rule),
                         trailing = { Switch(checked = rule.enabled, onCheckedChange = { vm.setEnabled(rule, it) }) },
                     )
-                    if (i < rules.lastIndex) RowSeparator(inset = 16.dp)
+                    if (i < shownRules.lastIndex) RowSeparator(inset = 16.dp)
                 }
             }
         }
@@ -164,6 +179,9 @@ internal fun ProtectionPage(onBack: () -> Unit) {
         item {
             GroupedSection {
                 SettingsNavRow(stringResource(R.string.add_rule), { editingRule = BlockRule(match = RuleMatch.PREFIX, action = RuleAction.BLOCK) }, DialerIcons.Add, SettingsBlue)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.import_list), { runCatching { importLauncher.launch(arrayOf("text/*", "application/octet-stream")) } },
+                    DialerIcons.Download, SettingsTeal, subtitle = stringResource(R.string.import_list_sub))
             }
         }
         item { SectionHeader(stringResource(R.string.blocked_numbers)) }
