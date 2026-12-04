@@ -168,7 +168,9 @@ Do not create a new Firebase or Cloud project.
 | 6 | A Wear OS watch (for item 5) | To test the watch app; the emulator covers basics only | Pair it with your phone; install the wear APK with the same signing key |
 | 7 | Privacy policy hosting | Play requires a public URL | Publish `docs/PRIVACY.md` (e.g. GitHub Pages) |
 
-## After 1.0: GIANT ROCK integrations (proposed 2026-12-04, waiting on the owner's OK; do not build yet)
+## After 1.0: GIANT ROCK integrations (owner decision 2026-12-04: Kove items G1-G3 + G6 happen AFTER both apps launch; not in 1.0; do not build yet)
+
+Rules: each app keeps working 100% alone; extras turn on only when both are installed (same GIANT ROCK signing key, signature-protected sharing). Repos stay where they are (Kove: gccera/safetext; Git Dailer: this repo); no code moves between accounts.
 
 | # | With | Item | Notes |
 |---|---|---|---|
