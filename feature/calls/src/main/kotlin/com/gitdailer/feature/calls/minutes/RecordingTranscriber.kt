@@ -34,7 +34,7 @@ class RecordingTranscriber(private val context: Context) {
         Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
     suspend fun transcribe(uri: Uri, onSegment: (Int) -> Unit = {}): Result {
-        if (!isSupported()) return Result.Unsupported
+        if (android.os.Build.VERSION.SDK_INT < 33 || !isSupported()) return Result.Unsupported
         val pipe = ParcelFileDescriptor.createPipe()
         val read = pipe[0]
         val write = pipe[1]

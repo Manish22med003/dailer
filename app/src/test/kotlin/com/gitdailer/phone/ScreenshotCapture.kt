@@ -104,7 +104,7 @@ open class ScreenshotCapture {
             compose.waitUntil(5_000) { compose.onAllNodesWithText("Call note").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("What did you agree?", substring = true)
                 .performTextInput("She wants the revised quote by email. Call her back tomorrow at 5 to confirm the delivery date.")
-            compose.waitUntil(5_000) { compose.onAllNodesWithText("Remind me to call back").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Call back:", substring = true).fetchSemanticsNodes().isNotEmpty() }
             compose.waitForIdle(); save("10-after-call-note")
         }
     }
