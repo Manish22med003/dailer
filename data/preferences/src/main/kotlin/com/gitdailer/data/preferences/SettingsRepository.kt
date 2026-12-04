@@ -75,6 +75,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.birthdays] = n.birthdayReminders
         p[K.privateLock] = n.privateLockScreen
         p[K.historyLock] = n.historyLock
+        p[K.announce] = n.announceCallers
+        p[K.announceHeadphones] = n.announceOnlyWithHeadphones
         p[K.proxSpeaker] = n.proximityAutoSpeaker
         p[K.preferBt] = n.preferBluetooth
         p[K.afterCallNotes] = n.afterCallNotes
@@ -140,6 +142,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val birthdays = booleanPreferencesKey("birthdays")
         val privateLock = booleanPreferencesKey("private_lock")
         val historyLock = booleanPreferencesKey("history_lock")
+        val announce = booleanPreferencesKey("announce_callers")
+        val announceHeadphones = booleanPreferencesKey("announce_headphones")
         val proxSpeaker = booleanPreferencesKey("prox_speaker")
         val preferBt = booleanPreferencesKey("prefer_bt")
         val afterCallNotes = booleanPreferencesKey("after_call_notes")
@@ -160,7 +164,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val onboardingDone = booleanPreferencesKey("onboarding_done")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
-            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, protEnabled,
+            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone)
         val strings = listOf(themeMode, accent, keypadStyle, haptics)
         val ints = listOf(quietStart, quietEnd)
@@ -194,6 +198,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             birthdayReminders = this[K.birthdays] ?: d.birthdayReminders,
             privateLockScreen = this[K.privateLock] ?: d.privateLockScreen,
             historyLock = this[K.historyLock] ?: d.historyLock,
+            announceCallers = this[K.announce] ?: d.announceCallers,
+            announceOnlyWithHeadphones = this[K.announceHeadphones] ?: d.announceOnlyWithHeadphones,
             proximityAutoSpeaker = this[K.proxSpeaker] ?: d.proximityAutoSpeaker,
             preferBluetooth = this[K.preferBt] ?: d.preferBluetooth,
             afterCallNotes = this[K.afterCallNotes] ?: d.afterCallNotes,

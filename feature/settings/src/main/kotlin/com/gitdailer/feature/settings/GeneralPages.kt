@@ -218,6 +218,14 @@ internal fun CallingPage(onBack: () -> Unit) {
                 SettingsToggleRow(stringResource(R.string.history_lock), b.historyLock, { v -> vm.behaviour { it.copy(historyLock = v) } },
                     icon = DialerIcons.Lock, iconTint = SettingsIndigo, subtitle = stringResource(R.string.history_lock_sub))
                 RowSeparator(inset = 60.dp)
+                SettingsToggleRow(stringResource(R.string.announce_callers), b.announceCallers, { v -> vm.behaviour { it.copy(announceCallers = v) } },
+                    icon = DialerIcons.Speaker, iconTint = SettingsTeal, subtitle = stringResource(R.string.announce_callers_sub))
+                if (b.announceCallers) {
+                    RowSeparator(inset = 60.dp)
+                    SettingsToggleRow(stringResource(R.string.announce_headphones), b.announceOnlyWithHeadphones, { v -> vm.behaviour { it.copy(announceOnlyWithHeadphones = v) } },
+                        icon = DialerIcons.Headset, iconTint = SettingsGray)
+                }
+                RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.after_call_notes), b.afterCallNotes, { v -> vm.behaviour { it.copy(afterCallNotes = v) } },
                     icon = DialerIcons.Note, iconTint = SettingsOrange, subtitle = stringResource(R.string.after_call_notes_sub))
                 RowSeparator(inset = 60.dp)

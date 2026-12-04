@@ -32,6 +32,9 @@ data class BehaviourSettings(
     val privateLockScreen: Boolean = false,
     /** Ask for fingerprint, face or screen lock before showing Recents, call details and statistics. */
     val historyLock: Boolean = false,
+    /** Speak "Call from Asha" while the phone rings. */
+    val announceCallers: Boolean = false,
+    val announceOnlyWithHeadphones: Boolean = false,
     val proximityAutoSpeaker: Boolean = false,
     val preferBluetooth: Boolean = true,
     /** Offer a quick (voice) note after a real conversation with a saved contact. */

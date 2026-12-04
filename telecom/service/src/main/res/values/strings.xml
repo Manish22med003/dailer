@@ -58,4 +58,6 @@
     <string name="reason_repeat_call">Called again</string>
     <string name="birthday_title">It\'s %1$s\'s birthday</string>
     <string name="birthday_body">Give them a call</string>
+    <string name="announce_call_from">Call from %1$s</string>
+    <string name="announce_unknown">an unknown number</string>
 </resources>

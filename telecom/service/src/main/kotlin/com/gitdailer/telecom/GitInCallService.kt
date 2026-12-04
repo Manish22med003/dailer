@@ -38,6 +38,7 @@ class GitInCallService : InCallService() {
 
     private var scope: CoroutineScope? = null
     private var proximity: ProximityController? = null
+    private var announcer: CallerAnnouncer? = null
     private var foreground = false
     private var shownIncomingUiFor: String? = null
     @Volatile private var privateLockScreen = false
@@ -55,6 +56,7 @@ class GitInCallService : InCallService() {
             scope = s
             s.launch { settings.behaviour.collectLatest { privateLockScreen = it.privateLockScreen } }
             s.launch { observe() }
+            announcer = CallerAnnouncer(this).also { a -> s.launch { a.run(store.state, settings.behaviour) } }
         }
         return super.onBind(intent)
     }
@@ -62,6 +64,7 @@ class GitInCallService : InCallService() {
     override fun onUnbind(intent: Intent?): Boolean {
         guard("onUnbind") {
             scope?.cancel(); scope = null
+            announcer?.release(); announcer = null
             proximity?.release(); proximity = null
             stopForegroundCompat()
             notifications.cancel(CallNotifications.ID_CALL)
