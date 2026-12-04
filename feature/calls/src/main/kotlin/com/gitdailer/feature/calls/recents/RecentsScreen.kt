@@ -160,9 +160,20 @@ fun RecentsScreen(
 
     menuFor?.let { r ->
         val blocked = vm.isBlocked(r.number, state)
+        var appActions by remember(r) { mutableStateOf(emptyList<com.gitdailer.core.model.ThirdPartyAction>()) }
+        LaunchedEffect(r) { r.contact?.let { appActions = vm.appActions(it.id) } }
+        val whatsApp = remember(r) { com.gitdailer.core.ui.AppCalls.whatsAppInstalled(context) }
         val actions = buildList {
             if (!r.isPrivate) {
                 add(SheetAction(stringResource(R.string.call), DialerIcons.Call) { call(r) })
+                appActions.filter { it.kind != com.gitdailer.core.model.ThirdPartyAction.Kind.CHAT }.take(2).forEach { a ->
+                    val app = com.gitdailer.core.ui.AppCalls.label(context, a.packageName) ?: ""
+                    val label = if (a.kind == com.gitdailer.core.model.ThirdPartyAction.Kind.VIDEO) stringResource(R.string.app_video_call, app) else stringResource(R.string.app_voice_call, app)
+                    add(SheetAction(label, if (a.kind == com.gitdailer.core.model.ThirdPartyAction.Kind.VIDEO) DialerIcons.Video else DialerIcons.Phone) { com.gitdailer.core.ui.AppCalls.launch(context, a) })
+                }
+                if (whatsApp != null) vm.e164(r.number)?.let { e ->
+                    add(SheetAction(stringResource(R.string.whatsapp_message), DialerIcons.Message) { com.gitdailer.core.ui.AppCalls.openWhatsAppChat(context, e) })
+                }
                 add(SheetAction(stringResource(R.string.message), DialerIcons.Message) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", r.number, null))) }
                 })

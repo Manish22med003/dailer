@@ -143,6 +143,15 @@ fun ContactDetailScreen(
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CapsuleAction(DialerIcons.Call, stringResource(R.string.call), { primary?.let { launcher.call(CallRequest(it.number, c.lookupKey)) } }, Modifier.weight(1f), enabled = primary != null, highlight = true)
                     CapsuleAction(DialerIcons.Message, stringResource(R.string.message), { primary?.let { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", it.number, null))) } }, Modifier.weight(1f), enabled = primary != null)
+                    // WhatsApp (or another app's) voice and video calls, straight from the contact.
+                    val appCalls = remember(c.thirdPartyActions) { com.gitdailer.core.ui.AppCalls.sorted(c.thirdPartyActions) }
+                    appCalls.firstOrNull { it.kind == com.gitdailer.core.model.ThirdPartyAction.Kind.VOICE }?.let { a ->
+                        CapsuleAction(DialerIcons.Phone, com.gitdailer.core.ui.AppCalls.label(context, a.packageName) ?: stringResource(R.string.contact_app_call),
+                            { com.gitdailer.core.ui.AppCalls.launch(context, a) }, Modifier.weight(1f))
+                    }
+                    appCalls.firstOrNull { it.kind == com.gitdailer.core.model.ThirdPartyAction.Kind.VIDEO }?.let { a ->
+                        CapsuleAction(DialerIcons.Video, stringResource(R.string.video), { com.gitdailer.core.ui.AppCalls.launch(context, a) }, Modifier.weight(1f))
+                    }
                     val email = c.emails.firstOrNull()
                     CapsuleAction(DialerIcons.Mail, stringResource(R.string.mail), { email?.let { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", it.value, null))) } }, Modifier.weight(1f), enabled = email != null)
                     CapsuleAction(if (c.starred) DialerIcons.Star else DialerIcons.StarOutline,

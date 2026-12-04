@@ -168,4 +168,7 @@
     <plurals name="days_ago"><item quantity="one">%1$d day ago</item><item quantity="other">%1$d days ago</item></plurals>
     <plurals name="weeks_ago"><item quantity="one">%1$d week ago</item><item quantity="other">%1$d weeks ago</item></plurals>
     <plurals name="months_ago"><item quantity="one">%1$d month ago</item><item quantity="other">%1$d months ago</item></plurals>
+    <string name="app_voice_call">%1$s call</string>
+    <string name="app_video_call">%1$s video</string>
+    <string name="whatsapp_message">Message on WhatsApp</string>
 </resources>

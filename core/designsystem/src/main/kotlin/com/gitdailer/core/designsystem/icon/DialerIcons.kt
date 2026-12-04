@@ -46,6 +46,7 @@ object DialerIcons {
     val Search: ImageVector = Icons.Rounded.Search
     val Sparkle: ImageVector = Icons.Rounded.AutoAwesome
     val Work: ImageVector = Icons.Rounded.Work
+    val Phone: ImageVector = Icons.Rounded.PhoneInTalk
     val Close: ImageVector = Icons.Rounded.Close
     val Stop: ImageVector = Icons.Rounded.Stop
     val Calendar: ImageVector = Icons.Rounded.CalendarMonth

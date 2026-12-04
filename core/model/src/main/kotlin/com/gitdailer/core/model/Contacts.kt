@@ -62,7 +62,22 @@ data class ThirdPartyAction(
     val summary: String,
     val detail: String?,
     val packageName: String?,
-)
+) {
+    enum class Kind { VOICE, VIDEO, CHAT, OTHER }
+
+    /** What tapping it does, judged from the app's MIME type (WhatsApp, Signal, Telegram, Viber, Duo…). */
+    val kind: Kind get() {
+        val m = mimeType.lowercase()
+        return when {
+            "video" in m -> Kind.VIDEO
+            "voip" in m || m.endsWith(".call") || ".call." in m || "audio" in m -> Kind.VOICE
+            "profile" in m || "message" in m || "chat" in m || "sms" in m -> Kind.CHAT
+            else -> Kind.OTHER
+        }
+    }
+
+    val isWhatsApp: Boolean get() = packageName == "com.whatsapp" || packageName == "com.whatsapp.w4b" || "vnd.com.whatsapp" in mimeType
+}
 
 data class ContactDetail(
     val id: Long,

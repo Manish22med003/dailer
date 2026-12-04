@@ -198,6 +198,12 @@ class RecentsViewModel @Inject constructor(
         rules.unreport(number)
         done(blocked.unblock(number))
     }
+    /** WhatsApp / Signal / … call and chat actions for a saved contact (read when the menu opens). */
+    suspend fun appActions(contactId: Long): List<com.gitdailer.core.model.ThirdPartyAction> =
+        runCatching { com.gitdailer.core.ui.AppCalls.sorted(contacts.contactById(contactId)?.thirdPartyActions.orEmpty()) }.getOrDefault(emptyList())
+
+    fun e164(number: String): String? = numbers.toE164(number, sims.regionIso(null))
+
     fun isBlocked(number: String, s: RecentsUiState) = key(number) in s.blockedNumbers
 
     private fun key(n: String) = n.filter { it.isDigit() }.takeLast(9)

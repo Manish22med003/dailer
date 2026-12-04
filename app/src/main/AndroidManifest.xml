@@ -16,6 +16,9 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <queries>
+        <!-- WhatsApp / WhatsApp Business: "Message on WhatsApp" for numbers that aren't contacts. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <!-- Speech recognition service for voice notes (on-device where available). -->
         <intent>
             <action android:name="android.speech.RecognitionService" />

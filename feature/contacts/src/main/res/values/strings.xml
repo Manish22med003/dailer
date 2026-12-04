@@ -143,4 +143,6 @@
     <string name="best_time">Best time: %1$s – %2$s</string>
     <string name="best_time_sub">When most of your calls happen</string>
     <string name="best_time_sub_weekend">Mostly at weekends</string>
+    <string name="contact_app_call">App call</string>
+    <string name="video">Video</string>
 </resources>
