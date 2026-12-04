@@ -37,7 +37,14 @@ class InCallViewModel @Inject constructor(
     private val callLog: com.gitdailer.data.calllog.CallLogRepository,
     private val ai: com.gitdailer.core.ai.OnDeviceAi,
     private val notes: com.gitdailer.data.local.NotesRepository,
+    private val posters: com.gitdailer.data.local.CallerPosterRepository,
+    settings: com.gitdailer.data.preferences.SettingsRepository,
 ) : ViewModel() {
+    val behaviour: StateFlow<com.gitdailer.core.model.BehaviourSettings> =
+        settings.behaviour.stateIn(viewModelScope, SharingStarted.Eagerly, com.gitdailer.core.model.BehaviourSettings())
+    fun poster(lookupKey: String?): kotlinx.coroutines.flow.Flow<com.gitdailer.data.local.CallerPoster?> =
+        lookupKey?.let(posters::observe) ?: kotlinx.coroutines.flow.flowOf(null)
+
     private val _smart = kotlinx.coroutines.flow.MutableStateFlow<List<SmartReply>>(emptyList())
     /** Context-aware replies for the current incoming call; empty until [loadSmartReplies] runs. */
     val smartReplies: StateFlow<List<SmartReply>> = _smart
@@ -111,6 +118,7 @@ class InCallViewModel @Inject constructor(
         c.isConference -> context.getString(R.string.conference)
         c.isVoicemail -> context.getString(R.string.voicemail)
         c.displayName != null -> c.displayName.orEmpty()
+        c.networkName != null && !c.isHidden -> c.networkName.orEmpty()
         c.isEmergency -> context.getString(R.string.emergency_call)
         c.isHidden -> context.getString(R.string.private_number)
         else -> format(c.number)

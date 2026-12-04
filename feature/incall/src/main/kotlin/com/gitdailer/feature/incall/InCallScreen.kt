@@ -57,6 +57,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gitdailer.core.designsystem.component.CallButton
 import com.gitdailer.core.designsystem.component.ContactAvatar
+import com.gitdailer.core.designsystem.component.PosterName
 import androidx.compose.ui.draw.alpha
 import com.gitdailer.core.designsystem.component.FullBleedPhoto
 import com.gitdailer.core.designsystem.component.Keypad
@@ -106,12 +107,13 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
     val loadedMedia by mediaFlow.collectAsStateWithLifecycle(null)
     var mediaFailed by remember(loadedMedia) { mutableStateOf(false) }
     val media = loadedMedia?.takeUnless { mediaFailed }
+    val behaviour by vm.behaviour.collectAsStateWithLifecycle()
     var photoSharp by remember(primary.photoUri) { mutableStateOf(false) }
-    val fullScreenPhoto = media == null && photoSharp && !primary.isConference
+    val fullScreenPhoto = behaviour.fullScreenPhotos && media == null && photoSharp && !primary.isConference
 
     GlassScaffold(
         Modifier.fillMaxSize(),
-        background = { CallBackground(primary, media, { mediaFailed = true }, photoSharp, { photoSharp = it }) },
+        background = { CallBackground(primary, media, { mediaFailed = true }, photoSharp && behaviour.fullScreenPhotos, { photoSharp = it }) },
         foreground = {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
                 s.secondary?.let { sec ->
@@ -233,10 +235,27 @@ private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onM
             ContactAvatar(c.displayName, c.photoUri, c.lookupKey ?: c.number, 104.dp)
             Spacer(Modifier.height(18.dp))
         }
-        Text(vm.title(c), style = DialerTheme.typography.display, color = Color.White, textAlign = TextAlign.Center, maxLines = 2,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+        val behaviour by vm.behaviour.collectAsStateWithLifecycle()
+        val poster by remember(c.lookupKey) { vm.poster(c.lookupKey) }.collectAsStateWithLifecycle(null)
+        val showNumber = poster?.showNumber ?: behaviour.showSavedNumbers
+        if (hasMedia && !c.isConference && c.displayName != null) {
+            // Calling card: big styled name over the full-screen picture.
+            PosterName(vm.title(c), poster?.font?.name ?: "CLASSIC", Color(poster?.color ?: 0xFFFFFFFFL), Modifier.semantics { heading() })
+        } else {
+            Text(vm.title(c), style = DialerTheme.typography.display, color = Color.White, textAlign = TextAlign.Center, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+        }
+        val series = remember(c.number) { com.gitdailer.core.phonenumber.IndiaCallerSeries.classify(c.number) }
         val detail = listOfNotNull(
-            if (c.displayName != null && !c.isHidden && !c.isConference) listOfNotNull(c.numberLabel, vm.format(c.number)).joinToString(" · ") else null,
+            if (c.displayName != null && !c.isHidden && !c.isConference) {
+                (if (showNumber) listOfNotNull(c.numberLabel, vm.format(c.number)) else listOfNotNull(c.numberLabel)).joinToString(" · ").ifBlank { null }
+            } else null,
+            if (c.displayName == null && c.networkName != null && !c.isHidden) vm.format(c.number) + " · " + stringResource(R.string.name_from_network) else null,
+            when (series) {
+                com.gitdailer.core.phonenumber.IndiaCallerSeries.Kind.TELEMARKETING -> stringResource(R.string.series_telemarketing)
+                com.gitdailer.core.phonenumber.IndiaCallerSeries.Kind.REGISTERED_SERVICE -> stringResource(R.string.series_service)
+                null -> null
+            },
             if (c.displayName == null) c.location else null,
             if (c.isConference && childCount > 0) pluralStringResource(R.plurals.conference_participants, childCount, childCount) else null,
         ).filter { it.isNotBlank() }

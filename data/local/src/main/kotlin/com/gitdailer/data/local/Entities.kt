@@ -92,3 +92,15 @@ data class CallerMediaEntity(
     val kind: String,
     val updatedAt: Long,
 )
+
+/** Per-contact calling card style: how the name looks over the calling screen and whether the number shows. */
+@Entity(tableName = "caller_poster")
+data class CallerPosterEntity(
+    @PrimaryKey val lookupKey: String,
+    val font: String,
+    /** ARGB colour of the name. */
+    val color: Long,
+    /** Null follows the global setting. */
+    val showNumber: Boolean?,
+    val updatedAt: Long,
+)

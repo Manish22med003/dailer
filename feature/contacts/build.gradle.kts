@@ -9,5 +9,7 @@ dependencies {
     implementation(project(":data:sim"))
     implementation(project(":data:local"))
     implementation(project(":data:blocking"))
+    implementation(project(":data:preferences"))
+    implementation(libs.coil.compose)
     implementation(libs.androidx.activity.compose)
 }

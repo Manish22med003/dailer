@@ -83,4 +83,7 @@
         <item quantity="one">%d missed since</item>
         <item quantity="other">%d missed since</item>
     </plurals>
+    <string name="name_from_network">name from network</string>
+    <string name="series_telemarketing">Telemarketer · TRAI 140 series</string>
+    <string name="series_service">Registered bank or service · TRAI 160 series</string>
 </resources>

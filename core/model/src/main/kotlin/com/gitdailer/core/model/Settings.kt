@@ -34,6 +34,10 @@ data class BehaviourSettings(
     val preferBluetooth: Boolean = true,
     /** Offer a quick (voice) note after a real conversation with a saved contact. */
     val afterCallNotes: Boolean = true,
+    /** Show the phone number under a saved contact's name on the calling screen (a contact's calling card can override). */
+    val showSavedNumbers: Boolean = true,
+    /** Fill the calling screen with a contact's photo when it is sharp enough. */
+    val fullScreenPhotos: Boolean = true,
 )
 
 data class ProtectionSettings(

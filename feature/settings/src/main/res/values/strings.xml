@@ -229,4 +229,8 @@
     <string name="ai_get_size">343 MB</string>
     <string name="ai_get_sub">Free, open source. Downloads in your browser.</string>
     <string name="ai_model_installed">Git Dailer AI</string>
+    <string name="support_sub">Permissions, diagnostics, about, licences</string>
+    <string name="full_screen_photos">Full-screen contact photos</string>
+    <string name="show_saved_numbers">Show number for saved contacts</string>
+    <string name="show_saved_numbers_sub">Each contact\'s calling card can override this</string>
 </resources>

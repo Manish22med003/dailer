@@ -5,6 +5,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +45,22 @@ class MigrationTest {
         room.close()
     }
 
+    @Test fun migrate3To4_addsCallerPoster() = runTest {
+        helper.createDatabase(DB4, 3).use { db ->
+            db.execSQL("INSERT INTO caller_media (lookupKey, path, kind, updatedAt) VALUES ('k', '/a.gif', 'ANIMATED', 1)")
+        }
+        helper.runMigrationsAndValidate(DB4, 4, true, AppDatabase.MIGRATION_3_4).close()
+        val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, DB4)
+            .addMigrations(*AppDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        assertThat(room.callerMedia().get("k")?.kind).isEqualTo("ANIMATED")
+        val repo = CallerPosterRepository(room.callerPoster())
+        repo.save(CallerPoster("k", PosterFont.SERIF, 0xFFF2C14EL, showNumber = false))
+        val p = repo.observe("k").first()!!
+        assertThat(p.font).isEqualTo(PosterFont.SERIF)
+        assertThat(p.showNumber).isFalse()
+        room.close()
+    }
+
     @Test fun mediaKinds() {
         assertThat(CallerMediaRepository.kindOf("video/mp4")).isEqualTo(CallerMediaKind.VIDEO)
         assertThat(CallerMediaRepository.kindOf("image/gif")).isEqualTo(CallerMediaKind.ANIMATED)
@@ -53,5 +70,5 @@ class MigrationTest {
         assertThat(CallerMediaRepository.fileName("abc", "video/mp4")).doesNotContain("abc")
     }
 
-    private companion object { const val DB = "migration-test.db"; const val DB3 = "migration-test-3.db" }
+    private companion object { const val DB = "migration-test.db"; const val DB3 = "migration-test-3.db"; const val DB4 = "migration-test-4.db" }
 }

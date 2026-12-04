@@ -121,7 +121,7 @@ class CallNotifications @Inject constructor(
         c.isConference -> context.getString(R.string.call_conference)
         c.isVoicemail -> context.getString(R.string.call_voicemail)
         c.isEmergency && c.displayName == null -> context.getString(R.string.call_emergency)
-        else -> c.displayName ?: if (c.isHidden) context.getString(R.string.call_private) else numbers.format(c.number, sims.regionIso(c.simKey))
+        else -> c.displayName ?: c.networkName ?: if (c.isHidden) context.getString(R.string.call_private) else numbers.format(c.number, sims.regionIso(c.simKey))
     }
 
     private fun statusText(c: CallSnapshot, s: CallsState): String {

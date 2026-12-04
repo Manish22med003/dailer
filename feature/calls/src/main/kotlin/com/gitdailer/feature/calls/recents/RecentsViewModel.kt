@@ -10,6 +10,7 @@ import com.gitdailer.core.model.ContactSummary
 import com.gitdailer.core.model.SimAccount
 import com.gitdailer.core.phonenumber.PhoneNumbers
 import com.gitdailer.core.ui.Formatters
+import com.gitdailer.feature.calls.R
 import com.gitdailer.data.blocking.BlockedNumbersRepository
 import com.gitdailer.data.calllog.CallLogGrouper
 import com.gitdailer.data.calllog.CallLogRepository
@@ -154,6 +155,11 @@ class RecentsViewModel @Inject constructor(
         val subtitle = when {
             e.isPrivate -> Formatters.typeLabel(context, e.type)
             label != null -> label
+            contact == null && com.gitdailer.core.phonenumber.IndiaCallerSeries.classify(e.number) != null ->
+                context.getString(
+                    if (com.gitdailer.core.phonenumber.IndiaCallerSeries.classify(e.number) == com.gitdailer.core.phonenumber.IndiaCallerSeries.Kind.TELEMARKETING) R.string.series_telemarketing_short
+                    else R.string.series_service_short,
+                )
             contact == null -> e.geocodedLocation?.takeIf { it.isNotBlank() } ?: numbers.describeLocation(e.number, region) ?: Formatters.typeLabel(context, e.type)
             else -> Formatters.typeLabel(context, e.type)
         }

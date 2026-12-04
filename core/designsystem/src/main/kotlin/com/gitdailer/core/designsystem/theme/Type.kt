@@ -20,7 +20,7 @@ private fun inter(weight: Int) = Font(
 
 /** Inter (SIL OFL 1.1), bundled as a single variable font. */
 val InterFamily: FontFamily = FontFamily(
-    inter(300), inter(400), inter(500), inter(600), inter(700),
+    inter(300), inter(400), inter(500), inter(600), inter(700), inter(800), inter(900),
 )
 
 private const val TABULAR = "tnum"

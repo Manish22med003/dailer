@@ -156,4 +156,6 @@
     <string name="note_save_remind">Save note and reminder</string>
     <string name="note_saved">Note saved</string>
     <string name="note_saved_reminder">Note saved. Reminder set for %1$s</string>
+    <string name="series_telemarketing_short">Telemarketer (140)</string>
+    <string name="series_service_short">Bank or service (1600)</string>
 </resources>

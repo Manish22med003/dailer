@@ -102,6 +102,9 @@ internal class TrackedCall(
             connectedAtMillis = d.connectTimeMillis.takeIf { it > 0 },
             sequence = sequence,
             displayName = e.displayName,
+            networkName = d.callerDisplayName?.trim()?.takeIf {
+                it.isNotEmpty() && d.callerDisplayNamePresentation == android.telecom.TelecomManager.PRESENTATION_ALLOWED && it.count(Char::isLetter) >= 2
+            },
             numberLabel = e.numberLabel,
             photoUri = e.photoUri,
             lookupKey = e.lookupKey,

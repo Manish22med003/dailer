@@ -111,3 +111,11 @@ interface CallerMediaDao {
     @Query("SELECT * FROM caller_media") suspend fun all(): List<CallerMediaEntity>
     @Query("DELETE FROM caller_media WHERE lookupKey = :lookupKey") suspend fun delete(lookupKey: String)
 }
+
+@Dao
+interface CallerPosterDao {
+    @Upsert suspend fun upsert(row: CallerPosterEntity)
+    @Query("SELECT * FROM caller_poster WHERE lookupKey = :lookupKey") fun observe(lookupKey: String): Flow<CallerPosterEntity?>
+    @Query("SELECT * FROM caller_poster") suspend fun all(): List<CallerPosterEntity>
+    @Query("DELETE FROM caller_poster WHERE lookupKey = :lookupKey") suspend fun delete(lookupKey: String)
+}

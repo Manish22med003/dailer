@@ -178,6 +178,12 @@ internal fun CallingPage(onBack: () -> Unit) {
     SettingsPageFrame(stringResource(R.string.settings_calling), onBack) {
         item {
             GroupedSection {
+                SettingsToggleRow(stringResource(R.string.full_screen_photos), b.fullScreenPhotos, { v -> vm.behaviour { it.copy(fullScreenPhotos = v) } },
+                    icon = DialerIcons.Contacts, iconTint = SettingsIndigo)
+                RowSeparator(inset = 60.dp)
+                SettingsToggleRow(stringResource(R.string.show_saved_numbers), b.showSavedNumbers, { v -> vm.behaviour { it.copy(showSavedNumbers = v) } },
+                    icon = DialerIcons.Keypad, iconTint = SettingsBlue, subtitle = stringResource(R.string.show_saved_numbers_sub))
+                RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.remember_last_sim), b.rememberLastSim, { v -> vm.behaviour { it.copy(rememberLastSim = v) } },
                     icon = DialerIcons.Sim, iconTint = SettingsGreen, subtitle = stringResource(R.string.remember_last_sim_sub))
                 RowSeparator(inset = 60.dp)

@@ -50,10 +50,11 @@ import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.SupportAgent
 
 enum class SettingsPage {
     HOME, APPEARANCE, CALLING, QUICK_RESPONSES, PROTECTION, REMINDERS, DUPLICATES, BACKUP,
-    PERMISSIONS, DIAGNOSTICS, ABOUT, LICENCES, SMART,
+    PERMISSIONS, DIAGNOSTICS, ABOUT, LICENCES, SMART, SUPPORT,
 }
 
 /**
@@ -88,6 +89,7 @@ fun SettingsScreen(
             SettingsPage.ABOUT -> AboutPage(pop, appVersion, onLicences = { push(SettingsPage.LICENCES) })
             SettingsPage.LICENCES -> LicencesPage(pop)
             SettingsPage.SMART -> SmartPage(pop)
+            SettingsPage.SUPPORT -> SupportPage(pop, push)
         }
     }
 }
@@ -127,10 +129,9 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshRole() }
 
     SettingsPageFrame(stringResource(R.string.settings), onBack) {
-        item {
-            if (roleHeld) {
-                Banner(DialerIcons.ShieldOk, stringResource(R.string.default_app_held))
-            } else {
+        // Only shown when action is needed; nothing to say when Git Dailer is already the phone app.
+        if (!roleHeld) item {
+            run {
                 val intent = vm.roleRequestIntent()
                 if (intent != null) {
                     Banner(
@@ -167,7 +168,19 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
                 SettingsNavRow(stringResource(R.string.backup), { open(SettingsPage.BACKUP) }, Icons.Rounded.CloudUpload, SettingsBlue)
             }
         }
-        item { SectionHeader(stringResource(R.string.section_support)) }
+        item { Spacer(Modifier.height(20.dp)) }
+        item {
+            GroupedSection {
+                SettingsNavRow(stringResource(R.string.section_support), { open(SettingsPage.SUPPORT) }, Icons.Rounded.SupportAgent, SettingsGray,
+                    subtitle = stringResource(R.string.support_sub))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SupportPage(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
+    SettingsPageFrame(stringResource(R.string.section_support), onBack) {
         item {
             GroupedSection {
                 SettingsNavRow(stringResource(R.string.permissions), { open(SettingsPage.PERMISSIONS) }, Icons.Rounded.Key, SettingsGray)

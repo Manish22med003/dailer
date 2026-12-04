@@ -19,9 +19,9 @@ import javax.inject.Singleton
     entities = [
         SimPreferenceEntity::class, FavoriteOrderEntity::class, ContactNoteEntity::class,
         BlockRuleEntity::class, SpamReportEntity::class, ReminderEntity::class,
-        QuickResponseEntity::class, DismissedWarningEntity::class, CallArchiveEntity::class, CallerMediaEntity::class,
+        QuickResponseEntity::class, DismissedWarningEntity::class, CallArchiveEntity::class, CallerMediaEntity::class, CallerPosterEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -35,6 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dismissedWarnings(): DismissedWarningDao
     abstract fun callArchive(): CallArchiveDao
     abstract fun callerMedia(): CallerMediaDao
+    abstract fun callerPoster(): CallerPosterDao
 
     companion object {
         const val NAME = "gitdailer.db"
@@ -56,7 +57,15 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             }
         }
-        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `caller_poster` (`lookupKey` TEXT NOT NULL, `font` TEXT NOT NULL, `color` INTEGER NOT NULL, " +
+                        "`showNumber` INTEGER, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`lookupKey`))",
+                )
+            }
+        }
+        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }
 
@@ -79,4 +88,5 @@ object DatabaseModule {
     @Provides fun dismissed(db: AppDatabase) = db.dismissedWarnings()
     @Provides fun callArchive(db: AppDatabase) = db.callArchive()
     @Provides fun callerMedia(db: AppDatabase) = db.callerMedia()
+    @Provides fun callerPoster(db: AppDatabase) = db.callerPoster()
 }

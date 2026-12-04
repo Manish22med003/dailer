@@ -77,6 +77,7 @@ import com.gitdailer.feature.contacts.R
 fun ContactDetailScreen(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
+    onCallingCard: (String) -> Unit = {},
     vm: ContactDetailViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -273,7 +274,7 @@ fun ContactDetailScreen(
                         RowSeparator(inset = 64.dp)
                     }
                     SettingsNavRow(
-                        stringResource(R.string.caller_media), { mediaSheet = true }, icon = DialerIcons.Video,
+                        stringResource(R.string.caller_media), { onCallingCard(vm.lookupKey) }, icon = DialerIcons.Video,
                         value = stringResource(when (callerMedia?.kind) {
                             com.gitdailer.data.local.CallerMediaKind.VIDEO -> R.string.caller_media_video
                             com.gitdailer.data.local.CallerMediaKind.ANIMATED -> R.string.caller_media_gif

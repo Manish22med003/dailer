@@ -121,6 +121,8 @@ private object Routes {
     const val EDITOR = "editor?lookupKey={lookupKey}&number={number}"
     const val SETTINGS = "settings"
     const val STATS = "stats"
+    const val CARD = "callingCard/{lookupKey}"
+    fun card(lookupKey: String) = "callingCard/${Uri.encode(lookupKey)}"
     const val NOTE = "afterCallNote?number={number}&name={name}&lookupKey={lookupKey}&endedAt={endedAt}&voice={voice}"
     fun note(r: LaunchRequest.AfterCallNote) = "afterCallNote?number=${Uri.encode(r.number)}&name=${Uri.encode(r.name.orEmpty())}" +
         "&lookupKey=${Uri.encode(r.lookupKey)}&endedAt=${r.endedAt}&voice=${r.voice}"
@@ -157,7 +159,13 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                 Home(tab, onTab = { tab = it }, prefill = prefill, onPrefillConsumed = { prefill = null }, nav = nav)
             }
             composable(Routes.CONTACT, arguments = listOf(navArgument("lookupKey") { type = NavType.StringType })) {
-                ContactDetailScreen(onBack = { nav.popBackStack() }, onEdit = { nav.navigate(Routes.editor(lookupKey = it)) })
+                ContactDetailScreen(
+                    onBack = { nav.popBackStack() }, onEdit = { nav.navigate(Routes.editor(lookupKey = it)) },
+                    onCallingCard = { nav.navigate(Routes.card(it)) },
+                )
+            }
+            composable(Routes.CARD, arguments = listOf(navArgument("lookupKey") { type = NavType.StringType })) {
+                com.gitdailer.feature.contacts.card.CallingCardScreen(onClose = { nav.popBackStack() })
             }
             composable(Routes.DETAILS, arguments = listOf(navArgument("ids") { type = NavType.StringType })) {
                 CallDetailsScreen(

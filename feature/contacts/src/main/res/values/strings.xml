@@ -115,8 +115,8 @@
     <string name="editor_merge">Add to %1$s</string>
     <string name="editor_account_device_sub">Only on this phone</string>
     <string name="editor_account_sync_sub">Synced and backed up by this account</string>
-    <string name="caller_media">Calling screen</string>
-    <string name="caller_media_sub">Video, GIF or photo shown full screen when they call</string>
+    <string name="caller_media">Calling card</string>
+    <string name="caller_media_sub">Photo, video, name style</string>
     <string name="caller_media_choose">Choose video, GIF or photo</string>
     <string name="caller_media_remove">Remove</string>
     <string name="caller_media_video">Video</string>
@@ -127,4 +127,16 @@
     <string name="caller_media_too_large">That file is too large (40 MB max). Try a shorter clip.</string>
     <string name="caller_media_unsupported">That file type isn\'t supported</string>
     <string name="caller_media_failed">Couldn\'t save that file</string>
+    <string name="card_title">Calling card</string>
+    <string name="card_cancel">Cancel</string>
+    <string name="card_done">Done</string>
+    <string name="card_change_picture">Change picture</string>
+    <string name="card_tap_to_change">Tap the card to change the picture</string>
+    <string name="card_preview_calling">mobile · calling…</string>
+    <string name="card_font">Name style</string>
+    <string name="card_color">Name colour</string>
+    <string name="card_picture">Picture</string>
+    <string name="card_contact_photo">Contact photo</string>
+    <string name="card_use_contact_photo">Use contact photo</string>
+    <string name="card_show_number">Show phone number</string>
 </resources>

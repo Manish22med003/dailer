@@ -58,18 +58,20 @@ class MainActivitySmokeTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Appearance").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
 
-        val pages = listOf(
-            "Appearance", "Calling", "Quick responses", "Spam & protection", "Reminders",
-            "Duplicate contacts", "Backup & restore", "Permissions", "Diagnostics", "About", "Open-source licences",
-        )
-        for (page in pages) {
+        fun back() { compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle() }
+        fun visit(page: String, home: String) {
             if (compose.onAllNodesWithText(page).fetchSemanticsNodes().isEmpty()) error("missing $page:\n" + compose.onRoot(useUnmergedTree = false).printToString(maxDepth = 30))
             compose.onAllNodesWithText(page)[0].performScrollTo().performClick()
             compose.waitForIdle()
             compose.onAllNodesWithText(page)[0].assertExists()
-            compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            compose.waitForIdle()
-            compose.waitUntil(5_000) { compose.onAllNodesWithText("Section").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithText("Diagnostics").fetchSemanticsNodes().isNotEmpty() }
+            back()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText(home).fetchSemanticsNodes().isNotEmpty() }
         }
+        listOf("Appearance", "Calling", "Quick responses", "Spam & protection", "Smart features", "Reminders", "Duplicate contacts", "Backup & restore")
+            .forEach { visit(it, home = "Appearance") }
+        // Support groups the help pages.
+        compose.onAllNodesWithText("Support")[0].performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Diagnostics").fetchSemanticsNodes().isNotEmpty() }
+        listOf("Permissions", "Diagnostics", "About", "Open-source licences").forEach { visit(it, home = "Diagnostics") }
     }
 }

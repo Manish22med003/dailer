@@ -222,7 +222,7 @@ private fun SuggestionRow(s: Suggestion, onCall: () -> Unit, onOpen: () -> Unit)
             Text(highlighted(s.contact.displayName, s.nameRanges), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 1)
             Text(s.formattedNumber, style = DialerTheme.typography.footnote, color = if (s.numberRange != null) colors.accent else colors.textSecondary, maxLines = 1)
         }
-        BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.open_contact_desc, s.contact.displayName), onOpen)
+        BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.open_contact_desc, s.contact.displayName), onOpen, tint = DialerTheme.colors.textTertiary)
     }
 }
 

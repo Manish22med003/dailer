@@ -1,6 +1,7 @@
 package com.gitdailer.core.designsystem.icon
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -35,7 +36,7 @@ object DialerIcons {
     val Blocked: ImageVector = Icons.Rounded.Block
     val Voicemail: ImageVector = Icons.Rounded.Voicemail
     val Info: ImageVector = Icons.Rounded.Info
-    val InfoOutline: ImageVector = Icons.Rounded.Info
+    val InfoOutline: ImageVector = Icons.Outlined.Info
     val Star: ImageVector = Icons.Rounded.Star
     val StarOutline: ImageVector = Icons.Rounded.StarOutline
     val Favourites: ImageVector = Icons.Rounded.Star

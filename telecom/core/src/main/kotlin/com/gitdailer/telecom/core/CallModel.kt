@@ -39,6 +39,8 @@ data class CallSnapshot(
     val connectedAtMillis: Long? = null,
     val sequence: Long = 0,
     val displayName: String? = null,
+    /** Caller name sent by the network (CNAP, e.g. TRAI's calling-name service), shown when the number isn't a contact. */
+    val networkName: String? = null,
     val numberLabel: String? = null,
     val photoUri: String? = null,
     val lookupKey: String? = null,

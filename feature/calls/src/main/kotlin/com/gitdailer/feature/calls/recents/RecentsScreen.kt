@@ -225,7 +225,7 @@ private fun RecentRowItem(r: RecentRow, onCall: () -> Unit, onInfo: () -> Unit, 
         },
         trailing = {
             Text(r.time, style = DialerTheme.typography.footnote, color = colors.textSecondary)
-            BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.details), onInfo, tint = colors.accent)
+            BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.details), onInfo, tint = colors.textTertiary)
         },
         onClick = if (r.isPrivate) onInfo else onCall,
         onLongClick = onLongPress,
