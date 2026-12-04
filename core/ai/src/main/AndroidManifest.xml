@@ -17,6 +17,13 @@
                 tools:node="remove" />
         </service>
 
+        <!-- Play asset-pack services pulled in by LiteRT-LM (play:ai-delivery). Git Dailer downloads its own
+             model and never uses asset packs; removing them also drops the dataSync foreground-service type,
+             which Play would otherwise ask to be declared. -->
+        <service android:name="com.google.android.play.core.assetpacks.ExtractionForegroundService" tools:node="remove" />
+        <service android:name="com.google.android.play.core.assetpacks.AssetPackExtractionService" tools:node="remove" />
+        <receiver android:name="com.google.android.play.core.assetpacks.SessionStateBroadcastReceiver" tools:node="remove" />
+
         <!-- Finishes installing the model when the system download completes, even if the app is closed. -->
         <receiver
             android:name="com.gitdailer.core.ai.ModelDownloadReceiver"
