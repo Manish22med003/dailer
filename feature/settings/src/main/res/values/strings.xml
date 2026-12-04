@@ -313,6 +313,13 @@
     <string name="pro_inc_stats">Calls Wrapped and call statistics</string>
     <string name="pro_inc_cards">Calling cards</string>
     <string name="pro_inc_minutes">Call minutes</string>
+    <string name="pro_active">Pro is on</string>
+    <string name="pro_inc_ai_sub">Smart replies, contact briefs and call notes, worked out on this phone</string>
+    <string name="pro_inc_drive_sub">Back up to your Google Drive and save contacts as a .vcf file</string>
+    <string name="pro_inc_stats_sub">A yearly recap and charts of your calls</string>
+    <string name="pro_inc_cards_sub">Pick the photo, video and name style shown when someone calls</string>
+    <string name="pro_inc_minutes_sub">Turn a call recording into notes and follow-ups</string>
+    <string name="pro_free_forever_row">Everything for calling</string>
     <string name="pro_free_forever_title">Free forever</string>
     <string name="pro_free_forever">Calling, contacts, recents, blocking and protection.</string>
     <string name="pro_after">After your free year, Pro is ₹299 a year. We\'ll remind you before it ends; nothing is charged automatically.</string>

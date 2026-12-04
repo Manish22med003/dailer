@@ -53,6 +53,8 @@ fun DialerRow(
     onLongClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     minHeight: Dp = DialerTheme.dimens.rowHeight,
+    /** Lists of people keep one line; settings and feature lists wrap so the whole label is readable. */
+    titleMaxLines: Int = 1,
 ) {
     val clickable = if (onClick != null || onLongClick != null) {
         Modifier.combinedClickable(
@@ -75,7 +77,7 @@ fun DialerRow(
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(title, style = DialerTheme.typography.headline.copy(fontWeight = FontWeight.Medium), color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = DialerTheme.typography.headline.copy(fontWeight = FontWeight.Medium), color = titleColor, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
                 Spacer(Modifier.height(2.dp))
                 subtitle()
@@ -99,7 +101,8 @@ fun DialerRow(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
-) = DialerRow(AnnotatedString(title), modifier, subtitle, leading, trailing, titleColor, onClick, onLongClick, onClickLabel)
+    titleMaxLines: Int = 1,
+) = DialerRow(AnnotatedString(title), modifier, subtitle, leading, trailing, titleColor, onClick, onLongClick, onClickLabel, titleMaxLines = titleMaxLines)
 
 @Composable
 fun SubtitleText(text: String, modifier: Modifier = Modifier, color: Color = DialerTheme.colors.textSecondary) {
@@ -159,7 +162,8 @@ fun SettingsNavRow(
         title = title,
         titleColor = if (destructive) DialerTheme.colors.danger else DialerTheme.colors.textPrimary,
         leading = icon?.let { { SettingsIcon(it, if (destructive) DialerTheme.colors.danger else iconTint) } },
-        subtitle = subtitle?.let { { SubtitleText(it) } },
+        subtitle = subtitle?.let { { Text(it, style = DialerTheme.typography.footnote, color = DialerTheme.colors.textSecondary) } },
+        titleMaxLines = 3,
         trailing = {
             if (value != null) Text(value, style = DialerTheme.typography.callout, color = DialerTheme.colors.textSecondary, maxLines = 1)
             Icon(DialerIcons.Chevron, null, tint = DialerTheme.colors.textTertiary)
@@ -184,12 +188,13 @@ fun SettingsToggleRow(
         titleColor = if (enabled) colors.textPrimary else colors.textTertiary,
         leading = icon?.let { { SettingsIcon(it, iconTint) } },
         subtitle = subtitle?.let { { Text(it, style = DialerTheme.typography.footnote, color = colors.textSecondary) } },
+        titleMaxLines = 3,
         trailing = {
             Switch(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = enabled,
-                colors = SwitchDefaults.colors(checkedTrackColor = colors.accent, checkedThumbColor = colors.onAccent),
+                colors = SwitchDefaults.colors(checkedTrackColor = colors.accent, checkedThumbColor = Color.White, checkedBorderColor = colors.accent),
             )
         },
         onClick = if (enabled) ({ onCheckedChange(!checked) }) else null,

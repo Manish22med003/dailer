@@ -35,6 +35,7 @@ import com.gitdailer.core.designsystem.theme.DialerTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -46,6 +47,7 @@ import com.gitdailer.core.designsystem.component.CollapsingGlassBar
 import com.gitdailer.core.designsystem.component.GroupedSection
 import com.gitdailer.core.designsystem.component.LargeTitle
 import com.gitdailer.core.designsystem.component.RowSeparator
+import com.gitdailer.core.designsystem.component.SettingsIcon
 import com.gitdailer.core.designsystem.component.SectionHeader
 import com.gitdailer.core.designsystem.component.SettingsNavRow
 import com.gitdailer.core.designsystem.icon.DialerIcons
@@ -291,34 +293,68 @@ private fun ProPage(onBack: () -> Unit) {
     val vm: AccountViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val until by vm.proFreeUntil.collectAsStateWithLifecycle()
     val date = until?.let { java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(java.util.Date(it)) }
+    ProPageContent(date, onBack)
+}
+
+/** Stateless body of the Pro page, so it can be rendered in tests. */
+@Composable
+internal fun ProPageContent(date: String?, onBack: () -> Unit) {
+    val colors = DialerTheme.colors
     SettingsPageFrame(stringResource(R.string.pro_title), onBack) {
         item {
-            androidx.compose.material3.Text(
-                if (date != null) stringResource(R.string.pro_free_for_you, date) else stringResource(R.string.pro_free_first_year),
-                style = DialerTheme.typography.title, color = DialerTheme.colors.textPrimary,
-                modifier = androidx.compose.ui.Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-            )
+            // Status card: aligned with the grouped cards below instead of a bare headline at the screen edge.
+            GroupedSection {
+                androidx.compose.foundation.layout.Row(
+                    androidx.compose.ui.Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    SettingsIcon(DialerIcons.Check, SettingsGreen)
+                    androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.width(14.dp))
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.weight(1f)) {
+                        androidx.compose.material3.Text(
+                            stringResource(R.string.pro_active),
+                            style = DialerTheme.typography.headline, color = colors.textPrimary,
+                        )
+                        androidx.compose.material3.Text(
+                            if (date != null) stringResource(R.string.pro_free_for_you, date) else stringResource(R.string.pro_free_first_year),
+                            style = DialerTheme.typography.footnote, color = colors.textSecondary,
+                        )
+                    }
+                }
+            }
         }
         item { SectionHeader(stringResource(R.string.pro_includes)) }
         item {
             GroupedSection {
                 val rows = listOf(
-                    R.string.pro_inc_ai to DialerIcons.Sparkle,
-                    R.string.pro_inc_drive to DialerIcons.Contacts,
-                    R.string.pro_inc_stats to DialerIcons.Recents,
-                    R.string.pro_inc_cards to DialerIcons.Call,
-                    R.string.pro_inc_minutes to DialerIcons.Message,
+                    Triple(R.string.pro_inc_ai, R.string.pro_inc_ai_sub, DialerIcons.Sparkle to SettingsPurple),
+                    Triple(R.string.pro_inc_drive, R.string.pro_inc_drive_sub, DialerIcons.Backup to SettingsBlue),
+                    Triple(R.string.pro_inc_stats, R.string.pro_inc_stats_sub, DialerIcons.Dashboard to SettingsOrange),
+                    Triple(R.string.pro_inc_cards, R.string.pro_inc_cards_sub, DialerIcons.Person to SettingsGreen),
+                    Triple(R.string.pro_inc_minutes, R.string.pro_inc_minutes_sub, DialerIcons.Note to SettingsIndigo),
                 )
-                rows.forEachIndexed { i, (text, icon) ->
-                    com.gitdailer.core.designsystem.component.DialerRow(stringResource(text), leading = {
-                        androidx.compose.material3.Icon(icon, null, tint = SettingsIndigo)
-                    })
-                    if (i < rows.lastIndex) RowSeparator(inset = 16.dp)
+                rows.forEachIndexed { i, (title, sub, icon) ->
+                    com.gitdailer.core.designsystem.component.DialerRow(
+                        stringResource(title),
+                        leading = { SettingsIcon(icon.first, icon.second) },
+                        subtitle = { androidx.compose.material3.Text(stringResource(sub), style = DialerTheme.typography.footnote, color = colors.textSecondary) },
+                        titleMaxLines = 3,
+                    )
+                    if (i < rows.lastIndex) RowSeparator(inset = 16.dp + 28.dp + 14.dp)
                 }
             }
         }
         item { SectionHeader(stringResource(R.string.pro_free_forever_title)) }
-        item { Footnote(stringResource(R.string.pro_free_forever)) }
+        item {
+            GroupedSection {
+                com.gitdailer.core.designsystem.component.DialerRow(
+                    stringResource(R.string.pro_free_forever_row),
+                    leading = { SettingsIcon(DialerIcons.Call, SettingsGray) },
+                    subtitle = { androidx.compose.material3.Text(stringResource(R.string.pro_free_forever), style = DialerTheme.typography.footnote, color = colors.textSecondary) },
+                    titleMaxLines = 3,
+                )
+            }
+        }
         item { Footnote(stringResource(R.string.pro_after)) }
     }
 }
