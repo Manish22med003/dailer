@@ -53,7 +53,7 @@ import androidx.compose.material.icons.rounded.Key
 
 enum class SettingsPage {
     HOME, APPEARANCE, CALLING, QUICK_RESPONSES, PROTECTION, REMINDERS, DUPLICATES, BACKUP,
-    PERMISSIONS, DIAGNOSTICS, ABOUT, LICENCES,
+    PERMISSIONS, DIAGNOSTICS, ABOUT, LICENCES, SMART,
 }
 
 /**
@@ -87,6 +87,7 @@ fun SettingsScreen(
             SettingsPage.DIAGNOSTICS -> DiagnosticsPage(pop, appVersion)
             SettingsPage.ABOUT -> AboutPage(pop, appVersion, onLicences = { push(SettingsPage.LICENCES) })
             SettingsPage.LICENCES -> LicencesPage(pop)
+            SettingsPage.SMART -> SmartPage(pop)
         }
     }
 }
@@ -152,6 +153,8 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
                 SettingsNavRow(stringResource(R.string.quick_responses), { open(SettingsPage.QUICK_RESPONSES) }, DialerIcons.Message, SettingsBlue)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.protection), { open(SettingsPage.PROTECTION) }, DialerIcons.Shield, SettingsRed)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.smart_features), { open(SettingsPage.SMART) }, DialerIcons.Sparkle, SettingsIndigo)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.reminders), { open(SettingsPage.REMINDERS) }, Icons.Rounded.Alarm, SettingsOrange)
             }

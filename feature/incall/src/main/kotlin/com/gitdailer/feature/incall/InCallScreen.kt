@@ -388,9 +388,16 @@ private fun QuickReplySheet(vm: InCallViewModel, c: CallSnapshot, onDismiss: () 
         )
         return
     }
-    val texts = responses.map { it.text }.ifEmpty { vm.controller.cannedResponses(c.id) }
+    LaunchedEffect(c.id) { vm.loadSmartReplies(c) }
+    val smart by vm.smartReplies.collectAsStateWithLifecycle()
+    val texts = responses.map { it.text }.ifEmpty { vm.controller.cannedResponses(c.id) }.filter { t -> smart.none { it.text == t } }
     ActionSheet(stringResource(R.string.quick_reply_title), null,
-        texts.map { t -> SheetAction(t, DialerIcons.Message) { vm.controller.reject(c.id, t) } } +
+        smart.map { r ->
+            SheetAction(r.text, if (r.kind == com.gitdailer.data.local.replies.SmartReply.Kind.AI) DialerIcons.Sparkle else if (r.remindAt != null) DialerIcons.Bell else DialerIcons.Message) {
+                vm.replyWith(c, r)
+            }
+        } +
+            texts.map { t -> SheetAction(t, DialerIcons.Message) { vm.controller.reject(c.id, t) } } +
             SheetAction(stringResource(R.string.custom_message), DialerIcons.Edit) { custom = true },
     ) { if (!custom) onDismiss() }
 }

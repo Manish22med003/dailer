@@ -10,5 +10,6 @@ dependencies {
     implementation(project(":data:sim"))
     implementation(project(":telecom:service"))
     implementation(project(":telecom:core"))
+    implementation(project(":core:ai"))
     implementation(libs.androidx.activity.compose)
 }

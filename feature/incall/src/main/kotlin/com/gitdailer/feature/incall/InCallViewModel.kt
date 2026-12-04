@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gitdailer.core.phonenumber.PhoneNumbers
 import com.gitdailer.data.local.QuickResponsesRepository
+import com.gitdailer.data.local.replies.SmartReply
 import com.gitdailer.data.sim.SimRepository
 import com.gitdailer.telecom.CallController
 import com.gitdailer.telecom.ReminderScheduler
@@ -31,7 +32,45 @@ class InCallViewModel @Inject constructor(
     private val quickResponses: QuickResponsesRepository,
     private val reminders: ReminderScheduler,
     private val callerMedia: com.gitdailer.data.local.CallerMediaRepository,
+    private val calendar: com.gitdailer.data.local.replies.CalendarBusyReader,
+    private val callLog: com.gitdailer.data.calllog.CallLogRepository,
+    private val ai: com.gitdailer.core.ai.OnDeviceAi,
 ) : ViewModel() {
+    private val _smart = kotlinx.coroutines.flow.MutableStateFlow<List<SmartReply>>(emptyList())
+    /** Context-aware replies for the current incoming call; empty until [loadSmartReplies] runs. */
+    val smartReplies: StateFlow<List<SmartReply>> = _smart
+
+    fun loadSmartReplies(c: CallSnapshot) {
+        _smart.value = emptyList()
+        if (c.isHidden || c.number.isBlank()) return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val attempts = 1 + runCatching {
+                callLog.since(now - 15 * 60_000L, 50).count { e ->
+                    (e.type == com.gitdailer.core.model.CallType.MISSED || e.type == com.gitdailer.core.model.CallType.REJECTED) &&
+                        numbers.isSameNumber(e.number, c.number, sims.regionIso(null))
+                }
+            }.getOrDefault(0)
+            val ctx = com.gitdailer.data.local.replies.ReplyContext(
+                now = java.time.ZonedDateTime.now(), events = calendar.around(now), recentAttempts = attempts, isContact = c.lookupKey != null,
+            )
+            val rules = com.gitdailer.data.local.replies.SmartReplies.suggest(ctx)
+            _smart.value = rules
+            // Optional extra from the on-device model; short timeout so it never holds up a ringing call.
+            val extra = com.gitdailer.data.local.replies.SmartReplies.cleanAi(ai.complete(com.gitdailer.data.local.replies.SmartReplies.aiPrompt(ctx, rules), timeoutMs = 2_500))
+            if (extra != null && rules.none { it.text.equals(extra, true) }) _smart.value = rules + SmartReply(extra, null, SmartReply.Kind.AI)
+        }
+    }
+
+    /** Declines with the message and, if it promised a call-back time, schedules a reminder to keep it. */
+    fun replyWith(c: CallSnapshot, r: SmartReply) {
+        controller.reject(c.id, r.text)
+        val at = r.remindAt ?: return
+        viewModelScope.launch {
+            reminders.remindToCallBack(c.number, c.displayName, c.lookupKey, (at - System.currentTimeMillis()).coerceAtLeast(60_000), note = r.text)
+        }
+    }
+
     fun media(lookupKey: String): kotlinx.coroutines.flow.Flow<com.gitdailer.data.local.CallerMedia?> = callerMedia.observe(lookupKey)
 
     val state: StateFlow<InCallUiState> = controller.state.map { InCallUiState(it, InCallControls.from(it)) }

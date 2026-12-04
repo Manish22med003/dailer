@@ -3,6 +3,7 @@ package com.gitdailer.core.designsystem.icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.CallMade
 import androidx.compose.material.icons.automirrored.rounded.CallMissed
@@ -45,6 +46,7 @@ object DialerIcons {
     val Sparkle: ImageVector = Icons.Rounded.AutoAwesome
     val Close: ImageVector = Icons.Rounded.Close
     val Stop: ImageVector = Icons.Rounded.Stop
+    val Calendar: ImageVector = Icons.Rounded.CalendarMonth
     val Clear: ImageVector = Icons.Rounded.Cancel
     val Backspace: ImageVector = Icons.AutoMirrored.Rounded.Backspace
     val Add: ImageVector = Icons.Rounded.Add

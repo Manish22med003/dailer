@@ -64,6 +64,8 @@ open class ScreenshotCapture {
             compose.onNodeWithContentDescription("Recents").performClick(); compose.waitForIdle()
             compose.onAllNodesWithContentDescription("Settings")[0].performClick(); compose.waitForIdle(); save("5-settings")
             compose.onNodeWithText("Appearance").performClick(); compose.waitForIdle(); save("6-appearance")
+            it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
+            compose.onNodeWithText("Smart features").performClick(); compose.waitForIdle(); save("6b-smart")
         }
     }
 
