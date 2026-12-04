@@ -10,7 +10,9 @@ android {
     defaultConfig {
         applicationId = "com.gitdailer.phone"
         minSdk = 30
-        versionCode = providers.gradleProperty("appVersionCode").get().toInt()
+        // Play needs a different versionCode from the phone bundle in the same release; the watch feature
+        // keeps phones from ever getting this one.
+        versionCode = 100_000 + providers.gradleProperty("appVersionCode").get().toInt()
         versionName = providers.gradleProperty("appVersionName").get()
     }
     val storeFile = providers.environmentVariable("GITDAILER_KEYSTORE").orNull
