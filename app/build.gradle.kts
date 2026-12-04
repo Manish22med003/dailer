@@ -2,6 +2,14 @@ plugins {
     id("gitdailer.android.application")
     id("gitdailer.android.compose")
     id("gitdailer.android.hilt")
+    // Firebase Auth config (app/google-services.json, release package only; it holds no secrets).
+    alias(libs.plugins.google.services)
+}
+
+// google-services.json has no client for the ".debug" package (cloud debug keys change), so debug
+// builds skip it: Firebase is then simply not initialised and sign-in stays Google-only.
+tasks.configureEach {
+    if (name.startsWith("process") && name.endsWith("GoogleServices") && name.contains("Debug")) enabled = false
 }
 
 android {

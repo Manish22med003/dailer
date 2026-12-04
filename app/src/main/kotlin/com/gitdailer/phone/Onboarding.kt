@@ -60,7 +60,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
     val roleHeld by vm.roleHeld.collectAsStateWithLifecycle()
     var permsAsked by rememberSaveable { mutableStateOf(false) }
     var permsGranted by rememberSaveable { mutableStateOf(false) }
-    fun checkPerms() = vm.corePermissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+    fun checkPerms() = vm.corePermissions().all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshRole(); permsGranted = checkPerms() }
 
     // One-tap setup: default-app request, then every permission in one system prompt sequence.
@@ -73,13 +73,13 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
     }
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         vm.refreshRole()
-        if (chain) permLauncher.launch(vm.allPermissions.toTypedArray())
+        if (chain) permLauncher.launch(vm.allPermissions().toTypedArray())
     }
     val setUpEverything = {
         chain = true
         val intent = if (!vm.roleHeld.value && vm.roleAvailable()) vm.roleRequestIntent() else null
-        if (intent != null) try { roleLauncher.launch(intent) } catch (_: ActivityNotFoundException) { permLauncher.launch(vm.allPermissions.toTypedArray()) }
-        else permLauncher.launch(vm.allPermissions.toTypedArray())
+        if (intent != null) try { roleLauncher.launch(intent) } catch (_: ActivityNotFoundException) { permLauncher.launch(vm.allPermissions().toTypedArray()) }
+        else permLauncher.launch(vm.allPermissions().toTypedArray())
     }
 
     Column(
@@ -123,7 +123,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
             },
             done = permsGranted,
             action = if (!permsGranted) stringResource(R.string.onboarding_perm_action) else null,
-            onAction = { permLauncher.launch(vm.allPermissions.toTypedArray()) },
+            onAction = { permLauncher.launch(vm.allPermissions().toTypedArray()) },
         )
         Spacer(Modifier.height(32.dp).weight(1f, fill = false))
         val ready = roleHeld && permsGranted

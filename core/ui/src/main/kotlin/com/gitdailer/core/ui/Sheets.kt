@@ -21,6 +21,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -84,6 +85,29 @@ fun rememberPermissionAction(permissions: List<String>, onResult: (Boolean) -> U
             missing.isEmpty() -> onResult(true)
             blocked -> runCatching { context.startActivity(appSettingsIntent(context.packageName)) }
             else -> launcher.launch(missing.toTypedArray())
+        }
+    }
+}
+
+/**
+ * Asks for call-log access the way Google Play requires: only the default phone app may hold it, so
+ * when Git Dailer isn't the default yet this first asks to become the phone app, then (if accepted)
+ * for the call log. Declining the role never leads to a call-log prompt.
+ */
+@Composable
+fun rememberCallLogAction(onResult: (Boolean) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val role = remember { com.gitdailer.core.common.RoleManagerDialerRole(context.applicationContext) }
+    val askPermission = rememberPermissionAction(com.gitdailer.core.common.AppPermission.CALL_LOG.permissions, onResult)
+    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (role.isHeld()) askPermission() else onResult(false)
+    }
+    return {
+        val intent = if (role.isHeld()) null else role.requestIntent()
+        when {
+            role.isHeld() -> askPermission()
+            intent != null -> runCatching { roleLauncher.launch(intent) }.onFailure { onResult(false) }
+            else -> onResult(false)
         }
     }
 }

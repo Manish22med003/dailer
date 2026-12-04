@@ -45,8 +45,9 @@ class MainViewModel @Inject constructor(
     fun roleAvailable() = role.isAvailable()
     fun roleRequestIntent() = role.requestIntent()
 
-    val corePermissions: List<String> = AppPermission.core.flatMap { it.permissions }
-    val allPermissions: List<String> = AppPermission.all.flatMap { it.permissions }
+    /** Call log is only asked for once Git Dailer is the default phone app (Play policy). */
+    fun corePermissions(): List<String> = AppPermission.requestable(AppPermission.core, role.isHeld())
+    fun allPermissions(): List<String> = AppPermission.requestable(AppPermission.all, role.isHeld())
 
     fun finishOnboarding() = viewModelScope.launch { settings.setOnboardingComplete(true) }
 }

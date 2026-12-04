@@ -100,7 +100,12 @@ internal fun PermissionsPage(onBack: () -> Unit) {
             GroupedSection {
                 items.forEachIndexed { i, p ->
                     val ok = p.isGranted(context)
-                    val request = if (p.permissions.isNotEmpty()) rememberPermissionAction(p.permissions) { tick++ } else null
+                    // Call log goes through the default-phone-app request first (Play policy).
+                    val request = when {
+                        p.title == R.string.perm_call_log -> com.gitdailer.core.ui.rememberCallLogAction { tick++ }
+                        p.permissions.isNotEmpty() -> rememberPermissionAction(p.permissions) { tick++ }
+                        else -> null
+                    }
                     SettingsNavRow(
                         title = stringResource(p.title),
                         subtitle = stringResource(p.subtitle),

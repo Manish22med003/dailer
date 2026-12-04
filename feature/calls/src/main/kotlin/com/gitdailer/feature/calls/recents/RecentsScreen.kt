@@ -91,7 +91,7 @@ fun RecentsScreen(
     val listState = rememberLazyListState()
     var menuFor by remember { mutableStateOf<RecentRow?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
-    val requestPermission = rememberPermissionAction(listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)) { vm.refreshPermission() }
+    val requestPermission = com.gitdailer.core.ui.rememberCallLogAction { vm.refreshPermission() }
 
     LifecycleResumeEffect(Unit) { vm.onVisible(); onPauseOrDispose { } }
 

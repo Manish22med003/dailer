@@ -27,6 +27,13 @@ enum class AppPermission(val permissions: List<String>) {
         val core = listOf(PHONE, CONTACTS, CALL_LOG, NOTIFICATIONS)
         /** Everything, for the one-tap setup: core plus headset names, voice notes and calendar-aware replies. */
         val all = core + listOf(BLUETOOTH, MICROPHONE, CALENDAR)
+
+        /**
+         * The permissions to actually request. Google Play allows the call log only to the default
+         * phone app, so CALL_LOG is left out until the user has made Git Dailer their phone app.
+         */
+        fun requestable(groups: List<AppPermission>, roleHeld: Boolean): List<String> =
+            groups.filter { roleHeld || it != CALL_LOG }.flatMap { it.permissions }
     }
 }
 

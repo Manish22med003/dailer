@@ -31,7 +31,7 @@
     <string name="missed_empty_title">No missed calls</string>
     <string name="missed_empty_body">You\'re all caught up.</string>
     <string name="call_log_permission_title">See your call history</string>
-    <string name="call_log_permission_body">Git Dailer needs call-log access to show recent calls. Your history never leaves this phone.</string>
+    <string name="call_log_permission_body">Make Git Dailer your phone app to see recent calls here. Android then lets it read your call history, which never leaves this phone.</string>
     <string name="show_older">Show older calls</string>
     <string name="details">Details</string>
     <string name="message">Message</string>

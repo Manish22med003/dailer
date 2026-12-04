@@ -197,7 +197,7 @@
     <string name="perm_phone">Phone</string>
     <string name="perm_phone_sub">Place calls and see your SIMs.</string>
     <string name="perm_call_log">Call history</string>
-    <string name="perm_call_log_sub">Show recent calls.</string>
+    <string name="perm_call_log_sub">Show recent calls (asks to be your phone app first).</string>
     <string name="perm_contacts">Contacts</string>
     <string name="perm_contacts_sub">Show names and photos; search and edit contacts.</string>
     <string name="perm_notifications">Notifications</string>

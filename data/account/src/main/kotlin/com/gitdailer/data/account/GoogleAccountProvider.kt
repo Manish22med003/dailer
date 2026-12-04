@@ -21,6 +21,10 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,6 +32,7 @@ import javax.inject.Singleton
  * Sign in with Google through Credential Manager (the same flow as the other GIANT ROCK apps). Only
  * the email, name and photo link are kept, on the phone, for display; the ID token is not stored.
  * Drive access is a separate, later consent (scope drive.file) asked only when Drive is used.
+ * In release builds the Google ID token is also handed to Firebase Auth (shared GIANT ROCK login).
  */
 @Singleton
 class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Context) : AccountProvider {
@@ -42,6 +47,7 @@ class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Con
         val cred = CredentialManager.create(activity).getCredential(activity, request).credential
         if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
             val g = GoogleIdTokenCredential.createFrom(cred.data)
+            FirebaseLink.signIn(activity, g.idToken)
             val a = SignedInAccount(g.id, g.displayName, g.profilePictureUri?.toString())
             prefs.edit().putString("email", a.email).putString("name", a.name).putString("photo", a.photoUrl).apply()
             _account.value = a
@@ -55,6 +61,7 @@ class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Con
     }
 
     override suspend fun signOut(context: Context) {
+        FirebaseLink.signOut(context)
         runCatching { CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest()) }
         prefs.edit().clear().apply()
         _account.value = null
@@ -67,4 +74,23 @@ class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Con
 @InstallIn(SingletonComponent::class)
 abstract class AccountModule {
     @Binds abstract fun account(impl: GoogleAccountProvider): AccountProvider
+}
+
+/**
+ * Firebase Auth on top of the Google sign-in. Firebase only exists when the build had
+ * google-services.json applied (release); in debug builds there is no FirebaseApp and this is a no-op,
+ * so the app still runs. A Firebase failure never blocks the Google sign-in itself.
+ */
+internal object FirebaseLink {
+    private fun available(context: Context) = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+
+    suspend fun signIn(context: Context, idToken: String) {
+        if (!available(context)) return
+        runCatching { FirebaseAuth.getInstance().signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await() }
+            .onFailure { AppLog.w("firebase sign-in failed", it) }
+    }
+
+    fun signOut(context: Context) {
+        if (available(context)) runCatching { FirebaseAuth.getInstance().signOut() }
+    }
 }
