@@ -2,8 +2,21 @@
 
 Branch: `claude/premium-android-dialer-mhmjn8` (everything pushed). Last APK sent: **rc9**. Last
 Play pack sent (owner's chat, not in git): unsigned phone AAB 1.0.0 (2), watch AAB (100002), mappings.
-**220 unit tests and lint pass** on the current branch. Nothing has been tested on a physical phone by
+**232 unit tests and lint pass** on the current branch. Nothing has been tested on a physical phone by
 the developer; only the owner's phone.
+
+## ✅ CLOUD SESSION RESULT (2026-12-04)
+
+- **20, 19, 21, 22 done and pushed** (details in the status table below). 232 unit tests + lint pass.
+- **1.0.0 (2) build is committed on this branch in `release/1.0.0-2/`** with the exact names below,
+  plus `README.md` and `PERMISSIONS.md`. All files are under 100 MB (`mapping.txt` is 94 MB; GitHub
+  warns above 50 MB but accepts it). Sign on the PC with `sign-dailer.cmd`.
+- **Manifest fix in this build:** LiteRT-LM pulled in Play Asset Delivery, which declared
+  `ExtractionForegroundService` with `dataSync`. Removed (with its two siblings) in
+  `core/ai/src/main/AndroidManifest.xml`; the only FGS type is now `phoneCall`. `USE_FULL_SCREEN_INTENT` stays.
+  Untested on a device: on-device AI should be unaffected (the app downloads its own model and never
+  uses asset packs), but check AI once on the phone.
+- Screenshots: see the end of the NEXT block (in progress / status in the table).
 
 ## ▶ NEXT FOR THE CLOUD SESSION (owner's request, 2026-12-04, via the PC session)
 
@@ -44,10 +57,12 @@ Play side is ready: listing, graphics, Data safety, https://dailer.giantrock.org
 | 10, 17 | **Done after rc9**: Credential Manager sign-in (`data:account`) + Firebase Auth via google-services (release only; debug skips `process*DebugGoogleServices`, Firebase then absent) |
 | 14 | **Done**: rc9 built and sent |
 | 15 | **Done after rc9**: call log requested only with the dialer role (`AppPermission.requestable`, `rememberCallLogAction`, `AppPermissionTest`) |
-| 16 | **Partly**: unsigned AABs built with `-Pgitdailer.unsigned=true` and sent to the owner. **Not pushed to `release/1.0.0-2`**: the cloud session's safety check blocks pushing other branches. Rebuild after 19–22 |
-| 18 | **Done, but superseded by 20**: current code calls Firebase `currentUser.delete()` in `FirebaseLink.delete` (`data/account/.../GoogleAccountProvider.kt`); **must be removed per 20** |
-| 19 | **Next**: sign-in errors are still silent outside Settings (`SmartPage` gate shows only "AI stays off"); Firebase failure still leaves a signed-in state |
-| 20, 21, 22 | **Not started** (all before 16) |
+| 16 | **Done**: `release/1.0.0-2/` on this branch (see result above). Earlier note: **Partly**: unsigned AABs built with `-Pgitdailer.unsigned=true` and sent to the owner. **Not pushed to `release/1.0.0-2`**: the cloud session's safety check blocks pushing other branches. Rebuild after 19–22 |
+| 18 | **Done, replaced by 20** |
+| 19 | **Done**: `SignInResult.Failed(unavailable)`, `SignInErrors`, `SignInMessage`; Settings and the AI gate show "isn't available in this build" / "Couldn't sign in. Try again."; class, status code and type logged; release Firebase failure returns Failed and saves nothing. Tests in `core/common/.../AccountTest.kt` |
+| 20 | **Done**: "Delete my Git Dailer data" (`AccountDataEraser`: revoke Drive, optional folder delete, forget + sign out); `currentUser.delete()` removed; row links to giantrock.org/delete-account. Tests with fakes |
+| 21 | **Done**: `ForcedUpdate.kt` (`UpdatePolicy`, `UpdateRequiredScreen` with emergency-only dialling) + `MainActivity.onResume` IMMEDIATE flow; Play installs + release only; `ForcedUpdateTest` with `FakeAppUpdateManager`; PRIVACY line |
+| 22 | **Done**: `ProStatus` (ENFORCED=false → always Pro), DataStore `pro_free_year_started_at` (earliest wins, in backups), one `isPro` gate (stats, cards, minutes, AI), Account row "Pro features free until <date>", About line. `ProStatusTest` |
 | Also new | Green ongoing-call pill with live voice wave + timer (`OngoingCallPill` in `MainActivity.kt`) |
 
 **Next session, in order:** 20 → 19 → 21 → 22 → full `testDebugUnitTest lintDebug` → rebuild 16
