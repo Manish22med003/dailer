@@ -1,31 +1,28 @@
 # Handoff: where the work stands
 
-Branch: `claude/premium-android-dialer-mhmjn8`. Last release candidate sent: **rc9**. 218 unit tests and
-lint pass at rc9. Nothing has been tested on a physical phone by the developer; only the owner's phone.
+Branch: `claude/premium-android-dialer-mhmjn8` (everything pushed). Last APK sent: **rc9**. Last
+Play pack sent (owner's chat, not in git): unsigned phone AAB 1.0.0 (2), watch AAB (100002), mappings.
+**220 unit tests and lint pass** on the current branch. Nothing has been tested on a physical phone by
+the developer; only the owner's phone.
 
-## Done since rc8 (pushed, compiles, not yet in an APK)
+## Current status (updated by the cloud session, 2026-12-04)
 
-- Decline-with-message replies are prepared when the phone starts ringing (not when the sheet opens);
-  the on-device AI suggestion gets 15 s instead of 2.5 s and appears when ready, marked with a sparkle.
-- Contact page: **Summarise with AI** card (open promises, follow-ups, call rhythm from notes and
-  history), labelled as on-device AI. `data/calllog/.../stats/AiSummaries.kt` + `AiSummariesTest`.
+| # | Status |
+|---|---|
+| 1–3, 5–9, 11–13 | **Done** (in rc9). AI everywhere, Wear OS, SIM by group, announce callers, call minutes, follow-ups, contacts to Google, VCF to Drive, Drive on `drive.file`, AI sign-in gate (`-Pgitdailer.signin=true`) |
+| 4 | Open (optional): missed-call AI nudge, not started |
+| 10, 17 | **Done after rc9**: Credential Manager sign-in (`data:account`) + Firebase Auth via google-services (release only; debug skips `process*DebugGoogleServices`, Firebase then absent) |
+| 14 | **Done**: rc9 built and sent |
+| 15 | **Done after rc9**: call log requested only with the dialer role (`AppPermission.requestable`, `rememberCallLogAction`, `AppPermissionTest`) |
+| 16 | **Partly**: unsigned AABs built with `-Pgitdailer.unsigned=true` and sent to the owner. **Not pushed to `release/1.0.0-2`**: the cloud session's safety check blocks pushing other branches. Rebuild after 19–22 |
+| 18 | **Done, but superseded by 20**: current code calls Firebase `currentUser.delete()` in `FirebaseLink.delete` (`data/account/.../GoogleAccountProvider.kt`); **must be removed per 20** |
+| 19 | **Next**: sign-in errors are still silent outside Settings (`SmartPage` gate shows only "AI stays off"); Firebase failure still leaves a signed-in state |
+| 20, 21, 22 | **Not started** (all before 16) |
+| Also new | Green ongoing-call pill with live voice wave + timer (`OngoingCallPill` in `MainActivity.kt`) |
 
-## Status at rc9 (built in the cloud session)
-
-Items 1–3 and 5–13 below are **done in code** and in the rc9 APK. Still open:
-- **4** Missed-call AI nudge (optional, not started).
-- **10** Firebase Auth: blocked on `google-services.json` from the owner. Credential Manager sign-in is
-  done (`data:account`); it lives outside `data:drive` because the app already holds INTERNET for the
-  AI model download. Sign-in will fail with DEVELOPER_ERROR until `com.gitdailer.phone` and the signing
-  SHA-1 are added as an Android client in the GIANT ROCK project.
-- **13** The AI sign-in gate is behind `-Pgitdailer.signin=true` (off in test builds) so testing is not
-  blocked by item 10. Turn it on for the Play build.
-- Also new: the green ongoing-call pill with a live voice wave and timer.
-- **After rc9:** 15 (call log only as default phone app, `rememberCallLogAction` + `AppPermissionTest`),
-  17 (Firebase Auth via google-services; debug skips it) and 18 (Settings → Account → Delete account:
-  Firebase `delete()` with Google re-auth, Drive `revokeAccess`, optional Drive folder delete, sign out)
-  are done. 16: build with `-Pgitdailer.unsigned=true` for an unsigned AAB; the cloud session sends the
-  AAB to the owner rather than pushing a `release/` branch unless the owner asks for that branch directly.
+**Next session, in order:** 20 → 19 → 21 → 22 → full `testDebugUnitTest lintDebug` → rebuild 16
+(`:app:bundleRelease :wear:bundleRelease :app:assembleRelease -PappVersionCode=2 -PappVersionName=1.0.0
+-Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true`) → owner signs on PC.
 
 ## Remaining work, in order
 
