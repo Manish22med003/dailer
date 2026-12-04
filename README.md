@@ -8,7 +8,7 @@ download the optional on-device AI model when you ask for it.
 - Package: `com.gitdailer.phone` · minSdk 29 (Android 10) · targetSdk 36
 - Kotlin, Jetpack Compose, Hilt, Room, DataStore, coroutines; 23 Gradle modules (one, Drive backup, is opt-in)
 
-> **Status: release candidate, not yet device-validated.** The code builds, 197 automated tests
+> **Status: release candidate, not yet device-validated.** The code builds, 200 automated tests
 > pass and lint is clean. Calls, audio routing and OEM behaviour must still be checked on physical
 > phones using the checklist in [docs/TESTING.md](docs/TESTING.md).
 
