@@ -157,4 +157,10 @@
     <string name="keep_7">For 7 days</string>
     <string name="keep_30">For 30 days</string>
     <string name="keep_until">Until %1$s</string>
+    <string name="ai_brief_run">Summarise with AI</string>
+    <string name="ai_brief_title">AI brief</string>
+    <string name="ai_brief_hint">Promises, follow-ups and how often you talk, from your notes and calls. Runs on this phone.</string>
+    <string name="ai_brief_working">Thinking on this phone…</string>
+    <string name="ai_brief_failed">The AI couldn\'t write a summary this time. Tap to try again.</string>
+    <string name="ai_brief_foot">Written by on-device AI · tap to refresh</string>
 </resources>

@@ -2,6 +2,7 @@ plugins { id("gitdailer.android.feature") }
 android { namespace = "com.gitdailer.feature.contacts" }
 dependencies {
     implementation(project(":core:ui"))
+    implementation(project(":core:ai"))
     implementation(project(":core:phonenumber"))
     implementation(project(":core:smartdial"))
     implementation(project(":data:contacts"))

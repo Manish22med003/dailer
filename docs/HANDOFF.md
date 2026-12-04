@@ -1,0 +1,41 @@
+# Handoff: where the work stands
+
+Branch: `claude/premium-android-dialer-mhmjn8`. Last release candidate sent: **rc8**. 200 unit tests and
+lint pass at rc8. Nothing has been tested on a physical phone by the developer; only the owner's phone.
+
+## Done since rc8 (pushed, compiles, not yet in an APK)
+
+- Decline-with-message replies are prepared when the phone starts ringing (not when the sheet opens);
+  the on-device AI suggestion gets 15 s instead of 2.5 s and appears when ready, marked with a sparkle.
+- Contact page: **Summarise with AI** card (open promises, follow-ups, call rhythm from notes and
+  history), labelled as on-device AI. `data/calllog/.../stats/AiSummaries.kt` + `AiSummariesTest`.
+
+## Remaining work, in order
+
+| # | Item | Notes |
+|---|---|---|
+| 1 | AI line on the Calls Wrapped card | `AiSummaries.wrappedPrompt(w)` exists; call it from `StatsViewModel.refresh()` when AI is active, show under the card with a sparkle and "on-device AI" label |
+| 2 | Summarise with AI on Call details | Reuse `AiSummaries.contactPrompt` for the number's history (no notes for unknown numbers) |
+| 3 | AI badge consistency | Ask answers already say "on-device AI"; Tidy up and replies use the sparkle. Check every AI output carries a label |
+| 4 | Missed-call AI nudge (optional) | e.g. "Asha tried 3 times; your note says invoice due Friday", in the missed-call notification's big text, only when AI is active and the model answers within a few seconds |
+| 5 | Wear OS companion | New `wear` module, same applicationId `com.gitdailer.phone`, minSdk 30, Wear Compose. Phone pushes favourites + last 10 recents via Data Layer (`play-services-wearable`) on `MainActivity.onStop`; watch sends `/call` message with number; phone `WearableListenerService` places the call via the existing call placer. Call notifications already reach watches through Android's notification bridging and Bluetooth calling. |
+| 6 | SIM by contact group | Rule "contacts in group X use SIM Y"; read `ContactsContract.Groups`, add to `SimSelector` after per-contact memory |
+| 7 | rc9 | `testDebugUnitTest test lintDebug`, update README test count and features, PRIVACY (Wear Data Layer is local Bluetooth, no internet), TESTING checklist, release APK (+ wear APK) |
+
+Build: `./gradlew testDebugUnitTest test lintDebug`, then `./gradlew :app:assembleRelease`
+(delete `app/build/intermediates/shrunk_resources_proto_format` first if a release build complains).
+Watch-outs: string names must be unique across modules; use `LocalResources.current` not
+`LocalContext.current.resources`, and `LocalConfiguration.current.locales[0]` not `Locale.getDefault()`
+in composables (lint errors).
+
+## What the owner needs to provide
+
+| # | Needed | Why | How |
+|---|---|---|---|
+| 1 | Test rc8 on your phone and report what's broken | Calls, audio, OEM behaviour can only be checked on a real device | Follow `docs/TESTING.md`; send screenshots of anything wrong |
+| 2 | List of features you see as "not completed" | So the next session fixes exactly those | A short list or screenshots |
+| 3 | Release signing key | Play Store needs a stable key; without it builds are debug-signed | Create a keystore yourself (`keytool`), keep it private, set the env vars in `docs/BUILD.md`. Never send it in chat or commit it |
+| 4 | Google Cloud project for Drive backup (optional) | Drive needs an OAuth client for the app's package + signing key | Steps in `docs/DRIVE_BACKUP.md`; build with `-Pgitdailer.drive=true` |
+| 5 | Play Console account and forms | Default-dialer apps need the call-log/phone permissions declaration, privacy policy URL, data-safety form | Play Console; texts can be drafted from `docs/PRIVACY.md` |
+| 6 | A Wear OS watch (for item 5) | To test the watch app; the emulator covers basics only | Pair it with your phone; install the wear APK with the same signing key |
+| 7 | Privacy policy hosting | Play requires a public URL | Publish `docs/PRIVACY.md` (e.g. GitHub Pages) |

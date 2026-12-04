@@ -66,7 +66,12 @@ class InCallViewModel @Inject constructor(
         }
     }
 
+    private var smartFor: String? = null
+
+    /** Loads once per call: started when the phone rings, so replies are ready when the sheet opens. */
     fun loadSmartReplies(c: CallSnapshot) {
+        if (smartFor == c.id) return
+        smartFor = c.id
         _smart.value = emptyList()
         if (c.isHidden || c.number.isBlank()) return
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -82,9 +87,10 @@ class InCallViewModel @Inject constructor(
             )
             val rules = com.gitdailer.data.local.replies.SmartReplies.suggest(ctx)
             _smart.value = rules
-            // Optional extra from the on-device model; short timeout so it never holds up a ringing call.
-            val extra = com.gitdailer.data.local.replies.SmartReplies.cleanAi(ai.complete(com.gitdailer.data.local.replies.SmartReplies.aiPrompt(ctx, rules), timeoutMs = 2_500))
-            if (extra != null && rules.none { it.text.equals(extra, true) }) _smart.value = rules + SmartReply(extra, null, SmartReply.Kind.AI)
+            // Optional extra from the on-device model. Rule replies are already showing, so nothing waits on it;
+            // it is added when ready (started at ring time, so usually before the sheet is opened).
+            val extra = com.gitdailer.data.local.replies.SmartReplies.cleanAi(ai.complete(com.gitdailer.data.local.replies.SmartReplies.aiPrompt(ctx, rules), timeoutMs = 15_000))
+            if (extra != null && smartFor == c.id && rules.none { it.text.equals(extra, true) }) _smart.value = rules + SmartReply(extra, null, SmartReply.Kind.AI)
         }
     }
 

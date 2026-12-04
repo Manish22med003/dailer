@@ -90,6 +90,7 @@ fun ContactDetailScreen(
     var scheduleSheet by remember { mutableStateOf(false) }
     var keepSheet by remember { mutableStateOf(false) }
     val expiresAt by vm.expiresAt.collectAsStateWithLifecycle()
+    val aiBrief by vm.aiBrief.collectAsStateWithLifecycle()
     var mediaSheet by remember { mutableStateOf(false) }
     val callerMedia by vm.callerMedia.collectAsStateWithLifecycle()
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -230,6 +231,9 @@ fun ContactDetailScreen(
             if (!c.note.isNullOrBlank()) {
                 item { SectionHeader(stringResource(R.string.notes)) }
                 item { GroupedSection { Text(c.note.orEmpty(), style = DialerTheme.typography.body, color = colors.textPrimary, modifier = Modifier.padding(16.dp)) } }
+            }
+            if (aiBrief != ContactDetailViewModel.AiBrief.Unavailable && (s.notes.isNotEmpty() || s.allCalls.isNotEmpty())) {
+                item(key = "ai_brief") { AiBriefCard(aiBrief, vm::summarise) }
             }
             item { SectionHeader(stringResource(R.string.private_notes)) { BareIconButton(DialerIcons.Add, stringResource(R.string.add_private_note), { newNote = true }) } }
             item {
@@ -485,5 +489,40 @@ object EventDates {
                 java.time.LocalDate.parse(raw.take(10)).format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(locale))
             }
         } catch (_: Exception) { raw }
+    }
+}
+
+/** "Summarise with AI": a tap-to-run brief from the on-device model, clearly labelled as AI. */
+@Composable
+private fun AiBriefCard(brief: ContactDetailViewModel.AiBrief, onRun: () -> Unit) {
+    val colors = DialerTheme.colors
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GroupedSection {
+            Column(Modifier.fillMaxWidth().combinedClickable(onClick = onRun).padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(DialerIcons.Sparkle, null, tint = colors.accent)
+                    Spacer(Modifier.padding(start = 10.dp))
+                    Text(
+                        stringResource(if (brief is ContactDetailViewModel.AiBrief.Ready) R.string.ai_brief_title else R.string.ai_brief_run),
+                        style = DialerTheme.typography.bodyStrong, color = colors.accent,
+                    )
+                }
+                val body = when (brief) {
+                    is ContactDetailViewModel.AiBrief.Ready -> brief.text
+                    ContactDetailViewModel.AiBrief.Working -> stringResource(R.string.ai_brief_working)
+                    ContactDetailViewModel.AiBrief.Failed -> stringResource(R.string.ai_brief_failed)
+                    else -> stringResource(R.string.ai_brief_hint)
+                }
+                Spacer(Modifier.padding(top = 6.dp))
+                Text(body, style = DialerTheme.typography.body, color = if (brief is ContactDetailViewModel.AiBrief.Ready) colors.textPrimary else colors.textSecondary)
+                if (brief is ContactDetailViewModel.AiBrief.Working) {
+                    Spacer(Modifier.padding(top = 8.dp))
+                    androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent)
+                }
+                if (brief is ContactDetailViewModel.AiBrief.Ready) {
+                    Text(stringResource(R.string.ai_brief_foot), style = DialerTheme.typography.caption, color = colors.textSecondary, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
     }
 }

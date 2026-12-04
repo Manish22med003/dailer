@@ -170,6 +170,9 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
             dismissButton = { TextButton(onClick = { vm.controller.postDialContinue(primary.id, false) }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+    // Prepare decline replies (and the slower on-device AI one) as soon as the phone rings.
+    val ringingCall = primary?.takeIf { it.state.isIncomingRinging }
+    LaunchedEffect(ringingCall?.id) { ringingCall?.let { vm.loadSmartReplies(it) } }
     if (replySheet) QuickReplySheet(vm, primary) { replySheet = false }
     if (remindSheet) {
         ActionSheet(stringResource(R.string.remind_title), null, listOf(15L, 60L, 180L).map { m ->

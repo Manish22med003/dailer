@@ -36,6 +36,7 @@ data class ContactDetailUiState(
     val canBlock: Boolean = false,
     /** When they're usually reachable, from past conversations (null until there's enough history). */
     val bestTime: com.gitdailer.data.calllog.stats.BestTime? = null,
+    val allCalls: List<CallLogEntry> = emptyList(),
 )
 
 @HiltViewModel
@@ -51,7 +52,38 @@ class ContactDetailViewModel @Inject constructor(
     private val callerMediaRepo: com.gitdailer.data.local.CallerMediaRepository,
     private val reminders: com.gitdailer.telecom.ReminderScheduler,
     private val temporary: com.gitdailer.data.local.TemporaryContactsRepository,
+    private val ai: com.gitdailer.core.ai.OnDeviceAi,
 ) : ViewModel() {
+    /** On-device AI brief for this contact: idle, working, a text, or failed. */
+    sealed interface AiBrief {
+        data object Unavailable : AiBrief
+        data object Idle : AiBrief
+        data object Working : AiBrief
+        data class Ready(val text: String) : AiBrief
+        data object Failed : AiBrief
+    }
+    private val _aiBrief = MutableStateFlow<AiBrief>(AiBrief.Unavailable)
+    val aiBrief: StateFlow<AiBrief> = _aiBrief
+
+    init {
+        viewModelScope.launch { if (runCatching { ai.refresh().active != null }.getOrDefault(false)) _aiBrief.value = AiBrief.Idle }
+    }
+
+    /** "Summarise with AI": open promises, follow-ups and the rhythm of your calls, from notes and history. */
+    fun summarise() {
+        if (_aiBrief.value == AiBrief.Working || _aiBrief.value == AiBrief.Unavailable) return
+        val s = state.value
+        val name = s.contact?.displayName ?: return
+        _aiBrief.value = AiBrief.Working
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            val prompt = com.gitdailer.data.calllog.stats.AiSummaries.contactPrompt(
+                name, s.allCalls, s.notes.sortedByDescending { it.updatedAt }.map { it.text }, System.currentTimeMillis(),
+            )
+            val out = prompt?.let { com.gitdailer.data.calllog.stats.AiSummaries.clean(ai.complete(it, timeoutMs = 20_000)) }
+            _aiBrief.value = out?.let { AiBrief.Ready(it) } ?: AiBrief.Failed
+        }
+    }
+
     /** When this contact will be deleted automatically, or null to keep it. */
     val expiresAt: StateFlow<Long?> = temporary.expiry.map { it[lookupKey] }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -88,6 +120,7 @@ class ContactDetailViewModel @Inject constructor(
             contact = c,
             notes = notes,
             recentCalls = theirs.take(10),
+            allCalls = theirs,
             sims = if (accounts.size > 1) accounts else emptyList(),
             simPreference = if (accounts.size > 1) runCatching { simPrefs.forContact(lookupKey) }.getOrNull() else null,
             blockedCount = phones.count { p -> blockedList.any { b -> numbers.isSameNumber(b.number, p.number, region) } },
