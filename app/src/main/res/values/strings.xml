@@ -36,4 +36,5 @@
     <string name="lock_desc">Unlock to see your calls. The keypad still works.</string>
     <string name="lock_unlock">Unlock</string>
     <string name="lock_prompt">Unlock call history</string>
+    <string name="share_minutes_label">Call minutes</string>
 </resources>

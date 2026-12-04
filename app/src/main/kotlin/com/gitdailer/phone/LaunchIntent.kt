@@ -9,6 +9,8 @@ sealed interface LaunchRequest {
     data object ShowRecents : LaunchRequest
     data class AfterCallNote(val number: String, val name: String?, val lookupKey: String, val endedAt: Long, val voice: Boolean) : LaunchRequest
     data class OpenContact(val lookupKey: String) : LaunchRequest
+    /** A call recording shared from the phone's recorder or a file app. */
+    data class Minutes(val uri: String) : LaunchRequest
     data object None : LaunchRequest
 }
 
@@ -34,6 +36,12 @@ object LaunchIntentParser {
                     number, intent.getStringExtra(MainActivity.EXTRA_NAME)?.take(120), lookup,
                     intent.getLongExtra(MainActivity.EXTRA_ENDED_AT, System.currentTimeMillis()), intent.getBooleanExtra(MainActivity.EXTRA_VOICE, false),
                 )
+            }
+            Intent.ACTION_SEND -> {
+                @Suppress("DEPRECATION")
+                val uri = (intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: intent.data)
+                if (uri != null && uri.scheme == "content" && intent.type?.startsWith("audio/") == true) LaunchRequest.Minutes(uri.toString())
+                else LaunchRequest.None
             }
             else -> LaunchRequest.None
         }

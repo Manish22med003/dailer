@@ -64,6 +64,8 @@ fun CallDetailsScreen(
     onBack: () -> Unit,
     onOpenContact: (String) -> Unit,
     onAddContact: (String) -> Unit,
+    /** Opens "Notes from a recording" for this call: number, name, lookupKey, call time, incoming. */
+    onMinutes: (number: String, name: String, lookupKey: String?, date: Long, incoming: Boolean) -> Unit = { _, _, _, _, _ -> },
     vm: CallDetailsViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -137,6 +139,14 @@ fun CallDetailsScreen(
                     if (s.sims.isNotEmpty() && !s.isPrivate) {
                         SettingsNavRow(stringResource(R.string.sim_preference), { simSheet = true }, icon = DialerIcons.Sim,
                             value = s.sims.firstOrNull { it.key == s.simPreference }?.label ?: stringResource(R.string.sim_preference_auto))
+                        RowSeparator(inset = 64.dp)
+                    }
+                    val talked = s.entries.firstOrNull { it.durationSeconds > 0 }
+                    if (!s.isPrivate && talked != null) {
+                        SettingsNavRow(stringResource(R.string.minutes_open), {
+                            onMinutes(s.number, s.contact?.displayName ?: s.title, s.contact?.takeUnless { it.isWork }?.lookupKey, talked.date,
+                                talked.type == com.gitdailer.core.model.CallType.INCOMING || talked.type == com.gitdailer.core.model.CallType.ANSWERED_EXTERNALLY)
+                        }, icon = DialerIcons.Note)
                         RowSeparator(inset = 64.dp)
                     }
                     if (!s.isPrivate) {

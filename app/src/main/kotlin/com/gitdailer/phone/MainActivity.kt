@@ -136,6 +136,10 @@ private object Routes {
     const val EDITOR = "editor?lookupKey={lookupKey}&number={number}"
     const val SETTINGS = "settings"
     const val STATS = "stats"
+    const val MINUTES = "minutes?number={number}&name={name}&lookupKey={lookupKey}&date={date}&incoming={incoming}&uri={uri}"
+    fun minutes(number: String? = null, name: String? = null, lookupKey: String? = null, date: Long = 0, incoming: Boolean? = null, uri: String? = null) =
+        "minutes?number=${Uri.encode(number.orEmpty())}&name=${Uri.encode(name.orEmpty())}&lookupKey=${Uri.encode(lookupKey.orEmpty())}" +
+            "&date=$date&incoming=${incoming?.toString().orEmpty()}&uri=${Uri.encode(uri.orEmpty())}"
     const val CARD = "callingCard/{lookupKey}"
     fun card(lookupKey: String) = "callingCard/${Uri.encode(lookupKey)}"
     const val NOTE = "afterCallNote?number={number}&name={name}&lookupKey={lookupKey}&endedAt={endedAt}&voice={voice}"
@@ -164,6 +168,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             LaunchRequest.ShowRecents -> { tab = Tab.RECENTS; nav.popBackStack(Routes.HOME, inclusive = false) }
             is LaunchRequest.OpenContact -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.contact(launch.lookupKey)) }
             is LaunchRequest.AfterCallNote -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.note(launch)) }
+            is LaunchRequest.Minutes -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.minutes(uri = launch.uri)) }
             LaunchRequest.None -> return@LaunchedEffect
         }
         onLaunchHandled()
@@ -190,6 +195,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                         onBack = { nav.popBackStack() },
                         onOpenContact = { nav.navigate(Routes.contact(it)) },
                         onAddContact = { nav.navigate(Routes.editor(number = it)) },
+                        onMinutes = { n, name, key, date, incoming -> nav.navigate(Routes.minutes(n, name, key, date, incoming)) },
                     )
                 }
             }
@@ -204,6 +210,14 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                     onClose = { nav.popBackStack() }, onSaved = { nav.popBackStack() },
                     onOpenContact = { key -> nav.popBackStack(); nav.navigate(Routes.contact(key)) },
                 )
+            }
+            composable(
+                Routes.MINUTES,
+                arguments = listOf("number", "name", "lookupKey", "date", "incoming", "uri").map { n ->
+                    navArgument(n) { type = NavType.StringType; nullable = true; defaultValue = null }
+                },
+            ) {
+                com.gitdailer.feature.calls.minutes.MinutesScreen(onClose = { nav.popBackStack() })
             }
             composable(Routes.STATS) {
                 HistoryGate(historyLocked) {

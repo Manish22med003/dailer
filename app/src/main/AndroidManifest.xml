@@ -94,6 +94,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="vnd.android.cursor.dir/calls" />
             </intent-filter>
+            <!-- Share a call recording to Git Dailer to get minutes (transcribed on the phone). -->
+            <intent-filter android:label="@string/share_minutes_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
         </activity>
         <!-- Quick Settings tile: quiet hours on/off. -->
         <service
