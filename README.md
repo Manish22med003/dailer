@@ -5,9 +5,9 @@ liquid-glass design. It is a real default dialer built on Android Telecom (`Role
 `InCallService`, `CallScreeningService`) and ships without the internet permission.
 
 - Package: `com.gitdailer.phone` · minSdk 29 (Android 10) · targetSdk 36
-- Kotlin, Jetpack Compose, Hilt, Room, DataStore, coroutines; 21 Gradle modules
+- Kotlin, Jetpack Compose, Hilt, Room, DataStore, coroutines; 22 Gradle modules
 
-> **Status: release candidate, not yet device-validated.** The code builds, 119 automated tests
+> **Status: release candidate, not yet device-validated.** The code builds, 178 automated tests
 > pass and lint is clean. Calls, audio routing and OEM behaviour must still be checked on physical
 > phones using the checklist in [docs/TESTING.md](docs/TESTING.md).
 
@@ -41,14 +41,31 @@ liquid-glass design. It is a real default dialer built on Android Telecom (`Role
   repeated short calls; contacts and people you recently called always get through
 - System blocked-numbers list (shared with the phone and carrier) and numbers you reported
 
+**Insights and smart features (all offline)**
+- Call statistics: calls and talk time per day, week, month and year, top people by calls and by
+  minutes, breakdown by direction and by calling app (WhatsApp, Teams…), with a private archive so
+  totals outlive Android's short call-log window
+- Ask about your calls in plain English ("who did I talk to most last month", "missed calls this
+  week", "calls longer than 10 minutes"), answered by a built-in parser
+- After-call notes: a quiet prompt after a real conversation with a contact; speak or type, and a
+  call-back time in the note ("call her back Friday at 5") becomes a reminder
+- Smart decline replies that know your calendar busy times, the hour and repeat attempts; a reply
+  promising a time schedules a reminder to keep it
+- Call brief on the call screen: when you last talked, for how long, missed tries since, last note
+- Offline spam guard: an on-device pattern score (premium-rate, look-alike numbers, repeated short
+  calls…) that can only warn, never block
+- Photo, GIF or video as a contact's calling screen
+- Optional on-device AI (Gemini Nano via Android AICore, or a small imported LiteRT-LM model such as
+  Gemma 3 270M) that refines the features above; every feature works without it
+
 **Personalisation and data**
 - Light, dark or system theme; 8 accent colours plus wallpaper colours on Android 12+; round or
   squircle keys; three haptic levels; glass effects; high contrast; reduced motion; larger layout
 - Versioned backup and restore to a file you choose (no cloud); call-back reminders
 - Permissions overview, PII-scrubbed diagnostics, open-source licences
 
-Not included, deliberately: call recording, transcription and AI call features. Android does not
-give third-party dialers call audio. Nothing is faked; see `docs/foundation/04-feature-register.md`.
+Not included, deliberately: call recording and live call transcription. Android does not give
+third-party dialers call audio. Nothing is faked; see `docs/foundation/04-feature-register.md`.
 
 ## Architecture
 

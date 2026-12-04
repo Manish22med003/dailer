@@ -37,7 +37,20 @@ android {
         }
     }
     buildFeatures { buildConfig = true }
+    // Sideload APKs per CPU type: the on-device AI runtime (LiteRT) ships ~20 MB of native code per ABI.
+    // App bundles ignore this and let the store deliver the right slice automatically.
+    splits {
+        abi {
+            // AGP can't build a bundle with ABI splits on, so they apply to APK builds only.
+            isEnable = gradle.startParameter.taskNames.none { it.contains("bundle", ignoreCase = true) }
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = true
+        }
+    }
     packaging {
+        // Compressed native libs: much smaller download for a sideloaded APK.
+        jniLibs.useLegacyPackaging = true
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/*.kotlin_module", "DebugProbesKt.bin")
     }
     lint {

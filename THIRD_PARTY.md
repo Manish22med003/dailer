@@ -39,5 +39,10 @@ FossifyOrg/Phone, SimpleMobileTools/Simple-Dialer, NovaDial. RivoPhoneApp publis
 | Google libphonenumber (+ offline geocoder) | Apache-2.0 |
 | Coil 3 | Apache-2.0 |
 | Haze (`dev.chrisbanes.haze`) | Apache-2.0 |
+| LiteRT-LM and LiteRT (`com.google.ai.edge`) | Apache-2.0 |
+| ML Kit GenAI Prompt API (`com.google.mlkit:genai-prompt`) | ML Kit Terms of Service (Google APIs Terms) |
+
+No AI model is bundled. A model the user imports (for example Gemma 3 270M) is governed by its own
+licence (Gemma Terms of Use); Gemini Nano is provided by the device through Android AICore.
 
 Test-only (not shipped): JUnit 4 (EPL-1.0), Robolectric (MIT), Truth, Turbine (Apache-2.0).
