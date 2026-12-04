@@ -11,6 +11,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds
+import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.PhoneLookup
@@ -50,6 +51,8 @@ interface ContactsRepository {
     /** Caller identification: region-aware PhoneLookup (pitfall #6), cached until contacts change. */
     suspend fun lookupNumber(number: String): ContactSummary?
     fun lookupNumberBlocking(number: String): ContactSummary?
+    /** Work-profile contacts matching [query], when the admin allows cross-profile search. */
+    suspend fun searchWork(query: String): List<ContactSummary> = emptyList()
     suspend fun setStarred(contactId: Long, starred: Boolean)
     suspend fun delete(lookupKey: String): Boolean
     suspend fun save(draft: ContactDraft): Long?
@@ -254,8 +257,16 @@ class ProviderContactsRepository @Inject constructor(
     override fun lookupNumberBlocking(number: String): ContactSummary? {
         if (number.isBlank() || !hasReadPermission()) return null
         lookupCache.get(number)?.let { return it.contact }
-        val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
-        val result = safeQuery {
+        // Personal contacts first; then the work profile (names only show if the admin allows caller ID).
+        val result = phoneLookup(PhoneLookup.CONTENT_FILTER_URI, number)
+            ?: phoneLookup(PhoneLookup.ENTERPRISE_CONTENT_FILTER_URI, number)?.takeIf { it.isWork }
+        lookupCache.put(number, LookupResult(result))
+        return result
+    }
+
+    private fun phoneLookup(base: Uri, number: String): ContactSummary? {
+        val uri = Uri.withAppendedPath(base, Uri.encode(number))
+        return safeQuery {
             resolver.query(
                 uri,
                 arrayOf(PhoneLookup._ID, PhoneLookup.LOOKUP_KEY, PhoneLookup.DISPLAY_NAME, PhoneLookup.PHOTO_URI,
@@ -263,15 +274,48 @@ class ProviderContactsRepository @Inject constructor(
                     PhoneLookup.NORMALIZED_NUMBER),
                 null, null, null,
             )?.use { c ->
-                if (!c.moveToFirst()) null else ContactSummary(
-                    id = c.getLong(0), lookupKey = c.getString(1).orEmpty(), displayName = c.getString(2).orEmpty(),
-                    photoUri = c.getString(3), thumbnailUri = c.getString(4), starred = c.getInt(5) != 0,
-                    phones = listOf(ContactPhone(0, c.getString(6) ?: number, c.getString(9), c.getInt(7), c.getString(8), true)),
-                )
+                if (!c.moveToFirst()) null else {
+                    val id = c.getLong(0)
+                    val work = Contacts.isEnterpriseContactId(id)
+                    ContactSummary(
+                        id = id, lookupKey = c.getString(1).orEmpty(), displayName = c.getString(2).orEmpty(),
+                        photoUri = c.getString(3), thumbnailUri = c.getString(4), starred = !work && c.getInt(5) != 0,
+                        phones = listOf(ContactPhone(0, c.getString(6) ?: number, c.getString(9), c.getInt(7), c.getString(8), true)),
+                        isWork = work,
+                    )
+                }
             }
         }
-        lookupCache.put(number, LookupResult(result))
-        return result
+    }
+
+    override suspend fun searchWork(query: String): List<ContactSummary> = withContext(io) {
+        val q = query.trim()
+        if (q.length < 2 || !hasReadPermission()) return@withContext emptyList()
+        val uri = Phone.ENTERPRISE_CONTENT_FILTER_URI.buildUpon().appendPath(q)
+            .appendQueryParameter(ContactsContract.DIRECTORY_PARAM_KEY, ContactsContract.Directory.ENTERPRISE_DEFAULT.toString())
+            .build()
+        safeQuery {
+            resolver.query(
+                uri,
+                arrayOf(Phone.CONTACT_ID, Phone.LOOKUP_KEY, Phone.DISPLAY_NAME_PRIMARY, Phone.PHOTO_URI, Phone.PHOTO_THUMBNAIL_URI,
+                    Phone.NUMBER, Phone.NORMALIZED_NUMBER, Phone.TYPE, Phone.LABEL),
+                null, null, null,
+            )?.use { c ->
+                val byId = LinkedHashMap<Long, ContactSummary>()
+                while (c.moveToNext() && byId.size < 50) {
+                    val id = c.getLong(0)
+                    if (!Contacts.isEnterpriseContactId(id)) continue
+                    val phone = ContactPhone(c.position.toLong(), c.getString(5).orEmpty(), c.getString(6), c.getInt(7), c.getString(8), false)
+                    val prev = byId[id]
+                    byId[id] = prev?.copy(phones = prev.phones + phone) ?: ContactSummary(
+                        id = id, lookupKey = c.getString(1).orEmpty(), displayName = c.getString(2).orEmpty(),
+                        photoUri = c.getString(3), thumbnailUri = c.getString(4), starred = false,
+                        phones = listOf(phone.copy(isPrimary = true)), indexLabel = null, isWork = true,
+                    )
+                }
+                byId.values.toList()
+            }
+        }.orEmpty()
     }
 
     override suspend fun setStarred(contactId: Long, starred: Boolean) = withContext(io) {

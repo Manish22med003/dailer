@@ -97,7 +97,7 @@ class ContactEditorViewModel @Inject constructor(
         val self = _state.value.draft.contactId
         val found = LinkedHashMap<Long, DuplicateMatch>()
         phones.filter { it.count(Char::isDigit) >= 6 }.forEach { p ->
-            runCatching { contacts.lookupNumber(p) }.getOrNull()?.let { c -> if (c.id != self) found.putIfAbsent(c.id, DuplicateMatch(c, p)) }
+            runCatching { contacts.lookupNumber(p) }.getOrNull()?.takeUnless { it.isWork }?.let { c -> if (c.id != self) found.putIfAbsent(c.id, DuplicateMatch(c, p)) }
         }
         if (name.length >= 2) {
             val all = runCatching { contacts.contacts.first() }.getOrDefault(emptyList())

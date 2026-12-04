@@ -26,6 +26,8 @@ data class ContactSummary(
     val indexLabel: String? = null,
     val timesContacted: Int = 0,
     val lastTimeContacted: Long = 0,
+    /** From the work profile (read-only, opened through the system; lookupKey isn't usable with personal URIs). */
+    val isWork: Boolean = false,
 ) {
     val primaryPhone: ContactPhone? get() = phones.firstOrNull { it.isPrimary } ?: phones.firstOrNull()
     val initials: String get() = Initials.of(displayName)

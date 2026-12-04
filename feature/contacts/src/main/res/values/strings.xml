@@ -139,4 +139,5 @@
     <string name="card_contact_photo">Contact photo</string>
     <string name="card_use_contact_photo">Use contact photo</string>
     <string name="card_show_number">Show phone number</string>
+    <string name="work_profile">Work</string>
 </resources>

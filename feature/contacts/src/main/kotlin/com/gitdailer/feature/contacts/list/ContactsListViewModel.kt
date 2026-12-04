@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import java.text.Normalizer
@@ -24,6 +27,8 @@ data class ContactsListUiState(
     val query: String = "",
     val sections: List<ContactSection> = emptyList(),
     val total: Int = 0,
+    /** Matches from the work profile, shown under their own header while searching. */
+    val work: List<ContactSummary> = emptyList(),
 )
 
 @HiltViewModel
@@ -34,7 +39,10 @@ class ContactsListViewModel @Inject constructor(
     private val query = MutableStateFlow("")
     private val permission = MutableStateFlow(contacts.hasReadPermission())
 
-    val state: StateFlow<ContactsListUiState> = combine(contacts.contacts, query, permission) { list, q, _ ->
+    @OptIn(kotlinx.coroutines.FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val work = query.debounce(250).mapLatest { q -> if (q.isBlank()) emptyList() else contacts.searchWork(q) }
+
+    val state: StateFlow<ContactsListUiState> = combine(contacts.contacts, query, permission, work.onStart { emit(emptyList()) }) { list, q, _, w ->
         val filtered = ContactSearch.filter(list, q)
         ContactsListUiState(
             loading = false,
@@ -42,6 +50,7 @@ class ContactsListViewModel @Inject constructor(
             query = q,
             sections = ContactSearch.sections(filtered),
             total = list.size,
+            work = if (q.isBlank()) emptyList() else w,
         )
     }.flowOn(default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContactsListUiState())
 

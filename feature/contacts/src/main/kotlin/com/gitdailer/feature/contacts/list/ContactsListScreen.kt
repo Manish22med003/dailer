@@ -68,6 +68,7 @@ fun ContactsListScreen(
     val requestPermission = rememberPermissionAction(listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)) { vm.refreshPermission() }
     LifecycleResumeEffect(Unit) { vm.refreshPermission(); onPauseOrDispose { } }
     val colors = DialerTheme.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
     val headerItems = 3
 
     // Item index of each section header, for the A–Z scrubber.
@@ -92,7 +93,7 @@ fun ContactsListScreen(
                 item(key = "perm") { PermissionPrompt(DialerIcons.Contacts, stringResource(R.string.contacts_list_permission_title), stringResource(R.string.contacts_list_permission_body), stringResource(R.string.allow), requestPermission) }
                 return@LazyColumn
             }
-            if (state.sections.isEmpty() && !state.loading) {
+            if (state.sections.isEmpty() && state.work.isEmpty() && !state.loading) {
                 item(key = "empty") {
                     if (state.query.isNotBlank()) EmptyState(DialerIcons.Search, stringResource(R.string.no_results), "")
                     else EmptyState(DialerIcons.Contacts, stringResource(R.string.contacts_empty_title), stringResource(R.string.contacts_empty_body), actionLabel = stringResource(R.string.new_contact), onAction = onNewContact)
@@ -109,6 +110,22 @@ fun ContactsListScreen(
                         leading = { ContactAvatar(c.displayName, c.thumbnailUri, c.lookupKey, DialerTheme.dimens.avatarRow) },
                         trailing = if (c.starred) ({ androidx.compose.material3.Icon(DialerIcons.Star, null, tint = colors.warning, modifier = Modifier.width(16.dp)) }) else null,
                         onClick = { onOpenContact(c.lookupKey) },
+                    )
+                    RowSeparator()
+                }
+            }
+            if (state.work.isNotEmpty()) {
+                stickyHeader(key = "h-work") {
+                    Text(stringResource(R.string.work_profile), style = DialerTheme.typography.sectionLabel, color = colors.textSecondary,
+                        modifier = Modifier.fillMaxWidth().background(colors.background).padding(horizontal = 20.dp, vertical = 4.dp))
+                }
+                items(state.work, key = { "w" + it.id }) { c ->
+                    DialerRow(
+                        title = c.displayName,
+                        leading = { ContactAvatar(c.displayName, c.thumbnailUri, c.lookupKey, DialerTheme.dimens.avatarRow) },
+                        subtitle = c.primaryPhone?.let { ph -> { com.gitdailer.core.designsystem.component.SubtitleText(ph.number) } },
+                        trailing = { androidx.compose.material3.Icon(DialerIcons.Work, stringResource(R.string.work_profile), tint = colors.textTertiary, modifier = Modifier.width(16.dp)) },
+                        onClick = { openWorkContact(context, c) },
                     )
                     RowSeparator()
                 }
@@ -142,5 +159,13 @@ fun ContactsListScreen(
             }
         }
         CollapsingGlassBar(stringResource(R.string.contacts_title), listState)
+    }
+}
+
+/** Work contacts open in the system's quick-contact card, which handles cross-profile ids. */
+private fun openWorkContact(context: android.content.Context, c: com.gitdailer.core.model.ContactSummary) {
+    runCatching {
+        val uri = android.provider.ContactsContract.Contacts.getLookupUri(c.id, c.lookupKey)
+        android.provider.ContactsContract.QuickContact.showQuickContact(context, android.graphics.Rect(), uri, android.provider.ContactsContract.QuickContact.MODE_LARGE, null)
     }
 }

@@ -197,7 +197,7 @@ class CallStore @Inject constructor(
                     displayName = contact?.displayName,
                     numberLabel = label,
                     photoUri = contact?.photoUri ?: contact?.thumbnailUri,
-                    lookupKey = contact?.lookupKey,
+                    lookupKey = contact?.lookupKey?.takeUnless { contact.isWork },
                     location = location,
                 )
             }

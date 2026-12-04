@@ -22,13 +22,22 @@ class CalendarBusyReader @Inject constructor(@ApplicationContext private val con
 
     fun around(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): List<BusyEvent> {
         if (!hasPermission()) return emptyList()
-        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+        val personal = query(CalendarContract.Instances.CONTENT_URI, nowMillis, zone, filtered = true)
+        // Work calendar: only visible when the admin and the user allow cross-profile calendars. The
+        // enterprise URI exposes a reduced column set, so fall back to an unfiltered read if needed.
+        val work = query(CalendarContract.Instances.ENTERPRISE_CONTENT_URI, nowMillis, zone, filtered = true)
+            ?: query(CalendarContract.Instances.ENTERPRISE_CONTENT_URI, nowMillis, zone, filtered = false)
+        return (personal.orEmpty() + work.orEmpty()).distinct().sortedBy { it.startsAt }
+    }
+
+    private fun query(base: android.net.Uri, nowMillis: Long, zone: ZoneId, filtered: Boolean): List<BusyEvent>? {
+        val uri = base.buildUpon().also {
             ContentUris.appendId(it, nowMillis - 12 * 3_600_000L)
             ContentUris.appendId(it, nowMillis + 6 * 3_600_000L)
         }.build()
         val projection = arrayOf(CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY)
-        val selection = "${CalendarContract.Instances.AVAILABILITY} = ? AND ${CalendarContract.Instances.SELF_ATTENDEE_STATUS} != ? AND ${CalendarContract.Instances.VISIBLE} = 1"
-        val args = arrayOf(CalendarContract.Instances.AVAILABILITY_BUSY.toString(), CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED.toString())
+        val selection = if (filtered) "${CalendarContract.Instances.AVAILABILITY} = ? AND ${CalendarContract.Instances.SELF_ATTENDEE_STATUS} != ? AND ${CalendarContract.Instances.VISIBLE} = 1" else null
+        val args = if (filtered) arrayOf(CalendarContract.Instances.AVAILABILITY_BUSY.toString(), CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED.toString()) else null
         return runCatching {
             context.contentResolver.query(uri, projection, selection, args, null)?.use { c ->
                 buildList {
@@ -39,6 +48,6 @@ class CalendarBusyReader @Inject constructor(@ApplicationContext private val con
                     }
                 }
             }.orEmpty()
-        }.onFailure { AppLog.w("calendar read", it) }.getOrDefault(emptyList())
+        }.onFailure { AppLog.d("calendar read ${base.authority}${base.path}: ${it.javaClass.simpleName}") }.getOrNull()
     }
 }
