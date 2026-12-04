@@ -281,4 +281,8 @@
     <string name="import_failed">Couldn\'t read that file</string>
     <plurals name="import_done"><item quantity="one">%1$d number blocked</item><item quantity="other">%1$d numbers blocked</item></plurals>
     <plurals name="imported_count"><item quantity="one">Imported list · %1$d number</item><item quantity="other">Imported list · %1$d numbers</item></plurals>
+    <string name="sim_by_group">SIM by group</string>
+    <string name="sim_group_auto">Automatic</string>
+    <string name="sim_by_group_foot">Contacts in a group call from its SIM. A SIM set on a contact or number still wins.</string>
+    <string name="sim_group_sheet_sub">Call contacts in this group from</string>
 </resources>

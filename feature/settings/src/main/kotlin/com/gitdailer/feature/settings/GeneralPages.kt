@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -176,7 +177,31 @@ internal fun CallingPage(onBack: () -> Unit) {
     val b by vm.behaviour.collectAsStateWithLifecycle()
     val speed by vm.speedDial.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val simVm: SimGroupsViewModel = hiltViewModel()
+    val accounts by simVm.accounts.collectAsStateWithLifecycle()
+    val groups by simVm.groupList.collectAsStateWithLifecycle()
+    val groupSims by simVm.choices.collectAsStateWithLifecycle()
+    var groupSheet by remember { mutableStateOf<com.gitdailer.data.contacts.ContactGroup?>(null) }
+    groupSheet?.let { g ->
+        com.gitdailer.core.ui.ActionSheet(g.title, stringResource(R.string.sim_group_sheet_sub),
+            accounts.map { a -> com.gitdailer.core.ui.SheetAction(a.label, DialerIcons.Sim) { simVm.set(g.id, a.key) } } +
+                com.gitdailer.core.ui.SheetAction(stringResource(R.string.sim_group_auto), DialerIcons.Recents) { simVm.set(g.id, null) },
+        ) { groupSheet = null }
+    }
     SettingsPageFrame(stringResource(R.string.settings_calling), onBack) {
+        if (accounts.size > 1 && groups.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.sim_by_group)) }
+            item {
+                GroupedSection {
+                    groups.forEachIndexed { i, g ->
+                        if (i > 0) RowSeparator(inset = 16.dp)
+                        SettingsNavRow("${g.title} (${g.members})", { groupSheet = g },
+                            value = accounts.firstOrNull { it.key == groupSims[g.id] }?.shortLabel() ?: stringResource(R.string.sim_group_auto))
+                    }
+                }
+            }
+            item { Footnote(stringResource(R.string.sim_by_group_foot)) }
+        }
         item { SectionHeader(stringResource(R.string.speed_dial)) }
         item {
             GroupedSection {

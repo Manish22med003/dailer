@@ -128,6 +128,12 @@ class SimResolverTest {
         assertThat(def.account).isEqualTo(a)
     }
 
+    @Test fun `group sim sits between contact and last used`() {
+        val g = SimResolver.Inputs(listOf(a, b), groupPreferenceKey = b.key, lastUsedKey = a.key)
+        assertThat((r(g) as SimResolver.Decision.Use).account).isEqualTo(b)
+        assertThat((r(g.copy(contactPreferenceKey = a.key)) as SimResolver.Decision.Use).account).isEqualTo(a)
+    }
+
     @Test fun `stale preference is skipped`() {
         val d = r(SimResolver.Inputs(listOf(a, b), numberPreferenceKey = "gone/9", systemDefaultKey = b.key)) as SimResolver.Decision.Use
         assertThat(d.account).isEqualTo(b)

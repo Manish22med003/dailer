@@ -21,6 +21,8 @@ object SimResolver {
         val explicitKey: String? = null,
         val numberPreferenceKey: String? = null,
         val contactPreferenceKey: String? = null,
+        /** SIM chosen for one of the contact's groups ("Work" → SIM 2); below per-contact, above last used. */
+        val groupPreferenceKey: String? = null,
         val lastUsedKey: String? = null,
         val rememberLastSim: Boolean = true,
         val systemDefaultKey: String? = null,
@@ -35,6 +37,7 @@ object SimResolver {
         if (i.accounts.size == 1) return Decision.Use(i.accounts.single(), null)
         find(i.numberPreferenceKey)?.let { return Decision.Use(it, null) }
         find(i.contactPreferenceKey)?.let { return Decision.Use(it, null) }
+        find(i.groupPreferenceKey)?.let { return Decision.Use(it, null) }
         if (i.rememberLastSim) find(i.lastUsedKey)?.let { return Decision.Use(it, Reason(ReasonCode.LAST_USED_SIM)) }
         find(i.systemDefaultKey)?.let { return Decision.Use(it, null) }
         val sameCountry = i.numberRegion?.let { r -> i.accounts.filter { it.countryIso.equals(r, ignoreCase = true) } }.orEmpty()

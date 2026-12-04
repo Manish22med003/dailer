@@ -27,10 +27,17 @@ class SimPreferenceRepository @Inject constructor(private val dao: SimPreference
     suspend fun forNumber(normalized: String): String? = dao.get(numberKey(normalized))?.simKey
     suspend fun setForContact(lookupKey: String, simKey: String?) = set(contactKey(lookupKey), simKey)
     suspend fun setForNumber(normalized: String, simKey: String?) = set(numberKey(normalized), simKey)
+    suspend fun setForGroup(groupId: Long, simKey: String?) = set(GROUP + groupId, simKey)
+    /** The SIM set for the first of [groupIds] that has one (contacts in "Work" use SIM 2…). */
+    suspend fun forGroups(groupIds: List<Long>): String? = groupIds.firstNotNullOfOrNull { dao.get(GROUP + it)?.simKey }
     suspend fun removeForSim(simKey: String) = dao.deleteForSim(simKey)
     suspend fun snapshot(): List<SimPreference> = dao.all().mapNotNull { it.toModel() }
     suspend fun restore(prefs: List<SimPreference>) = prefs.forEach {
-        set(if (it.scope == SimPreferenceScope.CONTACT) contactKey(it.target) else numberKey(it.target), it.simKey)
+        set(when (it.scope) {
+            SimPreferenceScope.CONTACT -> contactKey(it.target)
+            SimPreferenceScope.NUMBER -> numberKey(it.target)
+            SimPreferenceScope.GROUP -> GROUP + it.target
+        }, it.simKey)
     }
 
     private suspend fun set(key: String, simKey: String?) {
@@ -40,12 +47,14 @@ class SimPreferenceRepository @Inject constructor(private val dao: SimPreference
     private fun SimPreferenceEntity.toModel(): SimPreference? = when {
         key.startsWith(CONTACT) -> SimPreference(SimPreferenceScope.CONTACT, key.removePrefix(CONTACT), simKey)
         key.startsWith(NUMBER) -> SimPreference(SimPreferenceScope.NUMBER, key.removePrefix(NUMBER), simKey)
+        key.startsWith(GROUP) -> SimPreference(SimPreferenceScope.GROUP, key.removePrefix(GROUP), simKey)
         else -> null
     }
 
     private companion object {
         const val CONTACT = "contact:"
         const val NUMBER = "number:"
+        const val GROUP = "group:"
         fun contactKey(k: String) = CONTACT + k
         fun numberKey(n: String) = NUMBER + n
     }

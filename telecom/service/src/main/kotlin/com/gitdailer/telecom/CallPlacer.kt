@@ -35,6 +35,8 @@ class CallPlacer @Inject constructor(
     private val simPrefs: SimPreferenceRepository,
     private val settings: SettingsRepository,
     private val numbers: PhoneNumbers,
+    private val groups: com.gitdailer.data.contacts.ContactGroups,
+    private val contacts: com.gitdailer.data.contacts.ContactsRepository,
 ) {
     private val telecom get() = context.getSystemService(TelecomManager::class.java)
     private val lastUsed by lazy { context.getSharedPreferences("last_sim", Context.MODE_PRIVATE) }
@@ -92,6 +94,10 @@ class CallPlacer @Inject constructor(
                 explicitKey = simKey,
                 numberPreferenceKey = runCatching { simPrefs.forNumber(key) }.getOrNull(),
                 contactPreferenceKey = contactLookupKey?.let { runCatching { simPrefs.forContact(it) }.getOrNull() },
+                groupPreferenceKey = runCatching {
+                    val lk = contactLookupKey ?: contacts.lookupNumber(number)?.takeUnless { it.isWork }?.lookupKey
+                    lk?.let { simPrefs.forGroups(groups.groupIdsOf(it)) }
+                }.getOrNull(),
                 lastUsedKey = lastUsed.getString(key, null),
                 rememberLastSim = settings.behaviourNow().rememberLastSim,
                 systemDefaultKey = sims.defaultOutgoing()?.key,

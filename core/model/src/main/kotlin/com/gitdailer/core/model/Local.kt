@@ -42,6 +42,6 @@ data class ContactNote(
 
 data class SpamReport(val number: String, val reportedAt: Long)
 
-enum class SimPreferenceScope { CONTACT, NUMBER }
+enum class SimPreferenceScope { CONTACT, NUMBER, GROUP }
 
 data class SimPreference(val scope: SimPreferenceScope, val target: String, val simKey: String)

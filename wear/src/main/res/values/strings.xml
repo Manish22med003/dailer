@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_app_name">Git Dailer</string>
+    <string name="wear_favourites">Favourites</string>
+    <string name="wear_recents">Recents</string>
+    <string name="wear_empty">Open Git Dailer on your phone to sync favourites and recents.</string>
+    <string name="wear_calling">Calling on your phone…</string>
+    <string name="wear_no_phone">Phone not connected</string>
+    <string name="wear_missed">Missed</string>
+    <string name="wear_incoming">Incoming</string>
+    <string name="wear_outgoing">Outgoing</string>
+</resources>

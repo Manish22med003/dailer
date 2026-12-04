@@ -254,3 +254,21 @@ class BackupViewModel @Inject constructor(
         }
     }
 }
+
+/** "SIM by group": contacts in a group (Work, Family…) call from the chosen SIM. */
+@HiltViewModel
+class SimGroupsViewModel @Inject constructor(
+    private val groups: com.gitdailer.data.contacts.ContactGroups,
+    private val simPrefs: com.gitdailer.data.local.SimPreferenceRepository,
+    sims: com.gitdailer.data.sim.SimRepository,
+) : ViewModel() {
+    val accounts = sims.accounts
+    private val _groups = MutableStateFlow<List<com.gitdailer.data.contacts.ContactGroup>>(emptyList())
+    val groupList: StateFlow<List<com.gitdailer.data.contacts.ContactGroup>> = _groups.asStateFlow()
+    val choices: StateFlow<Map<Long, String>> = simPrefs.all
+        .map { l -> l.filter { it.scope == com.gitdailer.core.model.SimPreferenceScope.GROUP }.mapNotNull { p -> p.target.toLongOrNull()?.let { it to p.simKey } }.toMap() }
+        .stateIn(this, emptyMap())
+
+    init { viewModelScope.launch { _groups.value = groups.groups() } }
+    fun set(groupId: Long, simKey: String?) = viewModelScope.launch { simPrefs.setForGroup(groupId, simKey) }
+}
