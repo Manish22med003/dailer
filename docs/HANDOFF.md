@@ -25,6 +25,13 @@ Each file is under GitHub's 100 MB limit. If one isn't, say so in your chat. Del
 1.0.0 is on Play. Push after each item so the PC sees progress. The remote moved to
 `https://github.com/Manish22med003/dailer.git`; if a push fails, give the exact error.
 
+**After the build (lower priority): Play phone screenshots.** The PC can't reach the owner's phone over
+Wi-Fi debugging yet, so render 6 screenshots with Roborazzi/Paparazzi (or a Compose screenshot test)
+at **1080×1920 PNG**, light theme, **demo data only** (made-up names like Asha Rao, Vikram Shah, numbers
++91 98xxx 0xxxx; no real contacts): 1 Keypad with T9 results, 2 Recents, 3 Contact page with notes and
+AI summary, 4 In-call screen, 5 Call statistics / Calls Wrapped, 6 Protection settings. Commit them to
+`release/1.0.0-2/screenshots/01-keypad.png` … `06-protection.png`. No device frames, no text overlays.
+
 Play side is ready: listing, graphics, Data safety, https://dailer.giantrock.org/privacy and
 /delete-account are live. Only the build is missing.
 
