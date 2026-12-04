@@ -24,6 +24,11 @@ the developer; only the owner's phone.
 
 Order (as in "Next session" below): **20 → 19 → 21 → 22 → `testDebugUnitTest lintDebug` → rebuild 16.**
 
+**PC check of 2bd7a5f (build + screenshots received, thank you). One fix:** `screenshots/03-contact.png`
+shows the collapsing header mid-scroll: the faded Call/Message/Mail/Add-to-favourites row overlaps the
+"Asha Rao" title bar. Re-render 03 with the page scrolled to the top (full header with photo and action
+row), or scrolled past it so no faded row shows. Replace only that PNG. No rebuild needed.
+
 **Delivery of the 1.0.0 build. The owner wants it in git, not only in chat.** Your safety check blocks
 new branches, so **commit the files on THIS branch** (`claude/premium-android-dialer-mhmjn8`) in the
 folder `release/1.0.0-2/`, with these exact names (the owner's `sign-dailer.cmd` expects them):
