@@ -19,9 +19,9 @@ import javax.inject.Singleton
     entities = [
         SimPreferenceEntity::class, FavoriteOrderEntity::class, ContactNoteEntity::class,
         BlockRuleEntity::class, SpamReportEntity::class, ReminderEntity::class,
-        QuickResponseEntity::class, DismissedWarningEntity::class, CallArchiveEntity::class,
+        QuickResponseEntity::class, DismissedWarningEntity::class, CallArchiveEntity::class, CallerMediaEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,6 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun quickResponses(): QuickResponseDao
     abstract fun dismissedWarnings(): DismissedWarningDao
     abstract fun callArchive(): CallArchiveDao
+    abstract fun callerMedia(): CallerMediaDao
 
     companion object {
         const val NAME = "gitdailer.db"
@@ -47,7 +48,15 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             }
         }
-        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2)
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `caller_media` (`lookupKey` TEXT NOT NULL, `path` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`lookupKey`))",
+                )
+            }
+        }
+        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3)
     }
 }
 
@@ -69,4 +78,5 @@ object DatabaseModule {
     @Provides fun quick(db: AppDatabase) = db.quickResponses()
     @Provides fun dismissed(db: AppDatabase) = db.dismissedWarnings()
     @Provides fun callArchive(db: AppDatabase) = db.callArchive()
+    @Provides fun callerMedia(db: AppDatabase) = db.callerMedia()
 }

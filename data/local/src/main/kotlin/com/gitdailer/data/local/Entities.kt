@@ -82,3 +82,13 @@ data class CallArchiveEntity(
     val cachedName: String?,
     val presentation: String,
 )
+
+/** Video, animated image or photo shown full-screen when this contact calls. [path] is a private copy in app storage. */
+@Entity(tableName = "caller_media")
+data class CallerMediaEntity(
+    @PrimaryKey val lookupKey: String,
+    val path: String,
+    /** VIDEO, ANIMATED (GIF / animated WebP) or IMAGE. */
+    val kind: String,
+    val updatedAt: Long,
+)

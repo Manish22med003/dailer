@@ -31,5 +31,27 @@ class MigrationTest {
         room.close()
     }
 
-    private companion object { const val DB = "migration-test.db" }
+    @Test fun migrate2To3_addsCallerMedia() = runTest {
+        helper.createDatabase(DB3, 2).use { db ->
+            db.execSQL("INSERT INTO call_archive (date, number, type, durationSeconds, presentation) VALUES (5, '+1', 'INCOMING', 3, 'ALLOWED')")
+        }
+        helper.runMigrationsAndValidate(DB3, 3, true, AppDatabase.MIGRATION_2_3).close()
+        val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, DB3)
+            .addMigrations(*AppDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        assertThat(room.callArchive().count()).isEqualTo(1)
+        room.callerMedia().upsert(CallerMediaEntity("key", "/x.mp4", "VIDEO", 1))
+        assertThat(room.callerMedia().get("key")?.kind).isEqualTo("VIDEO")
+        room.close()
+    }
+
+    @Test fun mediaKinds() {
+        assertThat(CallerMediaRepository.kindOf("video/mp4")).isEqualTo(CallerMediaKind.VIDEO)
+        assertThat(CallerMediaRepository.kindOf("image/gif")).isEqualTo(CallerMediaKind.ANIMATED)
+        assertThat(CallerMediaRepository.kindOf("image/jpeg")).isEqualTo(CallerMediaKind.IMAGE)
+        assertThat(CallerMediaRepository.kindOf("audio/mpeg")).isNull()
+        assertThat(CallerMediaRepository.fileName("abc", "video/mp4")).endsWith(".mp4")
+        assertThat(CallerMediaRepository.fileName("abc", "video/mp4")).doesNotContain("abc")
+    }
+
+    private companion object { const val DB = "migration-test.db"; const val DB3 = "migration-test-3.db" }
 }

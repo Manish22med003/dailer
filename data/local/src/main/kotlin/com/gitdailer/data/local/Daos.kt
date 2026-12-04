@@ -102,3 +102,12 @@ interface CallArchiveDao {
     @Query("DELETE FROM call_archive WHERE date < :before") suspend fun deleteBefore(before: Long): Int
     @Query("DELETE FROM call_archive") suspend fun clear()
 }
+
+@Dao
+interface CallerMediaDao {
+    @Upsert suspend fun upsert(row: CallerMediaEntity)
+    @Query("SELECT * FROM caller_media WHERE lookupKey = :lookupKey") suspend fun get(lookupKey: String): CallerMediaEntity?
+    @Query("SELECT * FROM caller_media WHERE lookupKey = :lookupKey") fun observe(lookupKey: String): Flow<CallerMediaEntity?>
+    @Query("SELECT * FROM caller_media") suspend fun all(): List<CallerMediaEntity>
+    @Query("DELETE FROM caller_media WHERE lookupKey = :lookupKey") suspend fun delete(lookupKey: String)
+}

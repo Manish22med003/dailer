@@ -115,4 +115,16 @@
     <string name="editor_merge">Add to %1$s</string>
     <string name="editor_account_device_sub">Only on this phone</string>
     <string name="editor_account_sync_sub">Synced and backed up by this account</string>
+    <string name="caller_media">Calling screen</string>
+    <string name="caller_media_sub">Video, GIF or photo shown full screen when they call</string>
+    <string name="caller_media_choose">Choose video, GIF or photo</string>
+    <string name="caller_media_remove">Remove</string>
+    <string name="caller_media_video">Video</string>
+    <string name="caller_media_gif">Animated</string>
+    <string name="caller_media_photo">Photo</string>
+    <string name="caller_media_off">Off</string>
+    <string name="caller_media_saved">Calling screen updated</string>
+    <string name="caller_media_too_large">That file is too large (40 MB max). Try a shorter clip.</string>
+    <string name="caller_media_unsupported">That file type isn\'t supported</string>
+    <string name="caller_media_failed">Couldn\'t save that file</string>
 </resources>

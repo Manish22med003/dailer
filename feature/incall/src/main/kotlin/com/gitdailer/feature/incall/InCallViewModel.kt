@@ -30,7 +30,10 @@ class InCallViewModel @Inject constructor(
     private val sims: SimRepository,
     private val quickResponses: QuickResponsesRepository,
     private val reminders: ReminderScheduler,
+    private val callerMedia: com.gitdailer.data.local.CallerMediaRepository,
 ) : ViewModel() {
+    fun media(lookupKey: String): kotlinx.coroutines.flow.Flow<com.gitdailer.data.local.CallerMedia?> = callerMedia.observe(lookupKey)
+
     val state: StateFlow<InCallUiState> = controller.state.map { InCallUiState(it, InCallControls.from(it)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, InCallUiState(controller.state.value, InCallControls.from(controller.state.value)))
 

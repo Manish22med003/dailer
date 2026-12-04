@@ -95,10 +95,16 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
     BackHandler(enabled = primary?.state?.isIncomingRinging == true) { /* don't drop an incoming call on back */ }
     if (primary == null) return
     LaunchedEffect(primary.state) { if (primary.state != CallState.ACTIVE) keypad = false }
+    val mediaFlow = remember(primary.lookupKey, primary.isConference) {
+        primary.lookupKey?.takeUnless { primary.isConference }?.let(vm::media) ?: kotlinx.coroutines.flow.flowOf(null)
+    }
+    val loadedMedia by mediaFlow.collectAsStateWithLifecycle(null)
+    var mediaFailed by remember(loadedMedia) { mutableStateOf(false) }
+    val media = loadedMedia?.takeUnless { mediaFailed }
 
     GlassScaffold(
         Modifier.fillMaxSize(),
-        background = { CallBackground(primary) },
+        background = { CallBackground(primary, media) { mediaFailed = true } },
         foreground = {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
                 s.secondary?.let { sec ->
@@ -116,7 +122,7 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
                         }
                     }
                 }
-                Header(primary, vm, Modifier.weight(1f), onManage = { manageSheet = true }, childCount = s.children(primary).size)
+                Header(primary, vm, Modifier.weight(1f), onManage = { manageSheet = true }, childCount = s.children(primary).size, hasMedia = media != null)
                 if (keypad) {
                     Text(dtmf, style = DialerTheme.typography.title, color = Color.White, maxLines = 1, overflow = TextOverflow.StartEllipsis,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center)
@@ -181,9 +187,15 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
 }
 
 @Composable
-private fun CallBackground(c: CallSnapshot) {
+private fun CallBackground(c: CallSnapshot, media: com.gitdailer.data.local.CallerMedia?, onMediaError: () -> Unit) {
     val (top, bottom) = remember(c.lookupKey, c.number) { AvatarPalette.forKey(c.lookupKey ?: c.number) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top.copy(alpha = 0.9f), Color(0xFF050507), Color.Black)))) {
+        if (media != null) {
+            CallerMediaView(media, onError = onMediaError)
+            // Keep name, timer and controls legible over any footage.
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.1f), Color.Black.copy(alpha = 0.75f)))))
+            return@Box
+        }
         if (c.photoUri != null) {
             ContactAvatar(null, c.photoUri, c.lookupKey ?: c.number, 600.dp, Modifier.align(Alignment.TopCenter).blur(60.dp))
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
@@ -193,7 +205,7 @@ private fun CallBackground(c: CallSnapshot) {
 }
 
 @Composable
-private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onManage: () -> Unit, childCount: Int) {
+private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onManage: () -> Unit, childCount: Int, hasMedia: Boolean = false) {
     val context = LocalContext.current
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         c.simLabel?.let {
@@ -201,8 +213,10 @@ private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onM
                 modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
             Spacer(Modifier.height(16.dp))
         }
-        ContactAvatar(c.displayName, c.photoUri, c.lookupKey ?: c.number, 104.dp)
-        Spacer(Modifier.height(18.dp))
+        if (!hasMedia) {
+            ContactAvatar(c.displayName, c.photoUri, c.lookupKey ?: c.number, 104.dp)
+            Spacer(Modifier.height(18.dp))
+        }
         Text(vm.title(c), style = DialerTheme.typography.display, color = Color.White, textAlign = TextAlign.Center, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
         val detail = listOfNotNull(

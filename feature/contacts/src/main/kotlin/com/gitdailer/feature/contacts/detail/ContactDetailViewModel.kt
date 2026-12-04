@@ -44,8 +44,17 @@ class ContactDetailViewModel @Inject constructor(
     private val sims: SimRepository,
     private val blocked: BlockedNumbersRepository,
     private val numbers: PhoneNumbers,
+    private val callerMediaRepo: com.gitdailer.data.local.CallerMediaRepository,
 ) : ViewModel() {
     val lookupKey: String = savedState.get<String>("lookupKey").orEmpty()
+
+    /** Video / GIF / photo shown full-screen when this contact calls. */
+    val callerMedia: StateFlow<com.gitdailer.data.local.CallerMedia?> = callerMediaRepo.observe(lookupKey)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setCallerMedia(uri: android.net.Uri, done: (com.gitdailer.data.local.CallerMediaResult) -> Unit) =
+        viewModelScope.launch { done(callerMediaRepo.set(lookupKey, uri)) }
+    fun removeCallerMedia() = viewModelScope.launch { callerMediaRepo.remove(lookupKey) }
     private val refresh = MutableStateFlow(0)
 
     val state: StateFlow<ContactDetailUiState> = combine(

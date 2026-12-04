@@ -86,6 +86,19 @@ fun ContactDetailScreen(
     val listState = rememberLazyListState()
     val colors = DialerTheme.colors
     var simSheet by remember { mutableStateOf(false) }
+    var mediaSheet by remember { mutableStateOf(false) }
+    val callerMedia by vm.callerMedia.collectAsStateWithLifecycle()
+    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.setCallerMedia(uri) { r ->
+            val msg = when (r) {
+                is com.gitdailer.data.local.CallerMediaResult.Saved -> R.string.caller_media_saved
+                com.gitdailer.data.local.CallerMediaResult.TooLarge -> R.string.caller_media_too_large
+                com.gitdailer.data.local.CallerMediaResult.Unsupported -> R.string.caller_media_unsupported
+                com.gitdailer.data.local.CallerMediaResult.Failed -> R.string.caller_media_failed
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
     var confirmDelete by remember { mutableStateOf(false) }
     var noteEditor by remember { mutableStateOf<ContactNote?>(null) }
     var newNote by rememberSaveable { mutableStateOf(false) }
@@ -259,6 +272,17 @@ fun ContactDetailScreen(
                             value = s.sims.firstOrNull { it.key == s.simPreference }?.label ?: stringResource(R.string.contact_sim_auto))
                         RowSeparator(inset = 64.dp)
                     }
+                    SettingsNavRow(
+                        stringResource(R.string.caller_media), { mediaSheet = true }, icon = DialerIcons.Video,
+                        value = stringResource(when (callerMedia?.kind) {
+                            com.gitdailer.data.local.CallerMediaKind.VIDEO -> R.string.caller_media_video
+                            com.gitdailer.data.local.CallerMediaKind.ANIMATED -> R.string.caller_media_gif
+                            com.gitdailer.data.local.CallerMediaKind.IMAGE -> R.string.caller_media_photo
+                            null -> R.string.caller_media_off
+                        }),
+                        subtitle = stringResource(R.string.caller_media_sub),
+                    )
+                    RowSeparator(inset = 64.dp)
                     if (!c.isReadOnly) {
                         SettingsNavRow(stringResource(R.string.ringtone), {
                             ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
@@ -304,6 +328,14 @@ fun ContactDetailScreen(
         )
     }
 
+    if (mediaSheet) {
+        ActionSheet(stringResource(R.string.caller_media), stringResource(R.string.caller_media_sub), buildList {
+            add(SheetAction(stringResource(R.string.caller_media_choose), DialerIcons.Video) {
+                mediaPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+            })
+            if (callerMedia != null) add(SheetAction(stringResource(R.string.caller_media_remove), DialerIcons.Delete, destructive = true) { vm.removeCallerMedia() })
+        }) { mediaSheet = false }
+    }
     if (simSheet) {
         ActionSheet(stringResource(R.string.sim_for_contact), null, buildList {
             add(SheetAction(stringResource(R.string.contact_sim_auto), DialerIcons.Sim) { vm.setSim(null) })
