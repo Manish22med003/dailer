@@ -19,6 +19,23 @@ class ProtectionEngineTest {
         assertThat(eval(facts()).action).isEqualTo(RuleAction.ALLOW)
     }
 
+    @Test fun `second call within 3 minutes breaks through quiet hours and unknown silencing`() {
+        val quiet = defaults.copy(quietHoursEnabled = true, silenceUnknown = true)
+        val night = 23 * 60
+        assertThat(eval(facts(minute = night), s = quiet).action).isEqualTo(RuleAction.SILENCE)
+        val again = eval(facts(minute = night) { copy(calledInLast3Min = true, hasCalledBefore = true) }, s = quiet)
+        assertThat(again.action).isEqualTo(RuleAction.ALLOW)
+        assertThat(again.primaryReason?.code).isEqualTo(ReasonCode.REPEAT_CALL_BREAKTHROUGH)
+        // Off: stays silenced.
+        assertThat(eval(facts(minute = night) { copy(calledInLast3Min = true) }, s = quiet.copy(repeatCallersRing = false)).action).isEqualTo(RuleAction.SILENCE)
+    }
+
+    @Test fun `repeat calls never lift user rules or hidden silencing`() {
+        val rule = BlockRule(id = 1, match = RuleMatch.PREFIX, pattern = "+1415", action = RuleAction.SILENCE)
+        assertThat(eval(facts { copy(calledInLast3Min = true) }, listOf(rule)).action).isEqualTo(RuleAction.SILENCE)
+        assertThat(eval(facts(hidden = true, number = "") { copy(calledInLast3Min = true) }, s = defaults.copy(silenceHidden = true)).action).isEqualTo(RuleAction.SILENCE)
+    }
+
     @Test fun `emergency beats everything including system block`() {
         val v = eval(facts { copy(isEmergency = true, systemBlocked = true) }, listOf(BlockRule(match = RuleMatch.HIDDEN, action = RuleAction.BLOCK)))
         assertThat(v.action).isEqualTo(RuleAction.ALLOW)

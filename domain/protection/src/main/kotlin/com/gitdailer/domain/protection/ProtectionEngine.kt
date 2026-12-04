@@ -40,6 +40,8 @@ data class CallFacts(
     val unansweredBefore: Int = 0,
     /** Earlier calls from this number that were answered and lasted 30 s or more. */
     val realConversations: Int = 0,
+    /** This number already called in the last 3 minutes (the "it might be urgent" signal). */
+    val calledInLast3Min: Boolean = false,
 )
 
 enum class LineType { MOBILE, FIXED, TOLL_FREE, PREMIUM_RATE, SHARED_COST, VOIP, UNKNOWN }
@@ -110,6 +112,14 @@ object ProtectionEngine {
             signals += RuleAction.SILENCE to Reason(ReasonCode.QUIET_HOURS)
         }
 
+        // Repeated calls: like a person who rings twice because it's urgent. Lifts only the "quiet"
+        // silencers (quiet hours, unknown callers); rules, reports and spam warnings still apply.
+        var breakthrough = false
+        if (settings.repeatCallersRing && facts.calledInLast3Min && !facts.isHidden) {
+            val lifted = signals.removeAll { it.first == RuleAction.SILENCE && it.second.code in LIFTABLE }
+            breakthrough = lifted
+        }
+        if (signals.isEmpty() && breakthrough) return Verdict(RuleAction.ALLOW, listOf(Reason(ReasonCode.REPEAT_CALL_BREAKTHROUGH)))
         if (signals.isEmpty()) {
             val info = if (facts.verification == Verification.PASSED) listOf(Reason(ReasonCode.NETWORK_VERIFIED)) else emptyList()
             return Verdict(RuleAction.ALLOW, info)
@@ -117,11 +127,13 @@ object ProtectionEngine {
         val worst = signals.maxOf { it.first.severity }
         val action = RuleAction.entries.first { it.severity == worst }
         // Most severe reasons first, then the rest, without duplicates.
-        val reasons = signals.sortedByDescending { it.first.severity }.map { it.second }.distinct()
+        val reasons = signals.sortedByDescending { it.first.severity }.map { it.second }.distinct() +
+            listOfNotNull(Reason(ReasonCode.REPEAT_CALL_BREAKTHROUGH).takeIf { breakthrough })
         return Verdict(action, reasons)
     }
 
     const val REPEATED_SHORT_CALLS_THRESHOLD = 3
+    private val LIFTABLE = setOf(ReasonCode.QUIET_HOURS, ReasonCode.UNKNOWN_NUMBER)
 
     private val RuleAction.severity: Int get() = when (this) {
         RuleAction.ALLOW -> 0

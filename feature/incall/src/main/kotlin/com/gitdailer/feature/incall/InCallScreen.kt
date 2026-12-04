@@ -340,6 +340,7 @@ private fun reasonText(code: ReasonCode): String = stringResource(
         ReasonCode.FIRST_TIME_CALLER -> R.string.incall_reason_first_time
         ReasonCode.LIKELY_SPAM -> R.string.incall_reason_likely_spam
         ReasonCode.QUIET_HOURS -> R.string.reason_quiet
+        ReasonCode.REPEAT_CALL_BREAKTHROUGH -> R.string.incall_reason_repeat_call
         ReasonCode.USER_BLOCK_RULE, ReasonCode.PREFIX_RULE, ReasonCode.COUNTRY_RULE -> R.string.incall_reason_rule
         else -> R.string.reason_other
     },

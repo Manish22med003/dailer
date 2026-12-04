@@ -52,6 +52,8 @@ data class ProtectionSettings(
     /** On-device spam score (pattern model, no lookups); can only warn. */
     val spamGuard: Boolean = true,
     val quietHoursEnabled: Boolean = false,
+    /** A second call from the same number within 3 minutes rings even when quiet hours or unknown-caller silencing would mute it. */
+    val repeatCallersRing: Boolean = true,
     /** Minutes after midnight. */
     val quietHoursStart: Int = 22 * 60,
     val quietHoursEnd: Int = 7 * 60,

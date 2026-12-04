@@ -86,4 +86,5 @@
     <string name="name_from_network">name from network</string>
     <string name="series_telemarketing">Telemarketer · TRAI 140 series</string>
     <string name="series_service">Registered bank or service · TRAI 160 series</string>
+    <string name="incall_reason_repeat_call">Called twice in 3 minutes, so it\'s ringing</string>
 </resources>

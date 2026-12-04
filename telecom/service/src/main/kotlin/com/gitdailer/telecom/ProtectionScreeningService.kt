@@ -107,6 +107,7 @@ class ProtectionScreeningService : CallScreeningService() {
             } else Verification.NOT_VERIFIED,
             recentShortCalls = history.count { now - it.date < 3_600_000L && (it.type == CallType.MISSED || it.durationSeconds < 10) },
             hasCalledBefore = history.isNotEmpty(),
+            calledInLast3Min = history.any { now - it.date in 0..180_000L },
             minuteOfDay = LocalTime.now().let { it.hour * 60 + it.minute },
             lineType = if (hidden) LineType.UNKNOWN else lineType(numbers.lineTypeName(number, region)),
             isInternational = !hidden && numbers.isInternational(number, region),

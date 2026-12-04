@@ -135,6 +135,9 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                     RowSeparator(inset = 16.dp)
                     SettingsNavRow(stringResource(R.string.quiet_to), { timeFor = 1 }, value = minuteLabel(p.quietHoursEnd))
                 }
+                RowSeparator(inset = 16.dp)
+                SettingsToggleRow(stringResource(R.string.repeat_callers), p.repeatCallersRing, { v -> settingsVm.protection { it.copy(repeatCallersRing = v) } },
+                    subtitle = stringResource(R.string.repeat_callers_sub), enabled = p.enabled)
             }
         }
         item { SectionHeader(stringResource(R.string.rules)) }

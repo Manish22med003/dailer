@@ -32,4 +32,7 @@
     <string name="duration_seconds" tools:ignore="PluralsCandidate">%1$d sec</string>
     <string name="duration_minutes" tools:ignore="PluralsCandidate">%1$d min %2$d sec</string>
     <string name="duration_hours" tools:ignore="PluralsCandidate">%1$d hr %2$d min</string>
+    <string name="warning_late_title">It\'s late there</string>
+    <string name="warning_late_body">It\'s %1$s in %2$s. Call anyway?</string>
+    <string name="warning_their_time">Their time: %1$s</string>
 </resources>

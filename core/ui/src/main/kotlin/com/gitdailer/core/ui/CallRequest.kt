@@ -29,8 +29,12 @@ data class CallRequest(
 
 sealed interface CallPrompt {
     data class ChooseSim(val request: CallRequest, val accounts: List<SimAccount>, val suggested: SimAccount?, val suggestionIsCountry: Boolean) : CallPrompt
-    data class Warning(val request: CallRequest, val kind: Kind, val simLabel: String, val country: String?) : CallPrompt {
-        enum class Kind { ROAMING, INTERNATIONAL }
+    data class Warning(
+        val request: CallRequest, val kind: Kind, val simLabel: String, val country: String?,
+        /** The other person's local time, e.g. "2:15 AM", when it can be known. */
+        val theirTime: String? = null,
+    ) : CallPrompt {
+        enum class Kind { ROAMING, INTERNATIONAL, LATE_NIGHT }
     }
     data object NeedsPermission : CallPrompt
     data class Error(val kind: ErrorKind) : CallPrompt
@@ -123,10 +127,18 @@ class CallRequestViewModel @Inject constructor(
             return CallPrompt.Warning(r, CallPrompt.Warning.Kind.ROAMING, sim.label, null)
         }
         val simRegion = sim.countryIso ?: sims.regionIso(sim.key)
-        if (b.internationalWarnings && numbers.isInternational(r.number, simRegion) && !warnings.isDismissed(k, CallPrompt.Warning.Kind.INTERNATIONAL.name)) {
+        if (b.internationalWarnings && numbers.isInternational(r.number, simRegion)) {
             val region = numbers.regionOf(r.number, simRegion)
             val country = region?.let { Locale("", it).displayCountry }?.takeIf { it.isNotBlank() }
-            return CallPrompt.Warning(r, CallPrompt.Warning.Kind.INTERNATIONAL, sim.label, country)
+            val theirs = numbers.localTime(r.number, simRegion)
+            val theirTime = theirs?.let { java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).format(it).replace('\u202F', ' ') }
+            if (!warnings.isDismissed(k, CallPrompt.Warning.Kind.INTERNATIONAL.name)) {
+                return CallPrompt.Warning(r, CallPrompt.Warning.Kind.INTERNATIONAL, sim.label, country, theirTime)
+            }
+            // Even after "don't warn again", still flag waking someone up (10 PM – 7 AM their time).
+            if (theirs != null && (theirs.hour >= 22 || theirs.hour < 7)) {
+                return CallPrompt.Warning(r, CallPrompt.Warning.Kind.LATE_NIGHT, sim.label, country, theirTime)
+            }
         }
         return null
     }

@@ -92,6 +92,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.warnShort] = n.warnRepeatedShortCalls
         p[K.spamGuard] = n.spamGuard
         p[K.quietOn] = n.quietHoursEnabled
+        p[K.repeatRing] = n.repeatCallersRing
         p[K.quietStart] = n.quietHoursStart
         p[K.quietEnd] = n.quietHoursEnd
     } }
@@ -151,13 +152,14 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val warnShort = booleanPreferencesKey("warn_short")
         val spamGuard = booleanPreferencesKey("spam_guard")
         val quietOn = booleanPreferencesKey("quiet_on")
+        val repeatRing = booleanPreferencesKey("repeat_callers_ring")
         val quietStart = intPreferencesKey("quiet_start")
         val quietEnd = intPreferencesKey("quiet_end")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
             confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, protEnabled,
-            silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, onboardingDone)
+            silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone)
         val strings = listOf(themeMode, accent, keypadStyle, haptics)
         val ints = listOf(quietStart, quietEnd)
     }
@@ -209,6 +211,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             warnRepeatedShortCalls = this[K.warnShort] ?: d.warnRepeatedShortCalls,
             spamGuard = this[K.spamGuard] ?: d.spamGuard,
             quietHoursEnabled = this[K.quietOn] ?: d.quietHoursEnabled,
+            repeatCallersRing = this[K.repeatRing] ?: d.repeatCallersRing,
             quietHoursStart = this[K.quietStart] ?: d.quietHoursStart,
             quietHoursEnd = this[K.quietEnd] ?: d.quietHoursEnd,
         )

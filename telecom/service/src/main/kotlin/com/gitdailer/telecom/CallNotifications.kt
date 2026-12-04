@@ -155,6 +155,7 @@ class CallNotifications @Inject constructor(
             ReasonCode.FIRST_TIME_CALLER -> R.string.reason_first_time
             ReasonCode.LIKELY_SPAM -> R.string.reason_likely_spam
             ReasonCode.QUIET_HOURS -> R.string.reason_quiet_hours
+            ReasonCode.REPEAT_CALL_BREAKTHROUGH -> R.string.reason_repeat_call
             ReasonCode.REPORTED_BY_YOU -> R.string.reason_reported
             ReasonCode.SYSTEM_BLOCKED -> R.string.reason_blocked
             else -> R.string.reason_rule

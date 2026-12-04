@@ -53,4 +53,5 @@
     <string name="reason_blocked">blocked number</string>
     <string name="reason_rule">your rule</string>
     <string name="reason_likely_spam">looks like spam</string>
+    <string name="reason_repeat_call">Called again</string>
 </resources>

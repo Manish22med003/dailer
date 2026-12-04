@@ -73,6 +73,22 @@ class PhoneNumbers(private val util: PhoneNumberUtil = PhoneNumberUtil.getInstan
         }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
+    /**
+     * The other person's local time, for numbers whose time zones all agree right now (one country
+     * zone, or a region whose zones share the offset). Null for ambiguous numbers (e.g. a US mobile
+     * that could be in any of six zones).
+     */
+    fun localTime(number: String, regionIso: String?, now: java.time.Instant = java.time.Instant.now()): java.time.ZonedDateTime? {
+        val parsed = parse(number, regionIso) ?: return null
+        if (!util.isValidNumber(parsed)) return null
+        val zones = runCatching { com.google.i18n.phonenumbers.PhoneNumberToTimeZonesMapper.getInstance().getTimeZonesForNumber(parsed) }
+            .getOrNull().orEmpty()
+            .mapNotNull { runCatching { java.time.ZoneId.of(it) }.getOrNull() }
+        if (zones.isEmpty()) return null
+        val offsets = zones.map { it.rules.getOffset(now) }.toSet()
+        return if (offsets.size == 1) now.atZone(zones.first()) else null
+    }
+
     /** Loose equality used for grouping and caller matching. */
     fun isSameNumber(a: String, b: String, regionIso: String?): Boolean {
         if (a == b) return true

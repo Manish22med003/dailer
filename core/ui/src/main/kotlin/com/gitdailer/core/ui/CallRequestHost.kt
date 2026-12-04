@@ -156,14 +156,22 @@ private fun WarningDialog(w: CallPrompt.Warning, onDismiss: () -> Unit, onConfir
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(DialerIcons.Warning, null, tint = colors.warning) },
-        title = { Text(stringResource(if (w.kind == CallPrompt.Warning.Kind.ROAMING) R.string.warning_roaming_title else R.string.warning_international_title)) },
+        title = { Text(stringResource(when (w.kind) {
+            CallPrompt.Warning.Kind.ROAMING -> R.string.warning_roaming_title
+            CallPrompt.Warning.Kind.INTERNATIONAL -> R.string.warning_international_title
+            CallPrompt.Warning.Kind.LATE_NIGHT -> R.string.warning_late_title
+        })) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    if (w.kind == CallPrompt.Warning.Kind.ROAMING) stringResource(R.string.warning_roaming_body, w.simLabel)
-                    else stringResource(R.string.warning_international_body, w.country ?: "?", w.simLabel),
-                )
-                Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Checkbox) { dontWarn = !dontWarn }, verticalAlignment = Alignment.CenterVertically) {
+                Text(when (w.kind) {
+                    CallPrompt.Warning.Kind.ROAMING -> stringResource(R.string.warning_roaming_body, w.simLabel)
+                    CallPrompt.Warning.Kind.INTERNATIONAL -> stringResource(R.string.warning_international_body, w.country ?: "?", w.simLabel)
+                    CallPrompt.Warning.Kind.LATE_NIGHT -> stringResource(R.string.warning_late_body, w.theirTime ?: "", w.country ?: "?")
+                })
+                if (w.kind == CallPrompt.Warning.Kind.INTERNATIONAL && w.theirTime != null) {
+                    Text(stringResource(R.string.warning_their_time, w.theirTime), style = DialerTheme.typography.footnote, color = colors.textSecondary)
+                }
+                if (w.kind != CallPrompt.Warning.Kind.LATE_NIGHT) Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Checkbox) { dontWarn = !dontWarn }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = dontWarn, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = colors.accent))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.dont_warn_again), style = DialerTheme.typography.footnote)
