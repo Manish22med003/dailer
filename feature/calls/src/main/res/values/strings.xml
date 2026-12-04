@@ -120,4 +120,21 @@
     <string name="stats_seconds_short">%1$ds</string>
     <string name="stats_minutes_short">%1$dm</string>
     <string name="stats_hours_short">%1$dh %2$dm</string>
+    <string name="ask_hint">Ask about your calls</string>
+    <string name="ask_clear">Clear question</string>
+    <string name="ask_example_top">Who did I talk to most this month?</string>
+    <string name="ask_example_missed">Missed calls this week</string>
+    <string name="ask_example_time">How long did I talk today?</string>
+    <string name="ask_example_long">Calls longer than 30 minutes</string>
+    <string name="ask_not_understood">Try asking about people, missed calls, talk time or a period, like “who called me most last week”.</string>
+    <string name="ask_nothing">No matching calls</string>
+    <string name="ask_top_headline">%1$s is at the top</string>
+    <string name="ask_talk_headline">%1$s across %2$s</string>
+    <string name="ask_longest_headline">%1$s with %2$s</string>
+    <string name="ask_last_headline">%1$s, %2$s</string>
+    <string name="ask_on_device_ai">understood by on-device AI</string>
+    <string name="ask_last_week">Last week</string>
+    <string name="ask_last_month">Last month</string>
+    <string name="ask_last_year">Last year</string>
+    <string name="ask_all_time">All time</string>
 </resources>

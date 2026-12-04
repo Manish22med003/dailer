@@ -21,6 +21,25 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.Role
+import com.gitdailer.core.model.CallType
+import com.gitdailer.data.calllog.stats.HistoryAnswer
+import com.gitdailer.data.calllog.stats.QueryIntent
+import com.gitdailer.data.calllog.stats.StatCall
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -84,6 +103,7 @@ fun StatsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: StatsVi
                 item { EmptyState(DialerIcons.Dashboard, stringResource(R.string.stats_title), stringResource(R.string.stats_no_permission)) }
                 return@LazyColumn
             }
+            item { AskCard(s.ask, vm::setQuestion, vm::ask, vm::clearAsk, s, onOpenContact) }
             item {
                 val periods = StatsPeriod.entries
                 SegmentedControl(
@@ -336,5 +356,151 @@ private fun talkTime(seconds: Long): String {
         minutes < 1 -> stringResource(R.string.stats_seconds_short, seconds)
         minutes < 60 -> stringResource(R.string.stats_minutes_short, minutes)
         else -> stringResource(R.string.stats_hours_short, minutes / 60, minutes % 60)
+    }
+}
+
+@Composable
+private fun AskCard(
+    ask: AskState, onChange: (String) -> Unit, onAsk: (String) -> Unit, onClear: () -> Unit,
+    s: StatsUiState, onOpenContact: (String) -> Unit,
+) {
+    val colors = DialerTheme.colors
+    val focus = LocalFocusManager.current
+    Column(Modifier.padding(top = 4.dp, bottom = 8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(46.dp)
+                .clip(RoundedCornerShape(14.dp)).background(colors.keypadKey).padding(start = 12.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(DialerIcons.Sparkle, null, tint = colors.accent, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.weight(1f)) {
+                val hint = stringResource(R.string.ask_hint)
+                if (ask.question.isEmpty()) Text(hint, style = DialerTheme.typography.body, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicTextField(
+                    value = ask.question, onValueChange = onChange, singleLine = true,
+                    textStyle = DialerTheme.typography.body.copy(color = colors.textPrimary),
+                    cursorBrush = SolidColor(colors.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); onAsk(ask.question) }),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
+                )
+            }
+            when {
+                ask.busy -> CircularProgressIndicator(Modifier.size(18.dp).padding(end = 4.dp), color = colors.accent, strokeWidth = 2.dp)
+                ask.question.isNotEmpty() -> Icon(
+                    DialerIcons.Clear, stringResource(R.string.ask_clear), tint = colors.textTertiary,
+                    modifier = Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button) { onClear() }.padding(6.dp),
+                )
+            }
+        }
+        if (ask.answer == null && !ask.notUnderstood) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(R.string.ask_example_top, R.string.ask_example_missed, R.string.ask_example_time, R.string.ask_example_long).forEach { id ->
+                    val text = stringResource(id)
+                    Text(
+                        text, style = DialerTheme.typography.footnote, color = colors.textSecondary,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(colors.surface)
+                            .clickable(role = Role.Button) { focus.clearFocus(); onChange(text); onAsk(text) }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
+        AnimatedVisibility(ask.notUnderstood, enter = fadeIn() + expandVertically()) {
+            Text(stringResource(R.string.ask_not_understood), style = DialerTheme.typography.footnote, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp))
+        }
+        val answer = ask.answer
+        AnimatedVisibility(answer != null, enter = fadeIn() + expandVertically()) {
+            if (answer != null) AnswerView(answer, ask.usedAi, s, onOpenContact)
+        }
+    }
+}
+
+@Composable
+private fun AnswerView(a: HistoryAnswer, usedAi: Boolean, s: StatsUiState, onOpenContact: (String) -> Unit) {
+    val colors = DialerTheme.colors
+    val ctx = LocalContext.current
+    fun date(c: StatCall) = DateUtils.getRelativeDateTimeString(ctx, c.date, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0).toString()
+    val headline: String = when (a.query.intent) {
+        QueryIntent.TOP_BY_CALLS, QueryIntent.TOP_BY_TIME ->
+            if (a.people.isEmpty()) stringResource(R.string.ask_nothing) else stringResource(R.string.ask_top_headline, a.people.first().label)
+        QueryIntent.COUNT -> pluralStringResource(R.plurals.stats_calls_count, a.count, a.count)
+        QueryIntent.TALK_TIME -> stringResource(R.string.ask_talk_headline, talkTime(a.talkSeconds), pluralStringResource(R.plurals.stats_calls_count, a.count, a.count))
+        QueryIntent.LONGEST -> a.longest?.let { stringResource(R.string.ask_longest_headline, talkTime(it.durationSeconds), it.label) } ?: stringResource(R.string.ask_nothing)
+        QueryIntent.LAST_CALL -> a.last?.let { stringResource(R.string.ask_last_headline, it.label, date(it)) } ?: stringResource(R.string.ask_nothing)
+        QueryIntent.LIST -> if (a.count == 0) stringResource(R.string.ask_nothing) else pluralStringResource(R.plurals.stats_calls_count, a.count, a.count)
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(headline, style = DialerTheme.typography.headline, color = colors.textPrimary, modifier = Modifier.padding(horizontal = 24.dp))
+        Text(
+            scope(a) + if (usedAi) " · " + stringResource(R.string.ask_on_device_ai) else "",
+            style = DialerTheme.typography.footnote, color = colors.textTertiary, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+        )
+        Spacer(Modifier.height(6.dp))
+        when (a.query.intent) {
+            QueryIntent.TOP_BY_CALLS -> if (a.people.isNotEmpty()) TopList(a.people, byTime = false, s, onOpenContact)
+            QueryIntent.TOP_BY_TIME -> if (a.people.isNotEmpty()) TopList(a.people, byTime = true, s, onOpenContact)
+            QueryIntent.LONGEST -> a.longest?.let { CallRows(listOf(it), ::date) }
+            QueryIntent.LAST_CALL -> a.last?.let { CallRows(listOf(it), ::date) }
+            QueryIntent.LIST -> if (a.calls.isNotEmpty()) CallRows(a.calls.take(8), ::date)
+            else -> Unit
+        }
+    }
+}
+
+@Composable
+private fun scope(a: HistoryAnswer): String {
+    val q = a.query
+    val parts = buildList {
+        q.period?.let { p ->
+            add(
+                when (p) {
+                    StatsPeriod.DAY -> stringResource(if (q.offset == 0) R.string.stats_today else R.string.stats_yesterday)
+                    StatsPeriod.WEEK -> stringResource(if (q.offset == 0) R.string.stats_this_week else R.string.ask_last_week)
+                    StatsPeriod.MONTH -> stringResource(if (q.offset == 0) R.string.stats_this_month else R.string.ask_last_month)
+                    StatsPeriod.YEAR -> stringResource(if (q.offset == 0) R.string.stats_this_year else R.string.ask_last_year)
+                },
+            )
+        } ?: add(stringResource(R.string.ask_all_time))
+        q.type?.let {
+            add(
+                when (it) {
+                    CallType.MISSED -> stringResource(R.string.stats_missed)
+                    CallType.OUTGOING -> stringResource(R.string.stats_outgoing)
+                    CallType.REJECTED, CallType.BLOCKED -> stringResource(R.string.stats_declined)
+                    else -> stringResource(R.string.stats_incoming)
+                },
+            )
+        }
+        q.person?.let { add(it) }
+        q.minSeconds?.let { add("≥ " + talkTime(it)) }
+        q.maxSeconds?.let { add("≤ " + talkTime(it)) }
+    }
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun CallRows(calls: List<StatCall>, date: (StatCall) -> String) {
+    val colors = DialerTheme.colors
+    GroupedSection {
+        calls.forEachIndexed { i, c ->
+            if (i > 0) RowSeparator(16.dp)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val (icon, tint) = when (c.type) {
+                    CallType.MISSED -> DialerIcons.Missed to colors.missed
+                    CallType.OUTGOING -> DialerIcons.Outgoing to colors.textSecondary
+                    CallType.REJECTED, CallType.BLOCKED -> DialerIcons.Rejected to colors.textSecondary
+                    else -> DialerIcons.Incoming to colors.textSecondary
+                }
+                Icon(icon, null, tint = tint, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(c.label, style = DialerTheme.typography.body, color = if (c.type == CallType.MISSED) colors.missed else colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(date(c), style = DialerTheme.typography.footnote, color = colors.textSecondary, maxLines = 1)
+                }
+                if (c.durationSeconds > 0) Text(talkTime(c.durationSeconds), style = DialerTheme.typography.footnote, color = colors.textSecondary)
+            }
+        }
     }
 }

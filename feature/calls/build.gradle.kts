@@ -10,5 +10,6 @@ dependencies {
     implementation(project(":data:local"))
     implementation(project(":data:blocking"))
     implementation(project(":data:preferences"))
+    implementation(project(":core:ai"))
     implementation(libs.androidx.activity.compose)
 }

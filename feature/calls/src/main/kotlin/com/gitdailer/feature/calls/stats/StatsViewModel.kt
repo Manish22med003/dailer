@@ -13,6 +13,10 @@ import com.gitdailer.data.calllog.stats.CallStats
 import com.gitdailer.data.calllog.stats.CallStatsCalculator
 import com.gitdailer.data.calllog.stats.StatCall
 import com.gitdailer.data.calllog.stats.StatsPeriod
+import com.gitdailer.data.calllog.stats.HistoryAnswer
+import com.gitdailer.data.calllog.stats.HistoryQueryParser
+import com.gitdailer.data.calllog.stats.HistoryQueryRunner
+import com.gitdailer.core.ai.OnDeviceAi
 import com.gitdailer.data.contacts.ContactsRepository
 import com.gitdailer.data.sim.CallSource
 import com.gitdailer.data.sim.CallSourceResolver
@@ -46,6 +50,16 @@ data class StatsUiState(
     val firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
     /** Contact photos/lookup keys for the top lists, by person key. */
     val contacts: Map<String, ContactSummary> = emptyMap(),
+    val ask: AskState = AskState(),
+)
+
+data class AskState(
+    val question: String = "",
+    val busy: Boolean = false,
+    val answer: HistoryAnswer? = null,
+    /** True when the on-device model interpreted the question. */
+    val usedAi: Boolean = false,
+    val notUnderstood: Boolean = false,
 )
 
 @HiltViewModel
@@ -57,6 +71,7 @@ class StatsViewModel @Inject constructor(
     private val numbers: PhoneNumbers,
     private val sims: SimRepository,
     private val sources: CallSourceResolver,
+    private val ai: OnDeviceAi,
 ) : ViewModel() {
     private val _state = MutableStateFlow(StatsUiState(firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek))
     val state: StateFlow<StatsUiState> = _state.asStateFlow()
@@ -85,6 +100,31 @@ class StatsViewModel @Inject constructor(
     fun setPeriod(p: StatsPeriod) { _state.update { it.copy(period = p, offset = 0) }; recompute() }
     fun step(delta: Int) { _state.update { it.copy(offset = (it.offset + delta).coerceAtMost(0)) }; recompute() }
     fun setMetric(m: StatsMetric) = _state.update { it.copy(metric = m) }
+
+    fun setQuestion(q: String) = _state.update { it.copy(ask = it.ask.copy(question = q)) }
+
+    /** Answers a natural-language question with the rule parser, refined by the on-device model when available. */
+    fun ask(question: String = _state.value.ask.question) {
+        val text = question.trim()
+        if (text.isEmpty()) { _state.update { it.copy(ask = AskState()) }; return }
+        _state.update { it.copy(ask = it.ask.copy(question = text, busy = true, notUnderstood = false)) }
+        viewModelScope.launch(default) {
+            val names = calls.asSequence().filter { it.key.isNotEmpty() }.map { it.label }.distinct().toList()
+            var query = HistoryQueryParser.parse(text, names)
+            var usedAi = false
+            if (!query.confident) {
+                ai.complete(HistoryQueryParser.aiPrompt(text), timeoutMs = 6_000)
+                    ?.let { HistoryQueryParser.fromAiJson(it, names) }
+                    ?.let { query = it; usedAi = true }
+            }
+            val answer = if (query.confident || usedAi) {
+                HistoryQueryRunner.run(query, calls, System.currentTimeMillis(), ZoneId.systemDefault())
+            } else null
+            _state.update { it.copy(ask = it.ask.copy(busy = false, answer = answer, usedAi = usedAi, notUnderstood = answer == null)) }
+        }
+    }
+
+    fun clearAsk() = _state.update { it.copy(ask = AskState()) }
 
     fun clearHistory() {
         viewModelScope.launch {

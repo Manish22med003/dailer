@@ -116,6 +116,13 @@ open class ScreenshotCapture {
             compose.waitUntil(5_000) { compose.onAllNodesWithText("Talk time").fetchSemanticsNodes().isNotEmpty() }
             compose.waitForIdle(); save("7-stats-week")
             compose.onNodeWithText("Month").performClick(); compose.waitForIdle(); save("8-stats-month")
+            compose.onNodeWithText("Who did I talk to most this month?").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("is at the top", substring = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle(); save("8b-stats-ask")
+            compose.onNodeWithContentDescription("Clear question").performClick()
+            compose.onNodeWithText("Missed calls this week").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("This week · Missed", substring = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle(); save("8c-stats-ask-missed")
         }
     }
 }
