@@ -5,7 +5,33 @@ Play pack sent (owner's chat, not in git): unsigned phone AAB 1.0.0 (2), watch A
 **232 unit tests and lint pass** on the current branch. Nothing has been tested on a physical phone by
 the developer; only the owner's phone.
 
-## ▶▶ NOW (2026-12-05): rebuild the SAME code as versionCode 3. Nothing else changes
+## ▶▶▶ NOW (2026-12-05, owner approved): item 25, privacy policy link in the app → versionCode 4
+
+Play's review requires the privacy policy to be **accessible from within the app**. The app has no link
+to it (grep: no `dailer.giantrock.org/privacy` anywhere). Version 3 is NOT submitted yet. The owner will
+replace it with version 4 in the same release. Small change only:
+
+1. **Settings → About** (`SupportPages.kt` `AboutPage`, near the "Private by design" banner at line ~181):
+   add two rows that open the browser (`Intent.ACTION_VIEW`, catch `ActivityNotFoundException`):
+   - "Privacy policy" → `https://dailer.giantrock.org/privacy`
+   - "Delete account and data" → `https://dailer.giantrock.org/delete-account`
+2. **Onboarding** (first screen): a small text link "Privacy policy" under the welcome text, same URL.
+   This is Play's "prominent disclosure" point before the call-log permission.
+3. **Settings → Account**: the existing giantrock.org/delete-account link (item 20) should point to
+   `https://dailer.giantrock.org/delete-account`. The owner dropped the shared giantrock.org page;
+   `giantrock.org/delete-account` returns 404.
+4. Strings in `values/strings.xml` (+ any translations present). Put the URLs in ONE constant
+   (e.g. `core/common` `Links.PRIVACY`, `Links.DELETE_ACCOUNT`). Add a unit test that the constants are the
+   https URLs above.
+5. `testDebugUnitTest lintDebug` green, then build like item 16 but **`-PappVersionCode=4`** (wear
+   **100004**), unsigned, into a NEW folder `release/1.0.0-4/`:
+   `git-dailer-1.0.0-4-unsigned.aab`, `git-dailer-1.0.0-4-unsigned.apk`,
+   `git-dailer-wear-1.0.0-100004-unsigned.aab`, `mapping.txt`, `mapping-wear.txt`.
+   Delete the AAB/APK in `release/1.0.0-3/` (keep the mappings). Push.
+
+The owner signs with `sign-dailer-4.cmd` on the PC.
+
+## ▶▶ DONE: rebuild the SAME code as versionCode 3. Nothing else changes
 
 Play already holds versionCode 2: the owner uploaded the first signed build, from before item 23. The final
 code (commit `495b489` + docs) must go out as **versionCode 3, versionName 1.0.0**. **No code changes.**
