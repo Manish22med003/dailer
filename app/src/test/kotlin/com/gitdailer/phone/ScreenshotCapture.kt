@@ -66,6 +66,18 @@ open class ScreenshotCapture {
         }
     }
 
+    @Test fun captureIcon() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        listOf("launcher" to R.mipmap.ic_launcher).forEach { (name, id) ->
+            val d = ctx.getDrawable(id)!!
+            val bmp = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            d.setBounds(0, 0, 432, 432); d.draw(c)
+            File(dir, "icon-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
     @Test fun captureEditor() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.WRITE_CONTACTS)
