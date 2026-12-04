@@ -307,6 +307,13 @@
     <string name="account_continue">Continue with Google</string>
     <string name="account_not_signed">Not signed in. Calling never needs an account.</string>
     <string name="account_sign_out">Sign out</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_deleting">Deleting account…</string>
+    <string name="account_delete_sub">Removes your Git Dailer account; calls, contacts and notes on this phone stay</string>
+    <string name="account_delete_body">This deletes the Git Dailer account for %1$s, removes Google Drive access and signs you out. Calls, contacts, notes and settings on this phone are not touched. Google may ask you to choose your account once more to confirm.</string>
+    <string name="account_delete_drive">Also delete the Git Dailer folder in Google Drive</string>
+    <string name="account_deleted">Account deleted</string>
+    <string name="account_delete_failed">Couldn\'t delete the account. Check your connection and try again.</string>
     <string name="account_sign_out_body">Signed in as %1$s. Signing out turns off features that need an account; nothing on this phone is deleted.</string>
     <string name="account_failed">Google sign-in didn\'t work on this build. It needs the app registered with Google first.</string>
     <string name="not_now">Not now</string>

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -41,12 +42,16 @@ class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Con
     override val account: StateFlow<SignedInAccount?> = _account.asStateFlow()
     override val signInRequired: Boolean = BuildConfig.SIGN_IN_REQUIRED
 
-    override suspend fun signIn(activity: Activity): SignInResult = try {
+    private suspend fun googleCredential(activity: Activity): GoogleIdTokenCredential? {
         val option = GetSignInWithGoogleOption.Builder(BuildConfig.SERVER_CLIENT_ID).build()
         val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
         val cred = CredentialManager.create(activity).getCredential(activity, request).credential
-        if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-            val g = GoogleIdTokenCredential.createFrom(cred.data)
+        return if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) GoogleIdTokenCredential.createFrom(cred.data) else null
+    }
+
+    override suspend fun signIn(activity: Activity): SignInResult = try {
+        val g = googleCredential(activity)
+        if (g != null) {
             FirebaseLink.signIn(activity, g.idToken)
             val a = SignedInAccount(g.id, g.displayName, g.profilePictureUri?.toString())
             prefs.edit().putString("email", a.email).putString("name", a.name).putString("photo", a.photoUrl).apply()
@@ -66,6 +71,11 @@ class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Con
         prefs.edit().clear().apply()
         _account.value = null
     }
+
+    override suspend fun deleteAccount(activity: Activity): Result<Unit> = runCatching {
+        FirebaseLink.delete(activity) { googleCredential(activity)?.idToken }
+        signOut(activity)
+    }.onFailure { AppLog.w("delete account failed", it) }
 
     private fun load(): SignedInAccount? = prefs.getString("email", null)?.let { SignedInAccount(it, prefs.getString("name", null), prefs.getString("photo", null)) }
 }
@@ -92,5 +102,18 @@ internal object FirebaseLink {
 
     fun signOut(context: Context) {
         if (available(context)) runCatching { FirebaseAuth.getInstance().signOut() }
+    }
+
+    /** Deletes the Firebase user; re-authenticates with a fresh Google token when Firebase asks for it. */
+    suspend fun delete(context: Context, freshIdToken: suspend () -> String?) {
+        if (!available(context)) return
+        val user = FirebaseAuth.getInstance().currentUser ?: return
+        try {
+            user.delete().await()
+        } catch (e: FirebaseAuthRecentLoginRequiredException) {
+            val token = freshIdToken() ?: throw e
+            user.reauthenticate(GoogleAuthProvider.getCredential(token, null)).await()
+            user.delete().await()
+        }
     }
 }

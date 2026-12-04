@@ -9,6 +9,7 @@ import com.gitdailer.core.common.CloudBackupProvider
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.auth.api.identity.RevokeAccessRequest
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.Dispatchers
@@ -105,6 +106,23 @@ class DriveBackupProvider @Inject constructor() : CloudBackupProvider {
     override suspend fun delete(context: Context): Result<Unit> = withToken(context) { token ->
         folderId(token, create = false)?.let { f -> findFileId(token, FILE_NAME, f)?.let { open("$API/files/$it", "DELETE", token).readOk() } }
         Unit
+    }
+
+    /** Delete account: optionally removes the whole "Git Dailer" folder, then revokes the Drive grant. */
+    override suspend fun disconnect(context: Context, accountEmail: String?, deleteFiles: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (deleteFiles) {
+                val token = token(context)
+                folderId(token, create = false)?.let { open("$API/files/$it", "DELETE", token).readOk() }
+            }
+            if (accountEmail != null) {
+                val req = RevokeAccessRequest.builder()
+                    .setAccount(android.accounts.Account(accountEmail, "com.google"))
+                    .setScopes(listOf(Scope(SCOPE_FILE))).build()
+                Identity.getAuthorizationClient(context).revokeAccess(req).await()
+            }
+            Unit
+        }.onFailure { AppLog.w("drive disconnect", it) }
     }
 
     // ---------------------------------------------------------------------------------------

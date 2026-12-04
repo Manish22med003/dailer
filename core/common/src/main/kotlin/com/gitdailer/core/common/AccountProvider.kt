@@ -23,4 +23,9 @@ interface AccountProvider {
     val signInRequired: Boolean
     suspend fun signIn(activity: Activity): SignInResult
     suspend fun signOut(context: Context)
+    /**
+     * Deletes the Git Dailer account (the Firebase user of the shared login), then signs out. May ask
+     * the user to pick their Google account again when Firebase wants a recent sign-in.
+     */
+    suspend fun deleteAccount(activity: Activity): Result<Unit>
 }

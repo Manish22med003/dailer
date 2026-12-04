@@ -34,6 +34,12 @@ interface CloudBackupProvider {
     suspend fun uploadFile(context: Context, name: String, mimeType: String, bytes: ByteArray): Result<Long> =
         Result.failure(UnsupportedOperationException())
 
+    /**
+     * Withdraws the app's access to the cloud account (used by Delete account), optionally deleting
+     * everything the app stored there first.
+     */
+    suspend fun disconnect(context: Context, accountEmail: String?, deleteFiles: Boolean): Result<Unit> = Result.success(Unit)
+
     /** Removes the backup from the account. */
     suspend fun delete(context: Context): Result<Unit>
 }

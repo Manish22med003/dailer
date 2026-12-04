@@ -27,7 +27,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // -Pgitdailer.unsigned=true: an unsigned bundle for signing on the owner's PC (Play upload key).
+            signingConfig = if (providers.gradleProperty("gitdailer.unsigned").orNull == "true") null
+                else signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         debug { applicationIdSuffix = ".debug" }
     }

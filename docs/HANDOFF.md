@@ -21,6 +21,11 @@ Items 1–3 and 5–13 below are **done in code** and in the rc9 APK. Still open
 - **13** The AI sign-in gate is behind `-Pgitdailer.signin=true` (off in test builds) so testing is not
   blocked by item 10. Turn it on for the Play build.
 - Also new: the green ongoing-call pill with a live voice wave and timer.
+- **After rc9:** 15 (call log only as default phone app, `rememberCallLogAction` + `AppPermissionTest`),
+  17 (Firebase Auth via google-services; debug skips it) and 18 (Settings → Account → Delete account:
+  Firebase `delete()` with Google re-auth, Drive `revokeAccess`, optional Drive folder delete, sign out)
+  are done. 16: build with `-Pgitdailer.unsigned=true` for an unsigned AAB; the cloud session sends the
+  AAB to the owner rather than pushing a `release/` branch unless the owner asks for that branch directly.
 
 ## Remaining work, in order
 

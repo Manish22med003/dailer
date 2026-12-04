@@ -31,6 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.gitdailer.core.designsystem.theme.DialerTheme
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -206,6 +210,8 @@ private fun AccountSection() {
     val message by vm.message.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     var confirmOut by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var confirmDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val deleting by vm.deleting.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(message) {
         message?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show(); vm.consumeMessage() }
     }
@@ -218,6 +224,35 @@ private fun AccountSection() {
             dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmOut = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
         )
     }
+    if (confirmDelete) account?.let { a ->
+        var alsoDrive by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { androidx.compose.material3.Text(stringResource(R.string.account_delete)) },
+            text = {
+                Column {
+                    androidx.compose.material3.Text(stringResource(R.string.account_delete_body, a.email))
+                    if (vm.hasDrive) {
+                        androidx.compose.foundation.layout.Row(
+                            androidx.compose.ui.Modifier.fillMaxWidth().padding(top = 12.dp)
+                                .clickable(role = androidx.compose.ui.semantics.Role.Checkbox) { alsoDrive = !alsoDrive },
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.Checkbox(alsoDrive, null)
+                            androidx.compose.material3.Text(stringResource(R.string.account_delete_drive))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    confirmDelete = false
+                    (context as? android.app.Activity)?.let { vm.deleteAccount(it, alsoDrive) }
+                }) { androidx.compose.material3.Text(stringResource(R.string.account_delete), color = DialerTheme.colors.danger) }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
+        )
+    }
     Column {
         SectionHeader(stringResource(R.string.account_title))
         GroupedSection {
@@ -228,6 +263,9 @@ private fun AccountSection() {
             } else {
                 SettingsNavRow(a.name ?: a.email, { confirmOut = true }, DialerIcons.Contacts, SettingsBlue, subtitle = a.email,
                     value = stringResource(R.string.account_sign_out))
+                RowSeparator(inset = 16.dp)
+                SettingsNavRow(stringResource(if (deleting) R.string.account_deleting else R.string.account_delete), { if (!deleting) confirmDelete = true },
+                    DialerIcons.Delete, DialerTheme.colors.danger, subtitle = stringResource(R.string.account_delete_sub))
             }
         }
     }
