@@ -14,7 +14,32 @@ class DuplicateFinderTest {
         val groups = DuplicateFinder.find(listOf(c(1, "Priya", "+91 98765 43210"), c(2, "Priya S", "098765-43210"), c(3, "Other", "123456789")))
         assertThat(groups).hasSize(1)
         assertThat(groups.single().contacts.map { it.id }).containsExactly(1L, 2L)
+        // Same number AND similar name ("Priya" / "Priya S" share no last-name initial, so number decides).
         assertThat(groups.single().reason).isEqualTo(DuplicateGroup.Reason.SAME_NUMBER)
+        assertThat(groups.single().sharedNumber).isEqualTo("+91 98765 43210")
+    }
+
+    @Test fun `name and number together rank first`() {
+        val groups = DuplicateFinder.find(listOf(
+            c(1, "Anita Rao"), c(2, "Anita Rao (Work)"),
+            c(3, "Dr. Vikram Shah", "+919811112222"), c(4, "Vikram Shah", "09811112222"),
+        ))
+        assertThat(groups.first().reason).isEqualTo(DuplicateGroup.Reason.NAME_AND_NUMBER)
+        assertThat(groups.first().contacts.map { it.id }).containsExactly(3L, 4L)
+        assertThat(groups[1].reason).isEqualTo(DuplicateGroup.Reason.SAME_NAME)
+    }
+
+    @Test fun `similar names`() {
+        assertThat(DuplicateFinder.similar("Rahul S", "Rahul Sharma")).isTrue()
+        assertThat(DuplicateFinder.similar("Rahul Sharma", "Rahul Sharmaa")).isTrue()
+        assertThat(DuplicateFinder.similar("Rahul", "Rahul Verma")).isFalse()
+        assertThat(DuplicateFinder.similar("Rahul Verma", "Rohit Verma")).isFalse()
+        assertThat(DuplicateFinder.find(listOf(c(1, "Rahul S"), c(2, "Rahul Sharma"))).single().reason).isEqualTo(DuplicateGroup.Reason.SIMILAR_NAME)
+    }
+
+    @Test fun `chains of matches form one group`() {
+        val groups = DuplicateFinder.find(listOf(c(1, "Meera", "9876500001"), c(2, "M Iyer", "9876500001", "9876500002"), c(3, "Meera Iyer", "9876500002")))
+        assertThat(groups.single().contacts).hasSize(3)
     }
 
     @Test fun `same name ignoring accents order and case`() {

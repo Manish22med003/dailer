@@ -137,6 +137,16 @@
     <string name="allow">Allow</string>
     <string name="reason_same_number">Same phone number</string>
     <string name="reason_same_name">Same name</string>
+    <string name="reason_name_and_number">Same name and number</string>
+    <string name="reason_similar_name">Similar name</string>
+    <string name="dup_filter_all">All (%1$d)</string>
+    <string name="dup_filter_number">Number</string>
+    <string name="dup_filter_name">Name</string>
+    <string name="dup_filter_empty">Nothing in this view. Try All.</string>
+    <plurals name="dup_link_all">
+        <item quantity="one">Link %1$d sure match</item>
+        <item quantity="other">Link all %1$d sure matches</item>
+    </plurals>
     <string name="link">Link</string>
     <string name="ignore">Ignore</string>
     <string name="link_done">Contacts linked.</string>

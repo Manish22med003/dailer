@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -36,6 +37,7 @@ import com.gitdailer.core.designsystem.component.PillButton
 import com.gitdailer.core.designsystem.component.PillStyle
 import com.gitdailer.core.designsystem.component.RowSeparator
 import com.gitdailer.core.designsystem.component.SectionHeader
+import com.gitdailer.core.designsystem.component.SegmentedControl
 import com.gitdailer.core.designsystem.component.SettingsNavRow
 import com.gitdailer.core.designsystem.component.SettingsToggleRow
 import com.gitdailer.core.designsystem.component.SubtitleText
@@ -52,7 +54,17 @@ internal fun DuplicatesPage(onBack: () -> Unit) {
     val dismissed by vm.dismissed.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val askContacts = rememberPermissionAction(listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)) { }
-    val visible = s.groups.filter { vm.keyOf(it) !in dismissed }
+    var filter by rememberSaveable { mutableStateOf(0) }
+    val open = s.groups.filter { vm.keyOf(it) !in dismissed }
+    val visible = open.filter {
+        when (filter) {
+            1 -> it.reason == DuplicateGroup.Reason.NAME_AND_NUMBER || it.reason == DuplicateGroup.Reason.SAME_NUMBER
+            2 -> it.reason == DuplicateGroup.Reason.SAME_NAME || it.reason == DuplicateGroup.Reason.SIMILAR_NAME
+            else -> true
+        }
+    }
+    val sure = open.filter { vm.isSure(it) }
+    val toast: (Boolean) -> Unit = { ok -> Toast.makeText(context, if (ok) R.string.link_done else R.string.link_failed, Toast.LENGTH_SHORT).show() }
 
     SettingsPageFrame(stringResource(R.string.duplicates), onBack) {
         when {
@@ -60,28 +72,46 @@ internal fun DuplicatesPage(onBack: () -> Unit) {
                 PermissionPrompt(DialerIcons.Contacts, stringResource(R.string.duplicates), stringResource(R.string.duplicates_permission), stringResource(R.string.allow), askContacts)
             }
             s.loading -> item { CircularProgressIndicator(Modifier.padding(32.dp)) }
-            visible.isEmpty() -> item { EmptyState(DialerIcons.Contacts, stringResource(R.string.duplicates_none), stringResource(R.string.duplicates_sub)) }
+            open.isEmpty() -> item { EmptyState(DialerIcons.Contacts, stringResource(R.string.duplicates_none), stringResource(R.string.duplicates_sub)) }
             else -> {
-                item { Footnote(stringResource(R.string.duplicates_sub)) }
+                item {
+                    SegmentedControl(
+                        listOf(stringResource(R.string.dup_filter_all, open.size), stringResource(R.string.dup_filter_number), stringResource(R.string.dup_filter_name)),
+                        filter, { filter = it }, Modifier.padding(top = 4.dp, bottom = 8.dp),
+                    )
+                }
+                if (sure.size > 1) item {
+                    PillButton(
+                        pluralStringResource(R.plurals.dup_link_all, sure.size, sure.size),
+                        { vm.mergeAll(sure, toast) },
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+                if (visible.isEmpty()) item { EmptyState(DialerIcons.Contacts, stringResource(R.string.duplicates_none), stringResource(R.string.dup_filter_empty)) }
                 items(visible, key = { vm.keyOf(it) }) { g ->
-                    SectionHeader(stringResource(if (g.reason == DuplicateGroup.Reason.SAME_NUMBER) R.string.reason_same_number else R.string.reason_same_name))
+                    SectionHeader(stringResource(when (g.reason) {
+                        DuplicateGroup.Reason.NAME_AND_NUMBER -> R.string.reason_name_and_number
+                        DuplicateGroup.Reason.SAME_NUMBER -> R.string.reason_same_number
+                        DuplicateGroup.Reason.SAME_NAME -> R.string.reason_same_name
+                        DuplicateGroup.Reason.SIMILAR_NAME -> R.string.reason_similar_name
+                    }))
                     GroupedSection {
                         g.contacts.forEachIndexed { i, c ->
+                            val phone = c.phones.firstOrNull { it.number == g.sharedNumber } ?: c.primaryPhone
                             DialerRow(
                                 title = c.displayName,
                                 leading = { ContactAvatar(c.displayName, c.thumbnailUri, c.lookupKey, DialerTheme.dimens.avatarRow) },
-                                subtitle = c.primaryPhone?.let { ph -> { SubtitleText(ph.number) } },
+                                subtitle = phone?.let { ph -> { SubtitleText(ph.number) } },
                             )
                             if (i < g.contacts.lastIndex) RowSeparator()
                         }
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             PillButton(stringResource(R.string.ignore), { vm.dismiss(g) }, Modifier.weight(1f), style = PillStyle.Soft)
-                            PillButton(stringResource(R.string.link), {
-                                vm.merge(g) { ok -> Toast.makeText(context, if (ok) R.string.link_done else R.string.link_failed, Toast.LENGTH_SHORT).show() }
-                            }, Modifier.weight(1f))
+                            PillButton(stringResource(R.string.link), { vm.merge(g, toast) }, Modifier.weight(1f))
                         }
                     }
                 }
+                item { Footnote(stringResource(R.string.duplicates_sub)) }
             }
         }
     }

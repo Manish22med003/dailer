@@ -117,6 +117,22 @@ class DuplicatesViewModel @Inject constructor(private val contacts: ContactsRepo
         val first: ContactSummary = g.contacts.first()
         var ok = true
         g.contacts.drop(1).forEach { ok = contacts.join(first.id, it.id) && ok }
+        if (ok) _dismissed.value = _dismissed.value + keyOf(g)
+        onResult(ok)
+    }
+
+    /** Same number (with or without the same name): safe to link in bulk. Name-only matches need a look. */
+    fun isSure(g: DuplicateGroup) = g.reason == DuplicateGroup.Reason.NAME_AND_NUMBER || g.reason == DuplicateGroup.Reason.SAME_NUMBER
+
+    fun mergeAll(groups: List<DuplicateGroup>, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        var ok = true
+        groups.forEach { g ->
+            val first = g.contacts.first()
+            var groupOk = true
+            g.contacts.drop(1).forEach { groupOk = contacts.join(first.id, it.id) && groupOk }
+            if (groupOk) _dismissed.value = _dismissed.value + keyOf(g)
+            ok = ok && groupOk
+        }
         onResult(ok)
     }
 }
