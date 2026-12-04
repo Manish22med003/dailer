@@ -337,30 +337,33 @@ class AccountViewModel @Inject constructor(
     private val accounts: com.gitdailer.core.common.AccountProvider,
     cloud: java.util.Optional<com.gitdailer.core.common.CloudBackupProvider>,
 ) : ViewModel() {
-    private val cloud = cloud.orElse(null)
+    private val eraser = com.gitdailer.core.common.AccountDataEraser(accounts, cloud.orElse(null))
     val account = accounts.account
-    /** Drive is in this build, so Delete account can also remove the "Git Dailer" folder. */
-    val hasDrive: Boolean get() = cloud != null
-    private val _deleting = MutableStateFlow(false)
-    val deleting: StateFlow<Boolean> = _deleting.asStateFlow()
-
-    /** Deletes the account (and optionally the Drive folder), revokes Drive access and signs out. Local data stays. */
-    fun deleteAccount(activity: android.app.Activity, deleteDriveFolder: Boolean) = viewModelScope.launch {
-        _deleting.value = true
-        val email = accounts.account.value?.email
-        cloud?.disconnect(activity, email, deleteDriveFolder)
-        val r = accounts.deleteAccount(activity)
-        _deleting.value = false
-        _message.value = if (r.isSuccess) R.string.account_deleted else R.string.account_delete_failed
-    }
+    /** Drive is in this build, so deleting data can also remove the "Git Dailer" folder. */
+    val hasDrive: Boolean = cloud.isPresent
     private val _message = MutableStateFlow<Int?>(null)
     val message: StateFlow<Int?> = _message.asStateFlow()
     fun consumeMessage() { _message.value = null }
+    private val _deleting = MutableStateFlow(false)
+    val deleting: StateFlow<Boolean> = _deleting.asStateFlow()
+
     fun signIn(activity: android.app.Activity) = viewModelScope.launch {
-        when (accounts.signIn(activity)) {
-            is com.gitdailer.core.common.SignInResult.Failed -> _message.value = R.string.account_failed
-            else -> Unit
-        }
+        signInMessageRes(accounts.signIn(activity)).takeIf { it != 0 }?.let { _message.value = it }
     }
     fun signOut(context: android.content.Context) = viewModelScope.launch { accounts.signOut(context) }
+
+    /** "Delete my Git Dailer data": Drive access withdrawn (+ folder if chosen), account forgotten. Phone data stays. */
+    fun deleteMyData(context: android.content.Context, deleteDriveFolder: Boolean) = viewModelScope.launch {
+        _deleting.value = true
+        val r = eraser.erase(context, deleteDriveFolder)
+        _deleting.value = false
+        _message.value = if (r.isSuccess) R.string.account_deleted else R.string.account_delete_failed
+    }
+}
+
+/** The message for a failed sign-in, 0 when there is nothing to say (success or cancelled). */
+internal fun signInMessageRes(r: com.gitdailer.core.common.SignInResult): Int = when (com.gitdailer.core.common.SignInMessage.of(r)) {
+    com.gitdailer.core.common.SignInMessage.UNAVAILABLE -> R.string.account_unavailable
+    com.gitdailer.core.common.SignInMessage.RETRY -> R.string.account_failed
+    null -> 0
 }

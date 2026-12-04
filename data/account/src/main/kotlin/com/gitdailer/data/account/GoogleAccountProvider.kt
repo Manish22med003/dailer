@@ -9,6 +9,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.gitdailer.core.common.AccountProvider
 import com.gitdailer.core.common.AppLog
+import com.gitdailer.core.common.SignInErrors
 import com.gitdailer.core.common.SignInResult
 import com.gitdailer.core.common.SignedInAccount
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -34,6 +34,7 @@ import javax.inject.Singleton
  * the email, name and photo link are kept, on the phone, for display; the ID token is not stored.
  * Drive access is a separate, later consent (scope drive.file) asked only when Drive is used.
  * In release builds the Google ID token is also handed to Firebase Auth (shared GIANT ROCK login).
+ * The Firebase user is shared by every GIANT ROCK app, so this app never deletes it.
  */
 @Singleton
 class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Context) : AccountProvider {
@@ -52,7 +53,11 @@ class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Con
     override suspend fun signIn(activity: Activity): SignInResult = try {
         val g = googleCredential(activity)
         if (g != null) {
-            FirebaseLink.signIn(activity, g.idToken)
+            // Play builds must finish the Firebase step too; otherwise nothing is saved (no half sign-in).
+            FirebaseLink.signIn(activity, g.idToken, required = !BuildConfig.DEBUG)?.let { err ->
+                AppLog.w("firebase sign-in failed: ${err.javaClass.simpleName}", err)
+                return SignInResult.Failed(err.message, SignInErrors.isConfigError(err.message))
+            }
             val a = SignedInAccount(g.id, g.displayName, g.profilePictureUri?.toString())
             prefs.edit().putString("email", a.email).putString("name", a.name).putString("photo", a.photoUrl).apply()
             _account.value = a
@@ -61,8 +66,9 @@ class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Con
     } catch (e: GetCredentialCancellationException) {
         SignInResult.Cancelled
     } catch (e: Exception) {
-        AppLog.w("google sign-in failed", e)
-        SignInResult.Failed(e.message)
+        val code = (e as? com.google.android.gms.common.api.ApiException)?.statusCode
+        AppLog.w("google sign-in failed: ${e.javaClass.simpleName} code=$code type=${(e as? androidx.credentials.exceptions.GetCredentialException)?.type}", e)
+        SignInResult.Failed(e.message, code == 10 || SignInErrors.isConfigError(e.message) || SignInErrors.isConfigError(e.toString()))
     }
 
     override suspend fun signOut(context: Context) {
@@ -72,10 +78,8 @@ class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Con
         _account.value = null
     }
 
-    override suspend fun deleteAccount(activity: Activity): Result<Unit> = runCatching {
-        FirebaseLink.delete(activity) { googleCredential(activity)?.idToken }
-        signOut(activity)
-    }.onFailure { AppLog.w("delete account failed", it) }
+    /** Forgets the account and signs out. The shared GIANT ROCK Firebase user is never deleted here. */
+    override suspend fun forget(context: Context) = signOut(context)
 
     private fun load(): SignedInAccount? = prefs.getString("email", null)?.let { SignedInAccount(it, prefs.getString("name", null), prefs.getString("photo", null)) }
 }
@@ -88,32 +92,22 @@ abstract class AccountModule {
 
 /**
  * Firebase Auth on top of the Google sign-in. Firebase only exists when the build had
- * google-services.json applied (release); in debug builds there is no FirebaseApp and this is a no-op,
- * so the app still runs. A Firebase failure never blocks the Google sign-in itself.
+ * google-services.json applied (release); debug builds have no FirebaseApp and sign in Google-only.
  */
 internal object FirebaseLink {
     private fun available(context: Context) = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
 
-    suspend fun signIn(context: Context, idToken: String) {
-        if (!available(context)) return
-        runCatching { FirebaseAuth.getInstance().signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await() }
-            .onFailure { AppLog.w("firebase sign-in failed", it) }
+    /** Returns the error, or null on success (or when Firebase is absent and not [required]). */
+    suspend fun signIn(context: Context, idToken: String, required: Boolean): Exception? {
+        if (!available(context)) return if (required) IllegalStateException("No Firebase app in this build") else null
+        return try {
+            FirebaseAuth.getInstance().signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+            null
+        } catch (e: Exception) { e }
     }
 
     fun signOut(context: Context) {
         if (available(context)) runCatching { FirebaseAuth.getInstance().signOut() }
     }
 
-    /** Deletes the Firebase user; re-authenticates with a fresh Google token when Firebase asks for it. */
-    suspend fun delete(context: Context, freshIdToken: suspend () -> String?) {
-        if (!available(context)) return
-        val user = FirebaseAuth.getInstance().currentUser ?: return
-        try {
-            user.delete().await()
-        } catch (e: FirebaseAuthRecentLoginRequiredException) {
-            val token = freshIdToken() ?: throw e
-            user.reauthenticate(GoogleAuthProvider.getCredential(token, null)).await()
-            user.delete().await()
-        }
-    }
 }

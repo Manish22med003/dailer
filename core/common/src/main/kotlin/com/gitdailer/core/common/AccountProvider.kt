@@ -10,7 +10,8 @@ data class SignedInAccount(val email: String, val name: String?, val photoUrl: S
 sealed interface SignInResult {
     data class Success(val account: SignedInAccount) : SignInResult
     data object Cancelled : SignInResult
-    data class Failed(val message: String?) : SignInResult
+    /** [unavailable]: Google sign-in can't work in this build (app not registered / DEVELOPER_ERROR). */
+    data class Failed(val message: String?, val unavailable: Boolean = false) : SignInResult
 }
 
 /**
@@ -24,8 +25,38 @@ interface AccountProvider {
     suspend fun signIn(activity: Activity): SignInResult
     suspend fun signOut(context: Context)
     /**
-     * Deletes the Git Dailer account (the Firebase user of the shared login), then signs out. May ask
-     * the user to pick their Google account again when Firebase wants a recent sign-in.
+     * Forgets the signed-in account on this phone and signs out of the shared login. Never deletes the
+     * GIANT ROCK (Firebase) user: other GIANT ROCK apps use the same login.
      */
-    suspend fun deleteAccount(activity: Activity): Result<Unit>
+    suspend fun forget(context: Context)
+}
+
+/** Recognises Google's "this app isn't registered" sign-in failures (DEVELOPER_ERROR, status 10, 28433). */
+object SignInErrors {
+    private val CONFIG = Regex("""DEVELOPER_ERROR|\[28433]|(^|\D)10:|not set up correctly|no firebase app""", RegexOption.IGNORE_CASE)
+    fun isConfigError(message: String?): Boolean = message != null && CONFIG.containsMatchIn(message)
+}
+
+/**
+ * "Delete my Git Dailer data" (Settings → Account): withdraws Drive access, optionally deletes the
+ * "Git Dailer" Drive folder, forgets the account and signs out. Data on the phone stays, and the
+ * shared GIANT ROCK login is left alone (it is deleted at giantrock.org/delete-account).
+ */
+class AccountDataEraser(private val accounts: AccountProvider, private val cloud: CloudBackupProvider?) {
+    suspend fun erase(context: Context, deleteDriveFolder: Boolean): Result<Unit> {
+        val email = accounts.account.value?.email
+        val drive = cloud?.disconnect(context, email, deleteDriveFolder) ?: Result.success(Unit)
+        accounts.forget(context)
+        return drive
+    }
+}
+
+/** Which message to show for a sign-in result; null when nothing needs saying (success or cancelled). */
+enum class SignInMessage { UNAVAILABLE, RETRY;
+    companion object {
+        fun of(r: SignInResult): SignInMessage? = when (r) {
+            is SignInResult.Failed -> if (r.unavailable) UNAVAILABLE else RETRY
+            else -> null
+        }
+    }
 }

@@ -247,7 +247,7 @@ private fun AccountSection() {
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = {
                     confirmDelete = false
-                    (context as? android.app.Activity)?.let { vm.deleteAccount(it, alsoDrive) }
+                    vm.deleteMyData(context, alsoDrive)
                 }) { androidx.compose.material3.Text(stringResource(R.string.account_delete), color = DialerTheme.colors.danger) }
             },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
@@ -266,6 +266,10 @@ private fun AccountSection() {
                 RowSeparator(inset = 16.dp)
                 SettingsNavRow(stringResource(if (deleting) R.string.account_deleting else R.string.account_delete), { if (!deleting) confirmDelete = true },
                     DialerIcons.Delete, DialerTheme.colors.danger, subtitle = stringResource(R.string.account_delete_sub))
+                RowSeparator(inset = 16.dp)
+                SettingsNavRow(stringResource(R.string.account_delete_giantrock), {
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://giantrock.org/delete-account"))) }
+                }, DialerIcons.Info, SettingsBlue, subtitle = stringResource(R.string.account_delete_giantrock_sub))
             }
         }
     }

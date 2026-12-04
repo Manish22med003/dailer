@@ -49,8 +49,10 @@ class SmartViewModel @Inject constructor(
 ) : ViewModel() {
     /** The owner's choice: AI asks for Google sign-in first (when the build turns it on). The AI still runs only on the phone. */
     fun needsSignIn(): Boolean = accounts.signInRequired && accounts.account.value == null
-    fun signIn(activity: android.app.Activity, done: (Boolean) -> Unit) = viewModelScope.launch {
-        done(accounts.signIn(activity) is com.gitdailer.core.common.SignInResult.Success)
+    /** [done] gets null on success, otherwise the message to show (R.string id; 0 when cancelled). */
+    fun signIn(activity: android.app.Activity, done: (Int?) -> Unit) = viewModelScope.launch {
+        val r = accounts.signIn(activity)
+        done(if (r is com.gitdailer.core.common.SignInResult.Success) null else signInMessageRes(r))
     }
     val status = ai.status
     val download = downloader.state
@@ -99,7 +101,13 @@ internal fun SmartPage(onBack: () -> Unit) {
                 androidx.compose.material3.TextButton(onClick = {
                     afterSignIn = null
                     (context as? android.app.Activity)?.let { act ->
-                        vm.signIn(act) { ok -> if (ok) action() else Toast.makeText(context, R.string.ai_signin_off, Toast.LENGTH_LONG).show() }
+                        vm.signIn(act) { msg ->
+                            when (msg) {
+                                null -> action()
+                                0 -> Toast.makeText(context, R.string.ai_signin_off, Toast.LENGTH_LONG).show()
+                                else -> Toast.makeText(context, context.getString(msg) + " " + context.getString(R.string.ai_signin_off), Toast.LENGTH_LONG).show()
+                            }
+                        }
                     }
                 }) { androidx.compose.material3.Text(stringResource(R.string.account_continue)) }
             },
