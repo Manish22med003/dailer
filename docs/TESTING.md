@@ -59,3 +59,12 @@ as the acceptance checklist before any store release.
 13. **Lock call history:** with a fingerprint, with only a PIN, and with no screen lock (must not lock you out); relocks a minute after leaving the app; keypad and an incoming call still work while locked.
 14. **Work profile:** caller ID and search for work contacts when the admin allows it, and graceful absence when not.
 15. **WhatsApp:** voice, video and chat buttons appear only when WhatsApp (or Business) is installed and open the right chat.
+16. **Ongoing-call pill:** leave an active call; the green pill slides in with a moving voice wave and a running timer; it turns amber and still when the call is on hold; the bars stay still with Reduce motion on; tapping returns to the call.
+17. **Announce callers:** ringer on, silent and vibrate (speaks only with headphones in silent/vibrate); stops on answer, decline or hang-up; not spoken for blocked/silenced callers.
+18. **Follow-ups:** after a call, suggested follow-ups appear in the note sheet; change the time; save; the reminder shows "Call X" with the reason, Call and Snooze 1 hour; it also lists on the contact page.
+19. **Minutes:** share a recording from the phone's own recorder (Android 13+); the right contact is matched; transcript turns are labelled and can be swapped; save creates a note and reminders. On a phone with no on-device recogniser it says so plainly.
+20. **AI cards:** Summarise with AI on a contact and on call details; the AI line on Calls Wrapped; each carries the AI badge; nothing shows when AI is off.
+21. **SIM by group:** assign a group to SIM 2; a contact in that group dials on SIM 2 unless the contact has its own choice.
+22. **Move to Google / Drive:** move phone-only contacts to the Google account (notes and favourites follow); save contacts .vcf to Drive in a `-Pgitdailer.drive=true` build; only the "Git Dailer" folder is touched.
+23. **Continue with Google:** sign in and out from Settings; with `-Pgitdailer.signin=true`, turning on AI asks for sign-in first. Expect DEVELOPER_ERROR until the package and SHA-1 are registered in the Google Cloud project.
+24. **Wear OS:** install the wear APK signed with the same key; favourites and recents appear after opening and leaving the phone app; tapping a person calls from the phone.

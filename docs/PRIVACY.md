@@ -21,8 +21,18 @@ Git Dailer is designed so that privacy is verifiable, not promised.
   Details: [DRIVE_BACKUP.md](DRIVE_BACKUP.md).
 - **File backups** happen only when the user exports a file. Notes are excluded unless the user
   opts in, and the screen warns that the file holds them as plain text.
-- **Google Drive backup is not in the default build.** It is only compiled in with `-Pgitdailer.drive=true`. It then uses Drive's private app folder and uploads only
-  when the user taps it.
+- **Google Drive backup is not in the default build.** It is only compiled in with `-Pgitdailer.drive=true`. It uses the `drive.file` scope and a visible "Git Dailer" folder,
+  so it can only see files it created (the backup and any contacts .vcf you save there), never
+  your other files. It uploads only when you tap it.
+- **Continue with Google is optional.** Sign-in uses Android's Credential Manager. Only the email,
+  name and photo link are kept on the phone to show who is signed in; the sign-in token is not
+  stored or sent anywhere by the app. Signing out clears it.
+- **Recordings you share stay on the phone.** "Minutes" uses only the on-device speech recogniser
+  (it refuses to run when only an online recogniser exists) and on-device AI. The app does not
+  record calls and does not keep a copy of the audio; only the text you save becomes a note.
+- **Announce callers** uses the phone's own text-to-speech engine.
+- **Wear OS sync** sends favourites and recent calls (names, numbers, photo-free) only to your own
+  paired watch over Google's Wearable Data Layer, and only when a watch is connected.
 - **Statistics archive.** A private copy of the call log (numbers, times, durations, types) is kept in
   the app database so statistics cover more than Android's own history. It can be deleted from the
   statistics screen and is never exported except in a backup the user makes.
@@ -51,4 +61,5 @@ Git Dailer is designed so that privacy is verifiable, not promised.
 | `RECEIVE_BOOT_COMPLETED` | Re-arming call-back reminders after a restart |
 | `RECORD_AUDIO` (optional) | Dictating after-call notes; asked only when the microphone is tapped |
 | `READ_CALENDAR` (optional) | Busy times for "in a meeting until 3:30" replies; asked from Settings → Smart features |
+| `USE_BIOMETRIC` | Locking call history behind fingerprint, face or screen lock (optional setting) |
 | `BIND_SERVICE` for AICore | Talking to Android's on-device Gemini Nano service (added by ML Kit) |

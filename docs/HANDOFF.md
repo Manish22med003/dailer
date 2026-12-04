@@ -10,6 +10,18 @@ lint pass at rc8. Nothing has been tested on a physical phone by the developer; 
 - Contact page: **Summarise with AI** card (open promises, follow-ups, call rhythm from notes and
   history), labelled as on-device AI. `data/calllog/.../stats/AiSummaries.kt` + `AiSummariesTest`.
 
+## Status at rc9 (built in the cloud session)
+
+Items 1–3 and 5–13 below are **done in code** and in the rc9 APK. Still open:
+- **4** Missed-call AI nudge (optional, not started).
+- **10** Firebase Auth: blocked on `google-services.json` from the owner. Credential Manager sign-in is
+  done (`data:account`); it lives outside `data:drive` because the app already holds INTERNET for the
+  AI model download. Sign-in will fail with DEVELOPER_ERROR until `com.gitdailer.phone` and the signing
+  SHA-1 are added as an Android client in the GIANT ROCK project.
+- **13** The AI sign-in gate is behind `-Pgitdailer.signin=true` (off in test builds) so testing is not
+  blocked by item 10. Turn it on for the Play build.
+- Also new: the green ongoing-call pill with a live voice wave and timer.
+
 ## Remaining work, in order
 
 | # | Item | Notes |

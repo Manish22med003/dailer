@@ -26,8 +26,8 @@ open the app.
 ## 2. Google Drive backup (opt-in build)
 
 This adds "Connect Google Drive", "Back up to Google Drive now" and "Restore from Google Drive"
-to the Backup page. It uses Drive's hidden **app folder** (scope `drive.file`), so Git Dailer can
-see only its own backup file and none of your documents.
+to the Backup page. It uses a visible **"Git Dailer" folder** with scope `drive.file`, so Git Dailer can
+see only files it created there (the backup and contacts .vcf) and none of your documents.
 
 It needs the INTERNET permission, so it lives in the separate `data:drive` module. That module is
 only compiled into the app when you ask for it:

@@ -6,7 +6,7 @@ liquid-glass design. It is a real default dialer built on Android Telecom (`Role
 download the optional on-device AI model when you ask for it.
 
 - Package: `com.gitdailer.phone` · minSdk 29 (Android 10) · targetSdk 36
-- Kotlin, Jetpack Compose, Hilt, Room, DataStore, coroutines; 23 Gradle modules (one, Drive backup, is opt-in)
+- Kotlin, Jetpack Compose, Hilt, Room, DataStore, coroutines; 25 Gradle modules (Drive backup is opt-in; `wear` is the watch app)
 
 > **Status: release candidate, not yet device-validated.** The code builds, 200 automated tests
 > pass and lint is clean. Calls, audio routing and OEM behaviour must still be checked on physical
@@ -27,7 +27,9 @@ download the optional on-device AI model when you ask for it.
 - Mute, hold, keypad (DTMF), audio route picker (earpiece, speaker, wired, Bluetooth), add call,
   swap, merge, conference management, post-dial waits
 - Call waiting: hold & answer, end & answer, decline; reply with a quick text; "remind me"
-- Proximity screen-off; a "return to call" pill on every screen
+- Proximity screen-off; a green "return to call" pill on every screen with a live voice wave and timer
+- Announce callers: the phone says "Call from Priya" while it rings (optional; quiet in silent mode
+  unless headphones are connected)
 
 **Recents, contacts, favourites**
 - Grouped call history with filters (All, Missed, Unknown, per SIM), a call-back strip and call details
@@ -76,6 +78,23 @@ download the optional on-device AI model when you ask for it.
 - Optional on-device AI (Gemini Nano via Android AICore, or Git Dailer AI: the free Qwen3 0.6B
   model, downloaded and installed inside the app with one tap, checksum-verified) that refines the features above; every feature works without it
 
+**AI and call notes (on the phone)**
+- Summarise with AI on each contact and on call details; an AI line on Calls Wrapped; decline
+  replies prepared while the phone rings. Everything AI writes carries an AI badge
+- Follow-ups: after a call, suggested "call back about…" reminders (from your note, or found by AI)
+  with a chosen time; reminders have Snooze 1 hour
+- Minutes from a recording: share a recording you made (e.g. with your phone's built-in recorder)
+  to Git Dailer, and it transcribes it on the device, matches the call, guesses who said what, and
+  writes a summary and action items you can save as a note and reminders. Needs Android 13+ with an
+  on-device speech recogniser; who-said-what is a best guess
+
+**Watch, SIMs and accounts**
+- Wear OS app: favourites and recent calls on the watch, tap to call from the phone
+- SIM by contact group (e.g. Work → SIM 2)
+- Move phone-only contacts into your Google account; save contacts as a .vcf to Google Drive
+- Optional Continue with Google (only email and name are shown; can be required for AI in builds
+  made with `-Pgitdailer.signin=true`)
+
 **Personalisation and data**
 - Light, dark or system theme; 8 accent colours plus wallpaper colours on Android 12+; round or
   squircle keys; three haptic levels; glass effects; high contrast; reduced motion; larger layout
@@ -84,7 +103,7 @@ download the optional on-device AI model when you ask for it.
 - Permissions overview, PII-scrubbed diagnostics, open-source licences
 
 Not included, deliberately: call recording and live call transcription. Android does not give
-third-party dialers call audio. Nothing is faked; see `docs/foundation/04-feature-register.md`.
+third-party dialers call audio, so Git Dailer only works with recordings you made yourself and share to it. Nothing is faked; see `docs/foundation/04-feature-register.md`.
 
 ## Architecture
 
@@ -94,10 +113,11 @@ feature/calls           keypad, recents, favourites, call details
 feature/contacts        contacts list, profile, editor
 feature/incall          InCallActivity and in-call UI
 feature/settings        settings, protection rules, backup, diagnostics, licences
+wear                    Wear OS companion (favourites, recents, call from phone)
 telecom/service         InCallService, call store, notifications, screening, placement, reminders
 telecom/core            pure-Kotlin call model and policies (unit-tested)
 domain/protection       pure-Kotlin protection engine (unit-tested)
-data/*                  contacts, call log, blocking, SIM, Room DB, DataStore settings
+data/*                  contacts, call log, blocking, SIM, Room DB, DataStore settings, account, drive
 core/*                  model, common, design system, shared UI, SmartDial, phone numbers
 ```
 
