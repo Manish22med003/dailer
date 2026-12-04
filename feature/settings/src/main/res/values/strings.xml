@@ -267,4 +267,8 @@
     <string name="show_saved_numbers_sub">Each contact\'s calling card can override this</string>
     <string name="repeat_callers">Repeated calls ring</string>
     <string name="repeat_callers_sub">A second call within 3 minutes isn\'t silenced</string>
+    <string name="speed_dial">Speed dial</string>
+    <string name="speed_dial_empty">Hold 2–9 on the keypad to set one up.</string>
+    <string name="birthday_reminders">Birthday reminders</string>
+    <string name="birthday_reminders_sub">A nudge at 9 AM to call</string>
 </resources>

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -48,7 +49,22 @@ class ContactDetailViewModel @Inject constructor(
     private val blocked: BlockedNumbersRepository,
     private val numbers: PhoneNumbers,
     private val callerMediaRepo: com.gitdailer.data.local.CallerMediaRepository,
+    private val reminders: com.gitdailer.telecom.ReminderScheduler,
+    private val temporary: com.gitdailer.data.local.TemporaryContactsRepository,
 ) : ViewModel() {
+    /** When this contact will be deleted automatically, or null to keep it. */
+    val expiresAt: StateFlow<Long?> = temporary.expiry.map { it[lookupKey] }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    fun keepFor(days: Int?) = temporary.set(lookupKey, days?.let { System.currentTimeMillis() + it * 86_400_000L })
+
+    /** "Call Mum at 7 PM": a reminder notification with a Call button at [at]. */
+    fun scheduleCall(at: Long, done: () -> Unit) = viewModelScope.launch {
+        val c = state.value.contact ?: return@launch
+        val number = (c.phones.firstOrNull { it.isPrimary } ?: c.phones.firstOrNull())?.number ?: return@launch
+        reminders.remindToCallBack(number, c.displayName, lookupKey, (at - System.currentTimeMillis()).coerceAtLeast(60_000))
+        done()
+    }
+
     val lookupKey: String = savedState.get<String>("lookupKey").orEmpty()
 
     /** Video / GIF / photo shown full-screen when this contact calls. */

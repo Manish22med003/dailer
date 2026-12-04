@@ -11,6 +11,7 @@ import javax.inject.Inject
 class GitDailerApp : Application() {
     @Inject lateinit var notifications: CallNotifications
     @Inject lateinit var modelDownloader: com.gitdailer.core.ai.ModelDownloader
+    @Inject lateinit var dailyCheck: com.gitdailer.telecom.DailyCheck
     @Inject lateinit var googleBackup: com.gitdailer.feature.settings.backup.GoogleAutoBackup
 
     override fun onCreate() {
@@ -20,6 +21,8 @@ class GitDailerApp : Application() {
         runCatching { notifications.ensureChannels() }.onFailure { AppLog.w("channels", it) }
         // Keeps tracking a Git Dailer AI download that was running when the app was closed.
         runCatching { modelDownloader.resume() }
+        // Birthday reminders and temporary-contact cleanup, once a day.
+        runCatching { dailyCheck.schedule() }
         // Imports a snapshot Android restored from the user's Google account, then refreshes ours.
         runCatching { googleBackup.onAppStart(BuildConfig.VERSION_NAME) }.onFailure { AppLog.w("google backup", it) }
     }

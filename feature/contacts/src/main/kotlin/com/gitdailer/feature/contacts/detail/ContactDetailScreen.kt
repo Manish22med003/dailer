@@ -87,6 +87,9 @@ fun ContactDetailScreen(
     val listState = rememberLazyListState()
     val colors = DialerTheme.colors
     var simSheet by remember { mutableStateOf(false) }
+    var scheduleSheet by remember { mutableStateOf(false) }
+    var keepSheet by remember { mutableStateOf(false) }
+    val expiresAt by vm.expiresAt.collectAsStateWithLifecycle()
     var mediaSheet by remember { mutableStateOf(false) }
     val callerMedia by vm.callerMedia.collectAsStateWithLifecycle()
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -291,6 +294,14 @@ fun ContactDetailScreen(
             item { SectionHeader(stringResource(R.string.call_settings)) }
             item {
                 GroupedSection {
+                    if (c.phones.isNotEmpty()) {
+                        SettingsNavRow(stringResource(R.string.schedule_call), { scheduleSheet = true }, icon = DialerIcons.Bell)
+                        RowSeparator(inset = 64.dp)
+                    }
+                    SettingsNavRow(stringResource(R.string.keep_contact), { keepSheet = true }, icon = DialerIcons.Calendar,
+                        value = expiresAt?.let { stringResource(R.string.keep_until, android.text.format.DateUtils.formatDateTime(context, it, android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH)) }
+                            ?: stringResource(R.string.keep_always))
+                    RowSeparator(inset = 64.dp)
                     if (s.sims.isNotEmpty()) {
                         SettingsNavRow(stringResource(R.string.sim_for_contact), { simSheet = true }, icon = DialerIcons.Sim,
                             value = s.sims.firstOrNull { it.key == s.simPreference }?.label ?: stringResource(R.string.contact_sim_auto))
@@ -359,6 +370,33 @@ fun ContactDetailScreen(
             })
             if (callerMedia != null) add(SheetAction(stringResource(R.string.caller_media_remove), DialerIcons.Delete, destructive = true) { vm.removeCallerMedia() })
         }) { mediaSheet = false }
+    }
+    if (scheduleSheet) {
+        val now = java.time.ZonedDateTime.now()
+        fun at(t: java.time.ZonedDateTime) = t.toInstant().toEpochMilli()
+        val tonight = now.withHour(20).withMinute(0).let { if (it.isAfter(now.plusMinutes(10))) it else null }
+        val tomorrow = now.plusDays(1).withHour(10).withMinute(0)
+        val done = { android.widget.Toast.makeText(context, R.string.schedule_done, android.widget.Toast.LENGTH_SHORT).show() }
+        ActionSheet(stringResource(R.string.schedule_call), null, buildList {
+            add(SheetAction(stringResource(R.string.schedule_1h), DialerIcons.Bell) { vm.scheduleCall(at(now.plusHours(1)), done) })
+            tonight?.let { t -> add(SheetAction(stringResource(R.string.schedule_tonight), DialerIcons.Bell) { vm.scheduleCall(at(t), done) }) }
+            add(SheetAction(stringResource(R.string.schedule_tomorrow), DialerIcons.Bell) { vm.scheduleCall(at(tomorrow), done) })
+            add(SheetAction(stringResource(R.string.schedule_pick), DialerIcons.Calendar) {
+                android.app.DatePickerDialog(context, { _, y, m, d ->
+                    android.app.TimePickerDialog(context, { _, h, min ->
+                        val t = java.time.ZonedDateTime.of(y, m + 1, d, h, min, 0, 0, now.zone)
+                        if (t.isAfter(java.time.ZonedDateTime.now())) vm.scheduleCall(at(t), done)
+                    }, now.hour, now.minute, android.text.format.DateFormat.is24HourFormat(context)).show()
+                }, now.year, now.monthValue - 1, now.dayOfMonth).apply { datePicker.minDate = System.currentTimeMillis() - 1000 }.show()
+            })
+        }) { scheduleSheet = false }
+    }
+    if (keepSheet) {
+        ActionSheet(stringResource(R.string.keep_contact), stringResource(R.string.keep_sub), listOf(
+            SheetAction(stringResource(R.string.keep_always), DialerIcons.Calendar) { vm.keepFor(null) },
+            SheetAction(stringResource(R.string.keep_7), DialerIcons.Calendar) { vm.keepFor(7) },
+            SheetAction(stringResource(R.string.keep_30), DialerIcons.Calendar) { vm.keepFor(30) },
+        )) { keepSheet = false }
     }
     if (simSheet) {
         ActionSheet(stringResource(R.string.sim_for_contact), null, buildList {

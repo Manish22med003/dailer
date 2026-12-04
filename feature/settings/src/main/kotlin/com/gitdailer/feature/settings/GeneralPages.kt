@@ -174,8 +174,20 @@ private fun AccentPicker(selected: AccentColor, onSelect: (AccentColor) -> Unit)
 internal fun CallingPage(onBack: () -> Unit) {
     val vm: SettingsViewModel = hiltViewModel()
     val b by vm.behaviour.collectAsStateWithLifecycle()
+    val speed by vm.speedDial.collectAsStateWithLifecycle()
     val context = LocalContext.current
     SettingsPageFrame(stringResource(R.string.settings_calling), onBack) {
+        item { SectionHeader(stringResource(R.string.speed_dial)) }
+        item {
+            GroupedSection {
+                if (speed.isEmpty()) Footnote(stringResource(R.string.speed_dial_empty))
+                speed.values.sortedBy { it.digit }.forEachIndexed { i, s ->
+                    if (i > 0) RowSeparator(inset = 16.dp)
+                    SettingsNavRow("${s.digit}  ·  ${s.name ?: s.number}", { vm.removeSpeedDial(s.digit) },
+                        value = stringResource(R.string.remove))
+                }
+            }
+        }
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.full_screen_photos), b.fullScreenPhotos, { v -> vm.behaviour { it.copy(fullScreenPhotos = v) } },
@@ -205,6 +217,9 @@ internal fun CallingPage(onBack: () -> Unit) {
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.after_call_notes), b.afterCallNotes, { v -> vm.behaviour { it.copy(afterCallNotes = v) } },
                     icon = DialerIcons.Note, iconTint = SettingsOrange, subtitle = stringResource(R.string.after_call_notes_sub))
+                RowSeparator(inset = 60.dp)
+                SettingsToggleRow(stringResource(R.string.birthday_reminders), b.birthdayReminders, { v -> vm.behaviour { it.copy(birthdayReminders = v) } },
+                    icon = DialerIcons.Cake, iconTint = SettingsRed, subtitle = stringResource(R.string.birthday_reminders_sub))
             }
         }
         item { Spacer(Modifier.height(20.dp)) }

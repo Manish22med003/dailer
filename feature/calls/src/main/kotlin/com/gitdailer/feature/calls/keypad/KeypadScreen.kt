@@ -88,6 +88,33 @@ fun KeypadScreen(
     val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    var assignFor by remember { mutableStateOf<Int?>(null) }
+    var pickingFor by remember { mutableStateOf<Int?>(null) }
+    val phonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val digit = pickingFor; pickingFor = null
+        val uri = r.data?.data ?: return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst() && digit != null) {
+                    vm.assignSpeedDial(digit, c.getString(0), c.getString(1))
+                    Toast.makeText(context, context.getString(R.string.speed_dial_set, digit, c.getString(1) ?: c.getString(0)), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+    assignFor?.let { d ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { assignFor = null },
+            title = { Text(stringResource(R.string.speed_dial_title, d)) },
+            text = { Text(stringResource(R.string.speed_dial_body, d)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                assignFor = null; pickingFor = d
+                runCatching { phonePicker.launch(android.content.Intent(android.content.Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
+            }) { Text(stringResource(R.string.speed_dial_choose)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { assignFor = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
     LaunchedEffect(prefill) { if (prefill != null) { vm.setInput(prefill); onPrefillConsumed() } }
     LaunchedEffect(vm) {
         vm.eventFlow.collect { e ->
@@ -95,6 +122,7 @@ fun KeypadScreen(
                 is KeypadEvent.Call -> { launcher.call(e.request); vm.onCallStarted() }
                 KeypadEvent.VoicemailUnavailable -> Toast.makeText(context, R.string.voicemail_unavailable, Toast.LENGTH_LONG).show()
                 KeypadEvent.NeedsCallPermission -> callPermission.launch(Manifest.permission.CALL_PHONE)
+                is KeypadEvent.AssignSpeedDial -> assignFor = e.digit
             }
         }
     }
@@ -140,7 +168,7 @@ fun KeypadScreen(
             onPress = vm::press,
             onRelease = { },
             onLongPress = vm::longPress,
-            longPressKeys = setOf('0', '1', '*', '#'),
+            longPressKeys = setOf('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '#'),
         )
         Spacer(Modifier.height(12.dp))
         Row(

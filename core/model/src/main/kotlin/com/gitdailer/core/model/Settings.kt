@@ -28,7 +28,7 @@ data class BehaviourSettings(
     val showDashboard: Boolean = false,
     val formatNumbers: Boolean = true,
     val groupCallLog: Boolean = true,
-    val birthdayReminders: Boolean = false,
+    val birthdayReminders: Boolean = true,
     val privateLockScreen: Boolean = false,
     val proximityAutoSpeaker: Boolean = false,
     val preferBluetooth: Boolean = true,

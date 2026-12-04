@@ -59,6 +59,8 @@ sealed interface KeypadEvent {
     data class Call(val request: CallRequest) : KeypadEvent
     data object VoicemailUnavailable : KeypadEvent
     data object NeedsCallPermission : KeypadEvent
+    /** Long-pressed an unassigned speed-dial key: offer to pick a contact for it. */
+    data class AssignSpeedDial(val digit: Int) : KeypadEvent
 }
 
 @HiltViewModel
@@ -72,6 +74,7 @@ class KeypadViewModel @Inject constructor(
     private val numbers: PhoneNumbers,
     private val placer: CallPlacer,
     private val tones: DialTonePlayer,
+    private val speedDial: com.gitdailer.data.local.SpeedDialRepository,
 ) : ViewModel() {
 
     private val input = MutableStateFlow("")
@@ -140,8 +143,17 @@ class KeypadViewModel @Inject constructor(
                 input.value = ""
                 callVoicemail()
             }
+            in '2'..'9' -> if (input.value == ch.toString() || input.value.isEmpty()) {
+                input.value = ""
+                val d = ch.digitToInt()
+                val entry = speedDial.get(d)
+                if (entry != null) events.trySend(KeypadEvent.Call(CallRequest(entry.number)))
+                else events.trySend(KeypadEvent.AssignSpeedDial(d))
+            }
         }
     }
+
+    fun assignSpeedDial(digit: Int, number: String, name: String?) = speedDial.set(digit, number, name)
 
     fun backspace() { input.value = DialInput.backspace(input.value) }
     fun clear() { input.value = "" }

@@ -48,7 +48,10 @@ class SettingsViewModel @Inject constructor(
     private val role: DialerRole,
     private val quickResponses: QuickResponsesRepository,
     private val notes: NotesRepository,
+    private val speedDialRepo: com.gitdailer.data.local.SpeedDialRepository,
 ) : ViewModel() {
+    val speedDial = speedDialRepo.entries
+    fun removeSpeedDial(d: Int) = speedDialRepo.remove(d)
     val appearance = settings.appearance.stateIn(this, AppearanceSettings())
     val behaviour = settings.behaviour.stateIn(this, BehaviourSettings())
     val protection = settings.protection.stateIn(this, ProtectionSettings())

@@ -54,4 +54,6 @@
     <string name="reason_rule">your rule</string>
     <string name="reason_likely_spam">looks like spam</string>
     <string name="reason_repeat_call">Called again</string>
+    <string name="birthday_title">It\'s %1$s\'s birthday</string>
+    <string name="birthday_body">Give them a call</string>
 </resources>

@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_SHOW_RECENTS = "com.gitdailer.phone.action.SHOW_RECENTS"
         const val ACTION_AFTER_CALL_NOTE = "com.gitdailer.phone.action.AFTER_CALL_NOTE"
+        const val ACTION_OPEN_CONTACT = "com.gitdailer.phone.action.OPEN_CONTACT"
         const val EXTRA_NUMBER = "number"
         const val EXTRA_NAME = "name"
         const val EXTRA_LOOKUP_KEY = "lookup_key"
@@ -154,6 +155,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
         when (launch) {
             is LaunchRequest.Dial -> { tab = Tab.KEYPAD; prefill = launch.number; nav.popBackStack(Routes.HOME, inclusive = false) }
             LaunchRequest.ShowRecents -> { tab = Tab.RECENTS; nav.popBackStack(Routes.HOME, inclusive = false) }
+            is LaunchRequest.OpenContact -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.contact(launch.lookupKey)) }
             is LaunchRequest.AfterCallNote -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.note(launch)) }
             LaunchRequest.None -> return@LaunchedEffect
         }

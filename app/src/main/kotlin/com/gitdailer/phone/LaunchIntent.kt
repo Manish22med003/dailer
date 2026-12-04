@@ -8,6 +8,7 @@ sealed interface LaunchRequest {
     data class Dial(val number: String?) : LaunchRequest
     data object ShowRecents : LaunchRequest
     data class AfterCallNote(val number: String, val name: String?, val lookupKey: String, val endedAt: Long, val voice: Boolean) : LaunchRequest
+    data class OpenContact(val lookupKey: String) : LaunchRequest
     data object None : LaunchRequest
 }
 
@@ -23,6 +24,8 @@ object LaunchIntentParser {
             }
             Intent.ACTION_CALL_BUTTON -> LaunchRequest.Dial(null)
             MainActivity.ACTION_SHOW_RECENTS -> LaunchRequest.ShowRecents
+            MainActivity.ACTION_OPEN_CONTACT -> intent.getStringExtra(MainActivity.EXTRA_LOOKUP_KEY)
+                ?.takeIf { it.isNotBlank() && it.length <= 512 }?.let { LaunchRequest.OpenContact(it) } ?: LaunchRequest.None
             MainActivity.ACTION_AFTER_CALL_NOTE -> {
                 val lookup = intent.getStringExtra(MainActivity.EXTRA_LOOKUP_KEY)?.takeIf { it.isNotBlank() && it.length <= 512 }
                 val number = sanitize(intent.getStringExtra(MainActivity.EXTRA_NUMBER))

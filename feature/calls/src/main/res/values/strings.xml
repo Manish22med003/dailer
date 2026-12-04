@@ -171,4 +171,8 @@
     <string name="app_voice_call">%1$s call</string>
     <string name="app_video_call">%1$s video</string>
     <string name="whatsapp_message">Message on WhatsApp</string>
+    <string name="speed_dial_title">Speed dial %1$d</string>
+    <string name="speed_dial_body">Choose who to call when you hold %1$d.</string>
+    <string name="speed_dial_choose">Choose contact</string>
+    <string name="speed_dial_set">Hold %1$d to call %2$s</string>
 </resources>

@@ -145,4 +145,16 @@
     <string name="best_time_sub_weekend">Mostly at weekends</string>
     <string name="contact_app_call">App call</string>
     <string name="video">Video</string>
+    <string name="schedule_call">Schedule a call</string>
+    <string name="schedule_1h">In 1 hour</string>
+    <string name="schedule_tonight">Tonight, 8 PM</string>
+    <string name="schedule_tomorrow">Tomorrow, 10 AM</string>
+    <string name="schedule_pick">Pick a date and time…</string>
+    <string name="schedule_done">You\'ll get a reminder to call</string>
+    <string name="keep_contact">Keep contact</string>
+    <string name="keep_sub">Temporary contacts delete themselves, handy for deliveries and one-off jobs.</string>
+    <string name="keep_always">Always</string>
+    <string name="keep_7">For 7 days</string>
+    <string name="keep_30">For 30 days</string>
+    <string name="keep_until">Until %1$s</string>
 </resources>

@@ -72,6 +72,7 @@ class ReminderScheduler @Inject constructor(
 class ReminderReceiver : BroadcastReceiver() {
     @Inject lateinit var repo: RemindersRepository
     @Inject lateinit var scheduler: ReminderScheduler
+    @Inject lateinit var daily: DailyCheck
     @Inject lateinit var notifications: CallNotifications
     @Inject lateinit var intents: CallUiIntents
     @Inject lateinit var numbers: PhoneNumbers
@@ -84,6 +85,7 @@ class ReminderReceiver : BroadcastReceiver() {
             try {
                 if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
                     scheduler.rescheduleAll()
+                    daily.schedule()
                     return@launch
                 }
                 val id = intent.getLongExtra(ReminderScheduler.EXTRA_ID, -1)

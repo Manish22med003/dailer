@@ -44,6 +44,8 @@ import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
+data class BirthdayContact(val contactId: Long, val lookupKey: String, val name: String)
+
 interface ContactsRepository {
     /** All contacts with phone numbers or names, sorted; empty when permission is missing. */
     val contacts: Flow<List<ContactSummary>>
@@ -66,6 +68,8 @@ interface ContactsRepository {
     suspend fun setSendToVoicemail(contactId: Long, value: Boolean)
     suspend fun setRingtone(contactId: Long, uri: String?)
     fun hasReadPermission(): Boolean
+    /** Contacts whose birthday is on [month]/[day] (any year, or year-less "--MM-DD"). */
+    suspend fun birthdaysOn(month: Int, day: Int): List<BirthdayContact> = emptyList()
     /** Re-reads contacts now (e.g. right after the permission was granted). */
     fun refresh() {}
 }
@@ -329,6 +333,22 @@ class ProviderContactsRepository @Inject constructor(
                 byId.values.toList()
             }
         }.orEmpty()
+    }
+
+    override suspend fun birthdaysOn(month: Int, day: Int): List<BirthdayContact> = withContext(io) {
+        if (!hasReadPermission()) return@withContext emptyList()
+        val md = "%02d-%02d".format(month, day)
+        safeQuery {
+            resolver.query(
+                Data.CONTENT_URI,
+                arrayOf(Data.CONTACT_ID, Data.LOOKUP_KEY, Data.DISPLAY_NAME_PRIMARY, CommonDataKinds.Event.START_DATE),
+                "${Data.MIMETYPE} = ? AND ${CommonDataKinds.Event.TYPE} = ? AND ${CommonDataKinds.Event.START_DATE} LIKE ?",
+                arrayOf(CommonDataKinds.Event.CONTENT_ITEM_TYPE, CommonDataKinds.Event.TYPE_BIRTHDAY.toString(), "%$md"),
+                null,
+            )?.use { c ->
+                buildList { while (c.moveToNext()) add(BirthdayContact(c.getLong(0), c.getString(1).orEmpty(), c.getString(2).orEmpty())) }
+            }
+        }.orEmpty().distinctBy { it.contactId }
     }
 
     override suspend fun setStarred(contactId: Long, starred: Boolean) = withContext(io) {
