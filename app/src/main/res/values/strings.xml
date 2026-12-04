@@ -20,7 +20,7 @@
     <string name="app_call_open">Open %1$s</string>
 
     <string name="onboarding_title">Welcome to Git Dailer</string>
-    <string name="onboarding_body">A calm, private phone app. No ads, no tracking, no internet access.</string>
+    <string name="onboarding_body">A calm, private phone app. No ads, no tracking. Your calls stay on your phone.</string>
     <string name="onboarding_role_title">Make it your phone app</string>
     <string name="onboarding_role_body">As the default phone app, Git Dailer shows incoming calls, the in-call screen and filters spam. You can change this later in system settings.</string>
     <string name="onboarding_role_action">Set as default phone app</string>

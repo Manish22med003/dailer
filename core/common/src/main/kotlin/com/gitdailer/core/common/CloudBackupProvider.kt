@@ -7,8 +7,7 @@ import android.content.IntentSender
 
 /**
  * Optional online backup (a "Git Dailer" folder in Google Drive, scope drive.file). The default build has no
- * implementation and no INTERNET permission; the `data:drive` module provides one when the app is
- * built with `-Pgitdailer.drive=true`. Screens inject `Optional<CloudBackupProvider>` and hide the
+ * implementation; the `data:drive` module provides one when the app is built with `-Pgitdailer.drive=true`. Screens inject `Optional<CloudBackupProvider>` and hide the
  * feature when it's absent.
  */
 interface CloudBackupProvider {

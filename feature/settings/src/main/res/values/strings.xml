@@ -220,7 +220,7 @@
     <!-- About -->
     <string name="version">Version</string>
     <string name="about_privacy">Private by design</string>
-    <string name="about_privacy_body">Git Dailer has no internet permission. Your calls, contacts, notes and rules never leave this phone unless you export them.</string>
+    <string name="about_privacy_body">No ads, no tracking. Your calls, contacts, notes and rules stay on this phone. The internet is used only for Google sign-in, Drive backup you turn on, the AI model download and Play updates.</string>
     <string name="licences_intro">Git Dailer is built with these open-source projects. Thank you to their authors.</string>
     <string name="licence_view">View licence</string>
     <string name="licence_modified">Includes code adapted from this project.</string>
@@ -304,6 +304,18 @@
     <string name="ai_signin_body">Continue with your Google account to turn on AI features. The AI still runs only on this phone: your calls, contacts and notes are never sent anywhere.</string>
     <string name="ai_signin_off">AI stays off until you sign in.</string>
     <string name="account_title">Account</string>
+    <string name="pro_title">Git Dailer Pro</string>
+    <string name="pro_free_for_you">Pro is free for you until %1$s</string>
+    <string name="pro_free_first_year">Pro is free for your first year</string>
+    <string name="pro_includes">Pro includes</string>
+    <string name="pro_inc_ai">On-device AI</string>
+    <string name="pro_inc_drive">Google Drive backup and contact export</string>
+    <string name="pro_inc_stats">Calls Wrapped and call statistics</string>
+    <string name="pro_inc_cards">Calling cards</string>
+    <string name="pro_inc_minutes">Call minutes</string>
+    <string name="pro_free_forever_title">Free forever</string>
+    <string name="pro_free_forever">Calling, contacts, recents, blocking and protection.</string>
+    <string name="pro_after">After your free year, Pro is ₹299 a year. We\'ll remind you before it ends; nothing is charged automatically.</string>
     <string name="pro_free_until">Pro features free until %1$s</string>
     <string name="pro_free_sub">AI, Drive backup, statistics, calling cards and call minutes</string>
     <string name="pro_feature">This is a Git Dailer Pro feature.</string>

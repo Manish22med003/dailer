@@ -2,8 +2,8 @@
 
 A calm, private phone app for Android: Apple-Phone minimalism, practical power features and a
 liquid-glass design. It is a real default dialer built on Android Telecom (`RoleManager`,
-`InCallService`, `CallScreeningService`). It never uploads anything; the network is used only to
-download the optional on-device AI model when you ask for it.
+`InCallService`, `CallScreeningService`). No ads, no tracking; calls stay on the phone. The network is
+used only for optional Google sign-in, Drive backup you turn on, the AI model download and Play updates.
 
 - Package: `com.gitdailer.phone` · minSdk 29 (Android 10) · targetSdk 36
 - Kotlin, Jetpack Compose, Hilt, Room, DataStore, coroutines; 25 Gradle modules (Drive backup is opt-in; `wear` is the watch app)

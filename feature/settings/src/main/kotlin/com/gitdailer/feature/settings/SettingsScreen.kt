@@ -60,7 +60,7 @@ import androidx.compose.material.icons.rounded.SupportAgent
 
 enum class SettingsPage {
     HOME, APPEARANCE, CALLING, QUICK_RESPONSES, PROTECTION, REMINDERS, DUPLICATES, BACKUP,
-    PERMISSIONS, DIAGNOSTICS, ABOUT, LICENCES, SMART, SUPPORT,
+    PERMISSIONS, DIAGNOSTICS, ABOUT, LICENCES, SMART, SUPPORT, PRO,
 }
 
 /**
@@ -96,6 +96,7 @@ fun SettingsScreen(
             SettingsPage.LICENCES -> LicencesPage(pop)
             SettingsPage.SMART -> SmartPage(pop)
             SettingsPage.SUPPORT -> SupportPage(pop, push)
+            SettingsPage.PRO -> ProPage(pop)
         }
     }
 }
@@ -150,7 +151,7 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
                 }
             }
         }
-        item { AccountSection() }
+        item { AccountSection(onPro = { open(SettingsPage.PRO) }) }
         item { SectionHeader(stringResource(R.string.section_general)) }
         item {
             GroupedSection {
@@ -204,7 +205,7 @@ private fun SupportPage(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
 
 /** "Continue with Google" or the signed-in account. Optional: calling never needs an account. */
 @Composable
-private fun AccountSection() {
+private fun AccountSection(onPro: () -> Unit) {
     val vm: AccountViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val account by vm.account.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -261,7 +262,7 @@ private fun AccountSection() {
                 val date = androidx.compose.runtime.remember(until) {
                     java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(until))
                 }
-                SettingsNavRow(stringResource(R.string.pro_free_until, date), {}, DialerIcons.Sparkle, SettingsIndigo,
+                SettingsNavRow(stringResource(R.string.pro_free_until, date), onPro, DialerIcons.Sparkle, SettingsIndigo,
                     subtitle = stringResource(R.string.pro_free_sub))
                 RowSeparator(inset = 16.dp)
             }
@@ -281,5 +282,43 @@ private fun AccountSection() {
                 }, DialerIcons.Info, SettingsBlue, subtitle = stringResource(R.string.account_delete_giantrock_sub))
             }
         }
+    }
+}
+
+/** What Pro is, until when it is free, and what stays free forever. No purchase in 1.0.0. */
+@Composable
+private fun ProPage(onBack: () -> Unit) {
+    val vm: AccountViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val until by vm.proFreeUntil.collectAsStateWithLifecycle()
+    val date = until?.let { java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG).format(java.util.Date(it)) }
+    SettingsPageFrame(stringResource(R.string.pro_title), onBack) {
+        item {
+            androidx.compose.material3.Text(
+                if (date != null) stringResource(R.string.pro_free_for_you, date) else stringResource(R.string.pro_free_first_year),
+                style = DialerTheme.typography.title, color = DialerTheme.colors.textPrimary,
+                modifier = androidx.compose.ui.Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            )
+        }
+        item { SectionHeader(stringResource(R.string.pro_includes)) }
+        item {
+            GroupedSection {
+                val rows = listOf(
+                    R.string.pro_inc_ai to DialerIcons.Sparkle,
+                    R.string.pro_inc_drive to DialerIcons.Contacts,
+                    R.string.pro_inc_stats to DialerIcons.Recents,
+                    R.string.pro_inc_cards to DialerIcons.Call,
+                    R.string.pro_inc_minutes to DialerIcons.Message,
+                )
+                rows.forEachIndexed { i, (text, icon) ->
+                    com.gitdailer.core.designsystem.component.DialerRow(stringResource(text), leading = {
+                        androidx.compose.material3.Icon(icon, null, tint = SettingsIndigo)
+                    })
+                    if (i < rows.lastIndex) RowSeparator(inset = 16.dp)
+                }
+            }
+        }
+        item { SectionHeader(stringResource(R.string.pro_free_forever_title)) }
+        item { Footnote(stringResource(R.string.pro_free_forever)) }
+        item { Footnote(stringResource(R.string.pro_after)) }
     }
 }
