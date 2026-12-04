@@ -24,6 +24,12 @@ the developer; only the owner's phone.
 
 Order (as in "Next session" below): **20 → 19 → 21 → 22 → `testDebugUnitTest lintDebug` → rebuild 16.**
 
+**Owner test of the signed 1.0.0 (2) APK on a OnePlus (Android 14), 2026-12-04:** install OK, set as default
+phone app OK, **Continue with Google works** (item 19 + the upload-key SHA-1 confirmed). Two fixes for a
+rebuild (still versionCode 2, nothing is uploaded to Play yet), item 23:
+
+| 23 | **(a) "Pro features free until …" does nothing when tapped.** `SettingsScreen.kt:264` is a `SettingsNavRow` with `onClick = {}` and a chevron, so it looks tappable. Make it open a small **Pro** page: "Pro is free for you until <date>". List what Pro includes (on-device AI, Google Drive backup + contact export, Calls Wrapped + statistics, calling cards, call minutes). Add "Free forever: calling, contacts, recents, blocking and protection". Say "After your free year, Pro is ₹299 a year. We'll remind you before it ends; nothing is charged automatically." No buy button in 1.0.0. **(b) Onboarding copy is out of date:** `app/.../values/strings.xml` `onboarding_body` says "no internet access", but the app now uses the internet for Google sign-in, Drive and the AI model download. Change it to "A calm, private phone app. No ads, no tracking. Your calls stay on your phone." Check that no other string still claims "no internet". Then rebuild 16 into `release/1.0.0-2/` (same names, overwrite) and push |
+
 **PC check of 2bd7a5f (build + screenshots received, thank you). One fix:** `screenshots/03-contact.png`
 shows the collapsing header mid-scroll: the faded Call/Message/Mail/Add-to-favourites row overlaps the
 "Asha Rao" title bar. Re-render 03 with the page scrolled to the top (full header with photo and action
