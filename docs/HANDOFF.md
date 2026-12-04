@@ -7,6 +7,17 @@ the developer; only the owner's phone.
 
 ## ✅ CLOUD SESSION RESULT (2026-12-04)
 
+- **23 done and pushed.** The "Pro features free until …" row now opens a Pro page: free-until date,
+  what Pro includes, what is free forever, ₹299/year after the free year, no buy button. The onboarding
+  text is now "A calm, private phone app. No ads, no tracking. Your calls stay on your phone." The About
+  privacy text and README no longer claim "no internet". `release/1.0.0-2/` is rebuilt (same names,
+  overwritten). Lint and tests pass, and the permissions are unchanged, so `PERMISSIONS.md` stays as it was.
+  Not tested on a device.
+- **24 blocked here: this cloud container has no Android emulator and no KVM**, so it cannot record the
+  videos. On the PC, start an Android Studio emulator (API 34, Google Play image) and run
+  `bash release/1.0.0-2/videos/record-videos.sh <apk>`. The script installs the APK fresh, seeds demo
+  call history, prompts you through each step, records with `screenrecord` (30 s cap) and saves
+  `video-1-default-dialer.mp4` and `video-2-phone-call.mp4` next to it. Commit them there.
 - **20, 19, 21, 22 done and pushed** (details in the status table below). 232 unit tests + lint pass.
 - **1.0.0 (2) build is committed on this branch in `release/1.0.0-2/`** with the exact names below,
   plus `README.md` and `PERMISSIONS.md`. All files are under 100 MB (`mapping.txt` is 94 MB; GitHub
