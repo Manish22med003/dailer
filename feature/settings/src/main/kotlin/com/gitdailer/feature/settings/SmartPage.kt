@@ -42,7 +42,16 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class SmartViewModel @Inject constructor(private val ai: OnDeviceAi, private val downloader: com.gitdailer.core.ai.ModelDownloader) : ViewModel() {
+class SmartViewModel @Inject constructor(
+    private val ai: OnDeviceAi,
+    private val downloader: com.gitdailer.core.ai.ModelDownloader,
+    private val accounts: com.gitdailer.core.common.AccountProvider,
+) : ViewModel() {
+    /** The owner's choice: AI asks for Google sign-in first (when the build turns it on). The AI still runs only on the phone. */
+    fun needsSignIn(): Boolean = accounts.signInRequired && accounts.account.value == null
+    fun signIn(activity: android.app.Activity, done: (Boolean) -> Unit) = viewModelScope.launch {
+        done(accounts.signIn(activity) is com.gitdailer.core.common.SignInResult.Success)
+    }
     val status = ai.status
     val download = downloader.state
     init { downloader.resume() }
@@ -78,6 +87,29 @@ internal fun SmartPage(onBack: () -> Unit) {
 
     val dl by vm.download.collectAsStateWithLifecycle()
     var confirmDownload by remember { mutableStateOf(false) }
+    // Sign-in gate: the action to run once the user has signed in.
+    var afterSignIn by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val gated: (() -> Unit) -> Unit = { action -> if (vm.needsSignIn()) afterSignIn = action else action() }
+    afterSignIn?.let { action ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { afterSignIn = null },
+            title = { androidx.compose.material3.Text(stringResource(R.string.ai_signin_title)) },
+            text = { androidx.compose.material3.Text(stringResource(R.string.ai_signin_body)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    afterSignIn = null
+                    (context as? android.app.Activity)?.let { act ->
+                        vm.signIn(act) { ok -> if (ok) action() else Toast.makeText(context, R.string.ai_signin_off, Toast.LENGTH_LONG).show() }
+                    }
+                }) { androidx.compose.material3.Text(stringResource(R.string.account_continue)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { afterSignIn = null; Toast.makeText(context, R.string.ai_signin_off, Toast.LENGTH_LONG).show() }) {
+                    androidx.compose.material3.Text(stringResource(R.string.not_now))
+                }
+            },
+        )
+    }
     var confirmCancel by remember { mutableStateOf(false) }
     if (confirmDownload) androidx.compose.material3.AlertDialog(
         onDismissRequest = { confirmDownload = false },
@@ -96,7 +128,7 @@ internal fun SmartPage(onBack: () -> Unit) {
     SettingsPageFrame(stringResource(R.string.smart_features), onBack) {
         item {
             GroupedSection {
-                SettingsToggleRow(stringResource(R.string.ai_enable), s.enabled, vm::setEnabled, icon = DialerIcons.Sparkle, iconTint = SettingsIndigo,
+                SettingsToggleRow(stringResource(R.string.ai_enable), s.enabled, { on -> if (on) gated { vm.setEnabled(true) } else vm.setEnabled(false) }, icon = DialerIcons.Sparkle, iconTint = SettingsIndigo,
                     subtitle = stringResource(
                         when (s.active) {
                             AiEngineKind.GEMINI_NANO -> R.string.ai_active_nano
@@ -135,7 +167,7 @@ internal fun SmartPage(onBack: () -> Unit) {
                             )
                         }
                         ModelDownloadState.Installing -> SettingsNavRow(stringResource(R.string.ai_installing), {}, icon = DialerIcons.Download, iconTint = SettingsTeal)
-                        else -> SettingsNavRow(stringResource(R.string.ai_get), { confirmDownload = true },
+                        else -> SettingsNavRow(stringResource(R.string.ai_get), { gated { confirmDownload = true } },
                             icon = DialerIcons.Download, iconTint = SettingsTeal, value = stringResource(R.string.ai_get_size),
                             subtitle = stringResource(if (dl == ModelDownloadState.Failed) R.string.ai_get_failed else R.string.ai_get_sub))
                     }

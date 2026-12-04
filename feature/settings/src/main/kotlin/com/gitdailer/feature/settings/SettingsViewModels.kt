@@ -330,3 +330,19 @@ class MoveToGoogleViewModel @Inject constructor(
         }
     }
 }
+
+/** Settings → Account: "Continue with Google", or the signed-in account with Sign out. */
+@HiltViewModel
+class AccountViewModel @Inject constructor(private val accounts: com.gitdailer.core.common.AccountProvider) : ViewModel() {
+    val account = accounts.account
+    private val _message = MutableStateFlow<Int?>(null)
+    val message: StateFlow<Int?> = _message.asStateFlow()
+    fun consumeMessage() { _message.value = null }
+    fun signIn(activity: android.app.Activity) = viewModelScope.launch {
+        when (accounts.signIn(activity)) {
+            is com.gitdailer.core.common.SignInResult.Failed -> _message.value = R.string.account_failed
+            else -> Unit
+        }
+    }
+    fun signOut(context: android.content.Context) = viewModelScope.launch { accounts.signOut(context) }
+}

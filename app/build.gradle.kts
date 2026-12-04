@@ -88,6 +88,7 @@ dependencies {
     implementation(project(":feature:contacts"))
     implementation(project(":feature:incall"))
     implementation(project(":feature:settings"))
+    implementation(project(":data:account"))
     // Google Drive backup is opt-in at build time: it's the only part that needs INTERNET.
     if (providers.gradleProperty("gitdailer.drive").orNull == "true") implementation(project(":data:drive"))
     testImplementation(libs.androidx.room.runtime)

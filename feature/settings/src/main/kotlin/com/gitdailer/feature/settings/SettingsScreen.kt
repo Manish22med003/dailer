@@ -18,10 +18,12 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -144,6 +146,7 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
                 }
             }
         }
+        item { AccountSection() }
         item { SectionHeader(stringResource(R.string.section_general)) }
         item {
             GroupedSection {
@@ -190,6 +193,41 @@ private fun SupportPage(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
                 SettingsNavRow(stringResource(R.string.about), { open(SettingsPage.ABOUT) }, DialerIcons.Info, SettingsGray)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.licences), { open(SettingsPage.LICENCES) }, Icons.Rounded.Code, SettingsGray)
+            }
+        }
+    }
+}
+
+/** "Continue with Google" or the signed-in account. Optional: calling never needs an account. */
+@Composable
+private fun AccountSection() {
+    val vm: AccountViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val account by vm.account.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var confirmOut by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(message) {
+        message?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show(); vm.consumeMessage() }
+    }
+    if (confirmOut) account?.let { a ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmOut = false },
+            title = { androidx.compose.material3.Text(stringResource(R.string.account_sign_out)) },
+            text = { androidx.compose.material3.Text(stringResource(R.string.account_sign_out_body, a.email)) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmOut = false; vm.signOut(context) }) { androidx.compose.material3.Text(stringResource(R.string.account_sign_out)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmOut = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    Column {
+        SectionHeader(stringResource(R.string.account_title))
+        GroupedSection {
+            val a = account
+            if (a == null) {
+                SettingsNavRow(stringResource(R.string.account_continue), { (context as? android.app.Activity)?.let(vm::signIn) },
+                    DialerIcons.Contacts, SettingsBlue, subtitle = stringResource(R.string.account_not_signed))
+            } else {
+                SettingsNavRow(a.name ?: a.email, { confirmOut = true }, DialerIcons.Contacts, SettingsBlue, subtitle = a.email,
+                    value = stringResource(R.string.account_sign_out))
             }
         }
     }

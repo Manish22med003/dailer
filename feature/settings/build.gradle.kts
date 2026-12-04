@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":telecom:service"))
     implementation(project(":telecom:core"))
     implementation(project(":core:ai"))
+    implementation(project(":data:account"))
     implementation(project(":domain:protection"))
     implementation(libs.androidx.activity.compose)
 }
