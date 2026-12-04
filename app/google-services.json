@@ -1,0 +1,47 @@
+﻿{
+    "project_info":  {
+                         "project_number":  "1044745183886",
+                         "project_id":  "pdf-office-giantrock",
+                         "storage_bucket":  "pdf-office-giantrock.firebasestorage.app"
+                     },
+    "client":  [
+                   {
+                       "client_info":  {
+                                           "mobilesdk_app_id":  "1:1044745183886:android:b9910db26e40945b6e5fdf",
+                                           "android_client_info":  {
+                                                                       "package_name":  "com.gitdailer.phone"
+                                                                   }
+                                       },
+                       "oauth_client":  [
+                                            {
+                                                "client_id":  "1044745183886-i2fqjeklb6irqks4hj1kc9rhsij61lvs.apps.googleusercontent.com",
+                                                "client_type":  1,
+                                                "android_info":  {
+                                                                     "package_name":  "com.gitdailer.phone",
+                                                                     "certificate_hash":  "dfde0d5d0a11525d99147587327fcc133b8649c9"
+                                                                 }
+                                            },
+                                            {
+                                                "client_id":  "1044745183886-2i3u73h22amimff2poesn7n3pu0lfm9g.apps.googleusercontent.com",
+                                                "client_type":  3
+                                            }
+                                        ],
+                       "api_key":  [
+                                       {
+                                           "current_key":  "AIzaSyD0rs5p6K1N_LCS8xSfbawgAHn47WFZlwM"
+                                       }
+                                   ],
+                       "services":  {
+                                        "appinvite_service":  {
+                                                                  "other_platform_oauth_client":  [
+                                                                                                      {
+                                                                                                          "client_id":  "1044745183886-2i3u73h22amimff2poesn7n3pu0lfm9g.apps.googleusercontent.com",
+                                                                                                          "client_type":  3
+                                                                                                      }
+                                                                                                  ]
+                                                              }
+                                    }
+                   }
+               ],
+    "configuration_version":  "1"
+}
