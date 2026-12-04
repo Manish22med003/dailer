@@ -44,6 +44,7 @@ class MainViewModel @Inject constructor(
     fun roleRequestIntent() = role.requestIntent()
 
     val corePermissions: List<String> = AppPermission.core.flatMap { it.permissions }
+    val allPermissions: List<String> = AppPermission.all.flatMap { it.permissions }
 
     fun finishOnboarding() = viewModelScope.launch { settings.setOnboardingComplete(true) }
 }

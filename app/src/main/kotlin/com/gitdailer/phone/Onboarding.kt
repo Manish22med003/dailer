@@ -63,10 +63,23 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
     fun checkPerms() = vm.corePermissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshRole(); permsGranted = checkPerms() }
 
-    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { vm.refreshRole() }
+    // One-tap setup: default-app request, then every permission in one system prompt sequence.
+    var chain by rememberSaveable { mutableStateOf(false) }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permsAsked = true
         permsGranted = checkPerms()
+        if (chain && permsGranted) { vm.finishOnboarding(); onDone() }
+        chain = false
+    }
+    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        vm.refreshRole()
+        if (chain) permLauncher.launch(vm.allPermissions.toTypedArray())
+    }
+    val setUpEverything = {
+        chain = true
+        val intent = if (!vm.roleHeld.value && vm.roleAvailable()) vm.roleRequestIntent() else null
+        if (intent != null) try { roleLauncher.launch(intent) } catch (_: ActivityNotFoundException) { permLauncher.launch(vm.allPermissions.toTypedArray()) }
+        else permLauncher.launch(vm.allPermissions.toTypedArray())
     }
 
     Column(
@@ -75,8 +88,9 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(32.dp))
-        Box(Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)).background(colors.accent), contentAlignment = Alignment.Center) {
-            Icon(DialerIcons.Call, null, tint = colors.onAccent, modifier = Modifier.size(48.dp))
+        // The app icon itself (white tile, rust handset), so first launch matches the launcher.
+        Box(Modifier.size(104.dp).clip(RoundedCornerShape(28.dp)).background(androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(150.dp))
         }
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.onboarding_title), style = DialerTheme.typography.display, color = colors.textPrimary,
@@ -109,16 +123,17 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
             },
             done = permsGranted,
             action = if (!permsGranted) stringResource(R.string.onboarding_perm_action) else null,
-            onAction = { permLauncher.launch(vm.corePermissions.toTypedArray()) },
+            onAction = { permLauncher.launch(vm.allPermissions.toTypedArray()) },
         )
         Spacer(Modifier.height(32.dp).weight(1f, fill = false))
         val ready = roleHeld && permsGranted
-        PillButton(
-            stringResource(if (ready) R.string.onboarding_finish else R.string.onboarding_skip),
-            { vm.finishOnboarding(); onDone() },
-            Modifier.fillMaxWidth(),
-            style = if (ready) PillStyle.Filled else PillStyle.Soft,
-        )
+        if (ready) {
+            PillButton(stringResource(R.string.onboarding_finish), { vm.finishOnboarding(); onDone() }, Modifier.fillMaxWidth())
+        } else {
+            PillButton(stringResource(R.string.onboarding_all), setUpEverything, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            PillButton(stringResource(R.string.onboarding_skip), { vm.finishOnboarding(); onDone() }, Modifier.fillMaxWidth(), style = PillStyle.Plain)
+        }
     }
 }
 

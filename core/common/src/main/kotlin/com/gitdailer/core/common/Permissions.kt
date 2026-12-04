@@ -13,7 +13,10 @@ enum class AppPermission(val permissions: List<String>) {
     CALL_LOG(listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)),
     NOTIFICATIONS(
         if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
-    );
+    ),
+    BLUETOOTH(if (Build.VERSION.SDK_INT >= 31) listOf(Manifest.permission.BLUETOOTH_CONNECT) else emptyList()),
+    MICROPHONE(listOf(Manifest.permission.RECORD_AUDIO)),
+    CALENDAR(listOf(Manifest.permission.READ_CALENDAR));
 
     fun isGranted(context: Context): Boolean = permissions.all {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
@@ -22,6 +25,8 @@ enum class AppPermission(val permissions: List<String>) {
     companion object {
         /** Permissions requested during onboarding. */
         val core = listOf(PHONE, CONTACTS, CALL_LOG, NOTIFICATIONS)
+        /** Everything, for the one-tap setup: core plus headset names, voice notes and calendar-aware replies. */
+        val all = core + listOf(BLUETOOTH, MICROPHONE, CALENDAR)
     }
 }
 
