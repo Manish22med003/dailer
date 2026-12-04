@@ -38,6 +38,7 @@ import com.gitdailer.core.designsystem.component.SettingsNavRow
 import com.gitdailer.core.designsystem.component.SettingsToggleRow
 import com.gitdailer.core.designsystem.icon.DialerIcons
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -46,7 +47,10 @@ class SmartViewModel @Inject constructor(
     private val ai: OnDeviceAi,
     private val downloader: com.gitdailer.core.ai.ModelDownloader,
     private val accounts: com.gitdailer.core.common.AccountProvider,
+    private val settings: com.gitdailer.data.preferences.SettingsRepository,
 ) : ViewModel() {
+    /** AI is a Pro feature (always available in 1.0.0). */
+    val isPro = settings.isPro.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, true)
     /** The owner's choice: AI asks for Google sign-in first (when the build turns it on). The AI still runs only on the phone. */
     fun needsSignIn(): Boolean = accounts.signInRequired && accounts.account.value == null
     /** [done] gets null on success, otherwise the message to show (R.string id; 0 when cancelled). */
@@ -91,7 +95,13 @@ internal fun SmartPage(onBack: () -> Unit) {
     var confirmDownload by remember { mutableStateOf(false) }
     // Sign-in gate: the action to run once the user has signed in.
     var afterSignIn by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val gated: (() -> Unit) -> Unit = { action -> if (vm.needsSignIn()) afterSignIn = action else action() }
+    val gated: (() -> Unit) -> Unit = { action ->
+        when {
+            !vm.isPro.value -> Toast.makeText(context, R.string.pro_feature, Toast.LENGTH_LONG).show()
+            vm.needsSignIn() -> afterSignIn = action
+            else -> action()
+        }
+    }
     afterSignIn?.let { action ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { afterSignIn = null },

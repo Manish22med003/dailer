@@ -243,6 +243,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
 
     Box(Modifier.fillMaxSize()) {
         val historyLocked by vm.historyLock.collectAsStateWithLifecycle()
+        val pro by vm.isPro.collectAsStateWithLifecycle()
         NavHost(nav, startDestination = Routes.HOME) {
             composable(Routes.HOME) {
                 Home(tab, onTab = { tab = it }, prefill = prefill, onPrefillConsumed = { prefill = null }, nav = nav, historyLocked = historyLocked)
@@ -254,7 +255,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                 )
             }
             composable(Routes.CARD, arguments = listOf(navArgument("lookupKey") { type = NavType.StringType })) {
-                com.gitdailer.feature.contacts.card.CallingCardScreen(onClose = { nav.popBackStack() })
+                ProGate(pro) { com.gitdailer.feature.contacts.card.CallingCardScreen(onClose = { nav.popBackStack() }) }
             }
             composable(Routes.DETAILS, arguments = listOf(navArgument("ids") { type = NavType.StringType })) {
                 HistoryGate(historyLocked) {
@@ -284,11 +285,13 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                     navArgument(n) { type = NavType.StringType; nullable = true; defaultValue = null }
                 },
             ) {
-                com.gitdailer.feature.calls.minutes.MinutesScreen(onClose = { nav.popBackStack() })
+                ProGate(pro) { com.gitdailer.feature.calls.minutes.MinutesScreen(onClose = { nav.popBackStack() }) }
             }
             composable(Routes.STATS) {
-                HistoryGate(historyLocked) {
-                    StatsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
+                ProGate(pro) {
+                    HistoryGate(historyLocked) {
+                        StatsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
+                    }
                 }
             }
             composable(
@@ -443,5 +446,15 @@ private fun VoiceWave(active: Boolean, modifier: Modifier = Modifier) {
         heights.forEach { h ->
             Box(Modifier.width(3.dp).fillMaxHeight(h).clip(CircleShape).background(Color.White.copy(alpha = 0.95f)))
         }
+    }
+}
+
+/** Shows Pro screens while Pro is active (always in 1.0.0); a short explanation otherwise. */
+@Composable
+private fun ProGate(pro: Boolean, content: @Composable () -> Unit) {
+    if (pro) { content(); return }
+    Box(Modifier.fillMaxSize().background(DialerTheme.colors.background).padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(stringResource(R.string.pro_locked), style = DialerTheme.typography.body, color = DialerTheme.colors.textSecondary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

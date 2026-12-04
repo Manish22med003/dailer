@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gitdailer.core.model.AccentColor
@@ -45,6 +46,16 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val behaviour: Flow<BehaviourSettings> = prefs.map { it.toBehaviour() }.distinctUntilChanged()
     val protection: Flow<ProtectionSettings> = prefs.map { it.toProtection() }.distinctUntilChanged()
     val onboardingComplete: Flow<Boolean> = prefs.map { it[K.onboardingDone] ?: false }.distinctUntilChanged()
+
+    /** When the free Pro year started (first app open); kept in backups, earliest value wins. */
+    val proFreeYearStartedAt: Flow<Long?> = prefs.map { it[K.proStart] }.distinctUntilChanged()
+
+    /** The single Pro check. Always true in 1.0.0 (no billing yet; see ProStatus.ENFORCED). */
+    val isPro: Flow<Boolean> = proFreeYearStartedAt.map { com.gitdailer.core.common.ProStatus.isPro(it, System.currentTimeMillis()) }.distinctUntilChanged()
+
+    suspend fun startProFreeYear(now: Long) { store.edit { p ->
+        com.gitdailer.core.common.ProStatus.earliest(p[K.proStart], now)?.let { p[K.proStart] = it }
+    } }
 
     suspend fun appearanceNow(): AppearanceSettings = appearance.first()
     suspend fun behaviourNow(): BehaviourSettings = behaviour.first()
@@ -116,6 +127,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val str = K.strings.firstOrNull { it.name == key }
         val int = K.ints.firstOrNull { it.name == key }
         when {
+            key == K.proStart.name -> com.gitdailer.core.common.ProStatus.earliest(p[K.proStart], value.toLongOrNull())?.let { p[K.proStart] = it }
             bool != null -> value.toBooleanStrictOrNull()?.let { p[bool] = it }
             str != null -> p[str] = value
             int != null -> value.toIntOrNull()?.let { p[int] = it }
@@ -162,6 +174,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val quietStart = intPreferencesKey("quiet_start")
         val quietEnd = intPreferencesKey("quiet_end")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
+        val proStart = longPreferencesKey("pro_free_year_started_at")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
             confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, protEnabled,

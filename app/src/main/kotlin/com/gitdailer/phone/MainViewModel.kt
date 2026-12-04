@@ -36,6 +36,10 @@ class MainViewModel @Inject constructor(
     val historyLock: StateFlow<Boolean> = settings.behaviour.map { it.historyLock }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** Pro features (stats, calling cards, minutes, AI, Drive): always on in 1.0.0, free year from first open. */
+    val isPro: StateFlow<Boolean> = settings.isPro.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    init { viewModelScope.launch { settings.startProFreeYear(System.currentTimeMillis()) } }
+
     private val _roleHeld = MutableStateFlow(role.isHeld())
     val roleHeld: StateFlow<Boolean> = _roleHeld.asStateFlow()
     fun refreshRole() { _roleHeld.value = role.isHeld() }

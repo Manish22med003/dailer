@@ -212,6 +212,7 @@ private fun AccountSection() {
     var confirmOut by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var confirmDelete by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val deleting by vm.deleting.collectAsStateWithLifecycle()
+    val proUntil by vm.proFreeUntil.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(message) {
         message?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show(); vm.consumeMessage() }
     }
@@ -256,6 +257,14 @@ private fun AccountSection() {
     Column {
         SectionHeader(stringResource(R.string.account_title))
         GroupedSection {
+            proUntil?.let { until ->
+                val date = androidx.compose.runtime.remember(until) {
+                    java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(until))
+                }
+                SettingsNavRow(stringResource(R.string.pro_free_until, date), {}, DialerIcons.Sparkle, SettingsIndigo,
+                    subtitle = stringResource(R.string.pro_free_sub))
+                RowSeparator(inset = 16.dp)
+            }
             val a = account
             if (a == null) {
                 SettingsNavRow(stringResource(R.string.account_continue), { (context as? android.app.Activity)?.let(vm::signIn) },

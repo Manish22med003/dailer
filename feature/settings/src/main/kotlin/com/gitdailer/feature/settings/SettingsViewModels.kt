@@ -336,7 +336,12 @@ class MoveToGoogleViewModel @Inject constructor(
 class AccountViewModel @Inject constructor(
     private val accounts: com.gitdailer.core.common.AccountProvider,
     cloud: java.util.Optional<com.gitdailer.core.common.CloudBackupProvider>,
+    settings: com.gitdailer.data.preferences.SettingsRepository,
 ) : ViewModel() {
+    /** Date the free Pro year ends (null until the first open has been recorded). */
+    val proFreeUntil: StateFlow<Long?> = settings.proFreeYearStartedAt
+        .map { it?.let(com.gitdailer.core.common.ProStatus::freeUntil) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val eraser = com.gitdailer.core.common.AccountDataEraser(accounts, cloud.orElse(null))
     val account = accounts.account
     /** Drive is in this build, so deleting data can also remove the "Git Dailer" folder. */

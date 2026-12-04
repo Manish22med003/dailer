@@ -179,6 +179,8 @@ internal fun AboutPage(onBack: () -> Unit, appVersion: String, onLicences: () ->
         }
         item { Spacer(Modifier.height(12.dp)) }
         item { Banner(DialerIcons.ShieldOk, stringResource(R.string.about_privacy) + " — " + stringResource(R.string.about_privacy_body)) }
+        item { Spacer(Modifier.height(12.dp)) }
+        item { Banner(DialerIcons.Sparkle, stringResource(R.string.about_free_forever)) }
     }
 }
 

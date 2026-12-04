@@ -304,6 +304,10 @@
     <string name="ai_signin_body">Continue with your Google account to turn on AI features. The AI still runs only on this phone: your calls, contacts and notes are never sent anywhere.</string>
     <string name="ai_signin_off">AI stays off until you sign in.</string>
     <string name="account_title">Account</string>
+    <string name="pro_free_until">Pro features free until %1$s</string>
+    <string name="pro_free_sub">AI, Drive backup, statistics, calling cards and call minutes</string>
+    <string name="pro_feature">This is a Git Dailer Pro feature.</string>
+    <string name="about_free_forever">Calling, contacts and blocking are free forever. Pro features (AI, Drive backup, statistics, calling cards, call minutes) are free for your first year.</string>
     <string name="account_continue">Continue with Google</string>
     <string name="account_not_signed">Not signed in. Calling never needs an account.</string>
     <string name="account_sign_out">Sign out</string>
