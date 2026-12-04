@@ -163,7 +163,10 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                     navArgument("number") { type = NavType.StringType; nullable = true; defaultValue = null },
                 ),
             ) {
-                ContactEditorScreen(onClose = { nav.popBackStack() }, onSaved = { nav.popBackStack() })
+                ContactEditorScreen(
+                    onClose = { nav.popBackStack() }, onSaved = { nav.popBackStack() },
+                    onOpenContact = { key -> nav.popBackStack(); nav.navigate(Routes.contact(key)) },
+                )
             }
             composable(Routes.STATS) {
                 StatsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })

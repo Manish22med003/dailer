@@ -66,6 +66,18 @@ open class ScreenshotCapture {
         }
     }
 
+    @Test fun captureEditor() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.WRITE_CONTACTS)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            skipOnboarding()
+            compose.onNodeWithContentDescription("Contacts").performClick(); compose.waitForIdle()
+            compose.onAllNodesWithContentDescription("New contact")[0].performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitForIdle(); save("9-new-contact")
+        }
+    }
+
     /** Seeds the private statistics archive with sample calls and renders the dashboard. */
     @Test fun captureStats() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()

@@ -20,9 +20,15 @@ data class ContactDraft(
     val addresses: List<DraftField> = emptyList(),
     val websites: List<String> = emptyList(),
     val birthday: String = "",
+    /** "yyyy-MM-dd" or "--MM-dd", like [birthday]. */
+    val anniversary: String = "",
     val note: String = "",
     val photo: ByteArray? = null,
     val removePhoto: Boolean = false,
+    val starred: Boolean = false,
+    /** Ringtone URI string; null = default ringtone. */
+    val ringtone: String? = null,
+    val sendToVoicemail: Boolean = false,
 ) {
     val displayNameForValidation: String
         get() = listOf(prefix, givenName, middleName, familyName, suffix).filter { it.isNotBlank() }.joinToString(" ")

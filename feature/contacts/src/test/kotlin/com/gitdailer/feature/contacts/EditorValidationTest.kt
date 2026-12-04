@@ -19,3 +19,25 @@ class EditorValidationTest {
         assertThat(EditorValidation.validate(ContactDraft(givenName = "A", birthday = "bad"))).isEqualTo(EditorError.BIRTHDAY)
     }
 }
+
+class EditorMergeTest {
+    private val numbers = com.gitdailer.core.phonenumber.PhoneNumbers()
+
+    @Test fun mergeAddsOnlyNewValues_andKeepsExistingName() {
+        val target = ContactDraft(givenName = "Asha", phones = listOf(DraftField("+91 98765 43210", 2)), emails = listOf(DraftField("a@x.com", 1)), note = "old")
+        val typed = ContactDraft(givenName = "Ash", company = "Acme", phones = listOf(DraftField("09876543210", 2), DraftField("+91 99999 00000", 3)),
+            emails = listOf(DraftField("A@X.com", 1), DraftField("b@y.com", 1)), note = "new", starred = true)
+        val m = com.gitdailer.feature.contacts.editor.EditorMerge.merge(target, typed, "IN", numbers)
+        assertThat(m.givenName).isEqualTo("Asha")
+        assertThat(m.company).isEqualTo("Acme")
+        assertThat(m.phones.map { it.value }).containsExactly("+91 98765 43210", "+91 99999 00000").inOrder()
+        assertThat(m.emails.map { it.value }).containsExactly("a@x.com", "b@y.com").inOrder()
+        assertThat(m.note).isEqualTo("old\nnew")
+        assertThat(m.starred).isTrue()
+    }
+
+    @Test fun anniversaryIsValidated() {
+        assertThat(EditorValidation.validate(ContactDraft(givenName = "A", anniversary = "2020-02-30"))).isEqualTo(EditorError.BIRTHDAY)
+        assertThat(EditorValidation.validate(ContactDraft(givenName = "A", anniversary = "--06-01"))).isNull()
+    }
+}

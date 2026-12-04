@@ -92,4 +92,27 @@
     <string name="empty_contact">Add a name or a phone number.</string>
     <string name="invalid_birthday">Use YYYY-MM-DD, or MM-DD without a year.</string>
     <string name="more_info">More</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_name">Name</string>
+    <string name="editor_work">Work</string>
+    <string name="editor_dates">Dates</string>
+    <string name="editor_birthday">Birthday</string>
+    <string name="editor_anniversary">Anniversary</string>
+    <string name="editor_add_date">Add</string>
+    <string name="editor_year_unknown">Don\'t include year</string>
+    <string name="editor_options">Options</string>
+    <string name="editor_favourite">Add to favourites</string>
+    <string name="editor_ringtone">Ringtone</string>
+    <string name="editor_ringtone_default">Default</string>
+    <string name="editor_voicemail">Send calls to voicemail</string>
+    <string name="editor_voicemail_sub">This contact\'s calls won\'t ring</string>
+    <string name="editor_photo">Contact photo</string>
+    <string name="editor_take_photo">Take photo</string>
+    <string name="editor_choose_photo">Choose from gallery</string>
+    <string name="editor_duplicate_phone">This number is already saved as %1$s</string>
+    <string name="editor_duplicate_name">You already have a contact named %1$s</string>
+    <string name="editor_open">Open</string>
+    <string name="editor_merge">Add to %1$s</string>
+    <string name="editor_account_device_sub">Only on this phone</string>
+    <string name="editor_account_sync_sub">Synced and backed up by this account</string>
 </resources>

@@ -324,7 +324,9 @@ class ProviderContactsRepository @Inject constructor(
             addresses = d.addresses.map { DraftField(it.value, it.type, it.label) },
             websites = d.websites,
             birthday = d.events.firstOrNull { it.type == CommonDataKinds.Event.TYPE_BIRTHDAY }?.startDate.orEmpty(),
+            anniversary = d.events.firstOrNull { it.type == CommonDataKinds.Event.TYPE_ANNIVERSARY }?.startDate.orEmpty(),
             note = d.note.orEmpty(),
+            starred = d.starred, ringtone = d.customRingtone, sendToVoicemail = d.sendToVoicemail,
         )
     }
 
@@ -355,8 +357,8 @@ class ProviderContactsRepository @Inject constructor(
                 ).build()
             ops += ContentProviderOperation.newDelete(Data.CONTENT_URI)
                 .withSelection(
-                    Data.RAW_CONTACT_ID + "=? AND " + Data.MIMETYPE + "=? AND " + CommonDataKinds.Event.TYPE + "=?",
-                    arrayOf(rawId.toString(), CommonDataKinds.Event.CONTENT_ITEM_TYPE, CommonDataKinds.Event.TYPE_BIRTHDAY.toString()),
+                    Data.RAW_CONTACT_ID + "=? AND " + Data.MIMETYPE + "=? AND " + CommonDataKinds.Event.TYPE + " IN (?,?)",
+                    arrayOf(rawId.toString(), CommonDataKinds.Event.CONTENT_ITEM_TYPE, CommonDataKinds.Event.TYPE_BIRTHDAY.toString(), CommonDataKinds.Event.TYPE_ANNIVERSARY.toString()),
                 ).build()
             if (draft.photo != null || draft.removePhoto) {
                 ops += ContentProviderOperation.newDelete(Data.CONTENT_URI)
@@ -400,15 +402,29 @@ class ProviderContactsRepository @Inject constructor(
             ops += data(CommonDataKinds.Event.CONTENT_ITEM_TYPE).withValue(CommonDataKinds.Event.START_DATE, draft.birthday.trim())
                 .withValue(CommonDataKinds.Event.TYPE, CommonDataKinds.Event.TYPE_BIRTHDAY).build()
         }
+        if (draft.anniversary.isNotBlank()) {
+            ops += data(CommonDataKinds.Event.CONTENT_ITEM_TYPE).withValue(CommonDataKinds.Event.START_DATE, draft.anniversary.trim())
+                .withValue(CommonDataKinds.Event.TYPE, CommonDataKinds.Event.TYPE_ANNIVERSARY).build()
+        }
         if (draft.note.isNotBlank()) ops += data(CommonDataKinds.Note.CONTENT_ITEM_TYPE).withValue(CommonDataKinds.Note.NOTE, draft.note.trim()).build()
         draft.photo?.let { ops += data(CommonDataKinds.Photo.CONTENT_ITEM_TYPE).withValue(CommonDataKinds.Photo.PHOTO, it).build() }
 
         val results = safeWrite { resolver.applyBatch(ContactsContract.AUTHORITY, ops) } ?: return@withContext null
         val newRawId = if (insert) results.firstOrNull()?.uri?.let { ContentUris.parseId(it) } else rawId
-        newRawId?.let { rid ->
+        val contactId = newRawId?.let { rid ->
             resolver.query(RawContacts.CONTENT_URI, arrayOf(RawContacts.CONTACT_ID), RawContacts._ID + "=?", arrayOf(rid.toString()), null)
                 ?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
         }
+        // Contact-level options live on the aggregate, not in data rows.
+        contactId?.let { id ->
+            val values = ContentValues().apply {
+                put(Contacts.STARRED, if (draft.starred) 1 else 0)
+                put(Contacts.CUSTOM_RINGTONE, draft.ringtone)
+                put(Contacts.SEND_TO_VOICEMAIL, if (draft.sendToVoicemail) 1 else 0)
+            }
+            safeWrite { resolver.update(ContentUris.withAppendedId(Contacts.CONTENT_URI, id), values, null, null) }
+        }
+        contactId
     }
 
     override suspend fun exportVCards(lookupKeys: List<String>, out: OutputStream): Int = withContext(io) {
