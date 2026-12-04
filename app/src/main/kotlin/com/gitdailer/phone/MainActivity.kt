@@ -95,6 +95,48 @@ import kotlinx.coroutines.flow.MutableStateFlow
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val launches = MutableStateFlow<LaunchRequest>(LaunchRequest.None)
+    private val updateRequired = MutableStateFlow(false)
+    private val appUpdates by lazy { com.google.android.play.core.appupdate.AppUpdateManagerFactory.create(this) }
+    private val updateLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        if (r.resultCode != RESULT_OK) updateRequired.value = true
+    }
+
+    /** Forced update check (Play installs only); see [UpdatePolicy]. */
+    override fun onResume() {
+        super.onResume()
+        checkForUpdate()
+    }
+
+    private fun checkForUpdate() {
+        if (!UpdatePolicy.appliesTo(BuildConfig.DEBUG, UpdatePolicy.installer(this))) return
+        runCatching {
+            appUpdates.appUpdateInfo.addOnSuccessListener { info ->
+                if (UpdatePolicy.shouldForce(info.updateAvailability(), info.isUpdateTypeAllowed(UpdatePolicy.type))) {
+                    val started = runCatching {
+                        appUpdates.startUpdateFlowForResult(info, updateLauncher,
+                            com.google.android.play.core.appupdate.AppUpdateOptions.defaultOptions(UpdatePolicy.type))
+                    }.getOrDefault(false)
+                    if (!started) updateRequired.value = true
+                } else if (info.updateAvailability() == com.google.android.play.core.install.model.UpdateAvailability.UPDATE_NOT_AVAILABLE) {
+                    updateRequired.value = false
+                }
+            }
+        }
+    }
+
+    /** "Update" on the lock screen: Play's flow again, or the Play listing if that can't start. */
+    private fun retryUpdate() {
+        updateRequired.value = false
+        runCatching {
+            appUpdates.appUpdateInfo.addOnSuccessListener { info ->
+                val started = UpdatePolicy.shouldForce(info.updateAvailability(), info.isUpdateTypeAllowed(UpdatePolicy.type)) && runCatching {
+                    appUpdates.startUpdateFlowForResult(info, updateLauncher,
+                        com.google.android.play.core.appupdate.AppUpdateOptions.defaultOptions(UpdatePolicy.type))
+                }.getOrDefault(false)
+                if (!started) { runCatching { startActivity(UpdatePolicy.playListing(this)) }; updateRequired.value = true }
+            }.addOnFailureListener { runCatching { startActivity(UpdatePolicy.playListing(this)) }; updateRequired.value = true }
+        }
+    }
     @javax.inject.Inject lateinit var googleBackup: com.gitdailer.feature.settings.backup.GoogleAutoBackup
     @javax.inject.Inject lateinit var wear: WearBridge
 
@@ -124,10 +166,12 @@ class MainActivity : ComponentActivity() {
             val look = appearance ?: return@setContent // DataStore loads in a few ms; window background shows meanwhile
             GitDailerTheme(look) {
                 Box(Modifier.fillMaxSize().background(DialerTheme.colors.background)) {
-                    when (onboarded) {
-                        null -> Unit
-                        false -> OnboardingScreen(vm) { }
-                        true -> AppNavigation(vm, launches.collectAsStateWithLifecycle().value) { launches.value = LaunchRequest.None }
+                    val mustUpdate by updateRequired.collectAsStateWithLifecycle()
+                    when {
+                        mustUpdate -> { UpdateRequiredScreen(::retryUpdate); OngoingCallPill(vm) }
+                        onboarded == null -> Unit
+                        onboarded == false -> OnboardingScreen(vm) { }
+                        else -> AppNavigation(vm, launches.collectAsStateWithLifecycle().value) { launches.value = LaunchRequest.None }
                     }
                 }
             }
@@ -304,7 +348,7 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
  * other apps (WhatsApp, Teams…, only when they share them) are labelled and open their own app.
  */
 @Composable
-private fun OngoingCallPill(vm: MainViewModel) {
+internal fun OngoingCallPill(vm: MainViewModel) {
     val calls by vm.calls.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val primary = calls.primary?.takeIf { calls.hasCalls && !it.state.isIncomingRinging }

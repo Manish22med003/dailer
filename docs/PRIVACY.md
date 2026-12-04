@@ -37,6 +37,9 @@ Git Dailer is designed so that privacy is verifiable, not promised.
 - **Recordings you share stay on the phone.** "Minutes" uses only the on-device speech recogniser
   (it refuses to run when only an online recogniser exists) and on-device AI. The app does not
   record calls and does not keep a copy of the audio; only the text you save becomes a note.
+- **Updates:** apps installed from Google Play ask Google Play whether a newer version exists (Play
+  In-App Updates). When a required update is cancelled the app waits on an update screen; incoming
+  calls, calls in progress and emergency calls keep working.
 - **Announce callers** uses the phone's own text-to-speech engine.
 - **Wear OS sync** sends favourites and recent calls (names, numbers, photo-free) only to your own
   paired watch over Google's Wearable Data Layer, and only when a watch is connected.
