@@ -146,6 +146,11 @@
     <string name="note_hint">What did you agree? For example “Send the quote, call back Friday at 5”.</string>
     <string name="note_reminder_title">Remind me to call back</string>
     <string name="note_tidy">Tidy up</string>
+    <string name="note_followup_title">Call back: %1$s</string>
+    <string name="note_followup_suggested">suggested time, tap to change</string>
+    <string name="note_followup_ai">found by on-device AI</string>
+    <string name="note_followup_find">Find follow-ups with AI</string>
+    <string name="note_followup_finding">Looking for follow-ups…</string>
     <string name="note_listening">Listening… tap to stop</string>
     <string name="note_no_match">Didn\'t catch that. Tap to try again.</string>
     <string name="note_voice_error">Voice typing stopped. Tap to try again, or type.</string>

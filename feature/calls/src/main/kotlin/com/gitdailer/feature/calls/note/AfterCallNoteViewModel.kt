@@ -26,12 +26,15 @@ import javax.inject.Inject
 
 data class AfterCallNoteState(
     val text: String = "",
-    val reminder: ExtractedReminder? = null,
-    val reminderOn: Boolean = true,
+    /** Follow-ups found in the note; each becomes a "Call X: reason" reminder only if switched on. */
+    val followUps: List<SuggestedFollowUp> = emptyList(),
+    val findingFollowUps: Boolean = false,
     val aiAvailable: Boolean = false,
     val tidying: Boolean = false,
     val saving: Boolean = false,
 )
+
+data class SuggestedFollowUp(val f: com.gitdailer.data.local.notes.FollowUp, val on: Boolean)
 
 sealed interface SaveResult {
     data object Saved : SaveResult
@@ -62,8 +65,14 @@ class AfterCallNoteViewModel @Inject constructor(
         @OptIn(FlowPreview::class)
         viewModelScope.launch {
             _state.map { it.text }.debounce(250).collect { t ->
-                val r = NoteExtractor.extract(t, ZonedDateTime.now())
-                _state.update { it.copy(reminder = r) }
+                val r = com.gitdailer.data.local.notes.FollowUps.fromRules(t, ZonedDateTime.now())
+                _state.update { st ->
+                    val ai = st.followUps.filter { it.f.fromAi }
+                    val prevRule = st.followUps.firstOrNull { !it.f.fromAi }
+                    // An explicit time is switched on (as before); a guessed time waits for a tap.
+                    val rule = r?.let { SuggestedFollowUp(it, on = if (prevRule != null && prevRule.f.timeGiven == it.timeGiven) prevRule.on else it.timeGiven) }
+                    st.copy(followUps = listOfNotNull(rule) + ai.filter { a -> rule == null || !a.f.reason.equals(rule.f.reason, true) })
+                }
             }
         }
     }
@@ -80,7 +89,30 @@ class AfterCallNoteViewModel @Inject constructor(
         }
     }
 
-    fun setReminderOn(on: Boolean) = _state.update { it.copy(reminderOn = on) }
+    fun toggleFollowUp(index: Int) = _state.update { s ->
+        s.copy(followUps = s.followUps.mapIndexed { i, f -> if (i == index) f.copy(on = !f.on) else f })
+    }
+
+    fun setFollowUpTime(index: Int, at: Long) = _state.update { s ->
+        s.copy(followUps = s.followUps.mapIndexed { i, f -> if (i == index) f.copy(f = f.f.copy(dueAt = at, timeGiven = true), on = true) else f })
+    }
+
+    /** Asks the on-device model for follow-ups the rules missed; results are suggestions, off until tapped. */
+    fun findFollowUps() {
+        val text = _state.value.text.trim()
+        if (text.length < 15 || _state.value.findingFollowUps) return
+        _state.update { it.copy(findingFollowUps = true) }
+        viewModelScope.launch {
+            val found = com.gitdailer.data.local.notes.FollowUps.parseAi(
+                ai.complete(com.gitdailer.data.local.notes.FollowUps.aiPrompt(name.ifBlank { "this person" }, text), timeoutMs = 20_000),
+                ZonedDateTime.now(),
+            )
+            _state.update { s ->
+                val known = s.followUps.map { it.f.reason.lowercase() }.toSet()
+                s.copy(findingFollowUps = false, followUps = s.followUps + found.filter { it.reason.lowercase() !in known }.map { SuggestedFollowUp(it, on = false) })
+            }
+        }
+    }
 
     /** Rewrites a rambling dictation into a short clean note with the on-device model; keeps the original on failure. */
     fun tidy() {
@@ -105,11 +137,11 @@ class AfterCallNoteViewModel @Inject constructor(
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             notes.save(lookupKey, text)
-            val r = s.reminder?.takeIf { s.reminderOn && it.dueAt > System.currentTimeMillis() }
-            if (r != null) {
-                reminders.remindToCallBack(number, name, lookupKey, r.dueAt - System.currentTimeMillis(), note = text.take(200))
-                done(SaveResult.SavedWithReminder(r.dueAt))
-            } else done(SaveResult.Saved)
+            val chosen = s.followUps.filter { it.on && it.f.dueAt > System.currentTimeMillis() }
+            chosen.forEach { f ->
+                reminders.remindToCallBack(number, name, lookupKey, f.f.dueAt - System.currentTimeMillis(), note = f.f.reason)
+            }
+            if (chosen.isNotEmpty()) done(SaveResult.SavedWithReminder(chosen.minOf { it.f.dueAt })) else done(SaveResult.Saved)
         }
     }
 }

@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +81,18 @@ fun AfterCallNoteScreen(onClose: () -> Unit, vm: AfterCallNoteViewModel = hiltVi
     val s by vm.state.collectAsStateWithLifecycle()
     val contact by vm.contact.collectAsStateWithLifecycle()
     val dictation = remember { VoiceDictation(context.applicationContext, vm::appendDictation) }
+    var pickTimeFor by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    LaunchedEffect(pickTimeFor) {
+        val i = pickTimeFor ?: return@LaunchedEffect
+        pickTimeFor = null
+        val start = java.time.Instant.ofEpochMilli(s.followUps.getOrNull(i)?.f?.dueAt ?: System.currentTimeMillis()).atZone(java.time.ZoneId.systemDefault())
+        android.app.DatePickerDialog(context, { _, y, m, d ->
+            android.app.TimePickerDialog(context, { _, h, min ->
+                val t = java.time.ZonedDateTime.of(y, m + 1, d, h, min, 0, 0, start.zone)
+                if (t.isAfter(java.time.ZonedDateTime.now())) vm.setFollowUpTime(i, t.toInstant().toEpochMilli())
+            }, start.hour, start.minute, android.text.format.DateFormat.is24HourFormat(context)).show()
+        }, start.year, start.monthValue - 1, start.dayOfMonth).apply { datePicker.minDate = System.currentTimeMillis() - 1000 }.show()
+    }
     val d by dictation.state.collectAsStateWithLifecycle()
     DisposableEffect(dictation) { onDispose { dictation.release() } }
 
@@ -132,28 +145,41 @@ fun AfterCallNoteScreen(onClose: () -> Unit, vm: AfterCallNoteViewModel = hiltVi
                 }
                 if (s.tidying) CircularProgressIndicator(Modifier.size(18.dp).align(Alignment.TopEnd), color = colors.accent, strokeWidth = 2.dp)
             }
-            // Detected reminder
-            AnimatedVisibility(s.reminder != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                val r = s.reminder
-                if (r != null) Row(
+            // Follow-ups found in the note: each one is a "Call X: reason" reminder, set only if switched on.
+            s.followUps.forEachIndexed { i, sf ->
+                val f = sf.f
+                Row(
                     Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(colors.accentSoft)
-                        .clickable(role = Role.Switch) { vm.setReminderOn(!s.reminderOn) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        .clickable(role = Role.Switch) { vm.toggleFollowUp(i) }.padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(DialerIcons.Bell, null, tint = colors.accent, modifier = Modifier.size(20.dp))
+                    Icon(if (f.fromAi) DialerIcons.Sparkle else DialerIcons.Bell, null, tint = colors.accent, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.note_reminder_title), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary)
+                        Text(stringResource(R.string.note_followup_title, f.reason), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary)
+                        val whenText = DateUtils.formatDateTime(context, f.dueAt, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL)
                         Text(
-                            DateUtils.formatDateTime(context, r.dueAt, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL),
+                            buildString {
+                                append(whenText)
+                                if (!f.timeGiven) append(" · ").append(stringResource(R.string.note_followup_suggested))
+                                if (f.fromAi) append(" · ").append(stringResource(R.string.note_followup_ai))
+                            },
                             style = DialerTheme.typography.footnote, color = colors.textSecondary,
+                            modifier = Modifier.clickable { pickTimeFor = i },
                         )
                     }
                     Switch(
-                        checked = s.reminderOn, onCheckedChange = vm::setReminderOn,
+                        checked = sf.on, onCheckedChange = { vm.toggleFollowUp(i) },
                         colors = SwitchDefaults.colors(checkedTrackColor = colors.accent, checkedThumbColor = androidx.compose.ui.graphics.Color.White, checkedBorderColor = colors.accent),
                     )
                 }
+            }
+            if (s.aiAvailable && s.text.length > 15) {
+                PillButton(
+                    stringResource(if (s.findingFollowUps) R.string.note_followup_finding else R.string.note_followup_find), vm::findFollowUps,
+                    Modifier.padding(top = 12.dp), style = PillStyle.Soft, icon = DialerIcons.Sparkle, enabled = !s.findingFollowUps,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
             if (s.aiAvailable && s.text.length > 40) {
                 PillButton(
@@ -185,7 +211,7 @@ fun AfterCallNoteScreen(onClose: () -> Unit, vm: AfterCallNoteViewModel = hiltVi
             }
             Spacer(Modifier.height(16.dp))
             PillButton(
-                stringResource(if (s.reminder != null && s.reminderOn) R.string.note_save_remind else R.string.note_save),
+                stringResource(if (s.followUps.any { it.on }) R.string.note_save_remind else R.string.note_save),
                 onClick = {
                     dictation.stop()
                     vm.save { result ->

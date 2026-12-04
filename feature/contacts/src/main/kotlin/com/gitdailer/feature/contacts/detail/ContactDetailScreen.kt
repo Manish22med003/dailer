@@ -91,6 +91,7 @@ fun ContactDetailScreen(
     var keepSheet by remember { mutableStateOf(false) }
     val expiresAt by vm.expiresAt.collectAsStateWithLifecycle()
     val aiBrief by vm.aiBrief.collectAsStateWithLifecycle()
+    val followUps by vm.followUps.collectAsStateWithLifecycle()
     var mediaSheet by remember { mutableStateOf(false) }
     val callerMedia by vm.callerMedia.collectAsStateWithLifecycle()
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -231,6 +232,28 @@ fun ContactDetailScreen(
             if (!c.note.isNullOrBlank()) {
                 item { SectionHeader(stringResource(R.string.notes)) }
                 item { GroupedSection { Text(c.note.orEmpty(), style = DialerTheme.typography.body, color = colors.textPrimary, modifier = Modifier.padding(16.dp)) } }
+            }
+            if (followUps.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.followups)) }
+                item {
+                    GroupedSection {
+                        followUps.forEachIndexed { i, r ->
+                            Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(DialerIcons.Bell, null, tint = colors.accent)
+                                Spacer(Modifier.padding(start = 12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(r.note ?: stringResource(R.string.followup_call_back), style = DialerTheme.typography.body, color = colors.textPrimary)
+                                    Text(
+                                        android.text.format.DateUtils.formatDateTime(context, r.dueAt, android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY or android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_ALL),
+                                        style = DialerTheme.typography.caption, color = colors.textSecondary,
+                                    )
+                                }
+                                BareIconButton(DialerIcons.Close, stringResource(R.string.followup_remove), { vm.removeFollowUp(r.id) })
+                            }
+                            if (i < followUps.lastIndex) RowSeparator(inset = 52.dp)
+                        }
+                    }
+                }
             }
             if (aiBrief != com.gitdailer.core.ui.AiBrief.Unavailable && (s.notes.isNotEmpty() || s.allCalls.isNotEmpty())) {
                 item(key = "ai_brief") { com.gitdailer.core.ui.AiBriefCard(aiBrief, vm::summarise) }

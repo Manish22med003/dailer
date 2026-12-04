@@ -54,7 +54,14 @@ class ContactDetailViewModel @Inject constructor(
     private val reminders: com.gitdailer.telecom.ReminderScheduler,
     private val temporary: com.gitdailer.data.local.TemporaryContactsRepository,
     private val ai: com.gitdailer.core.ai.OnDeviceAi,
+    remindersRepo: com.gitdailer.data.local.RemindersRepository,
 ) : ViewModel() {
+    /** Open call-backs for this contact ("Call Asha: send the quote"), soonest first. */
+    val followUps: StateFlow<List<com.gitdailer.core.model.Reminder>> = remindersRepo.pending
+        .map { l -> l.filter { it.lookupKey == lookupKey && !it.done }.sortedBy { it.dueAt } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun removeFollowUp(id: Long) = viewModelScope.launch { reminders.cancel(id) }
+
     private val _aiBrief = MutableStateFlow<AiBrief>(AiBrief.Unavailable)
     val aiBrief: StateFlow<AiBrief> = _aiBrief
 

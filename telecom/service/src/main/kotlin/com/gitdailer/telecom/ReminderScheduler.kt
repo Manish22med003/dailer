@@ -64,6 +64,7 @@ class ReminderScheduler @Inject constructor(
 
     companion object {
         const val EXTRA_ID = "reminder_id"
+        const val ACTION_SNOOZE = "com.gitdailer.phone.action.SNOOZE_REMINDER"
         fun notificationId(id: Long) = 20_000 + (id % 100_000).toInt()
     }
 }
@@ -89,6 +90,12 @@ class ReminderReceiver : BroadcastReceiver() {
                     return@launch
                 }
                 val id = intent.getLongExtra(ReminderScheduler.EXTRA_ID, -1)
+                if (intent.action == ReminderScheduler.ACTION_SNOOZE) {
+                    // Snooze 1 hour: a fresh reminder with the same person and reason.
+                    context.getSystemService(android.app.NotificationManager::class.java)?.cancel(ReminderScheduler.notificationId(id))
+                    repo.get(id)?.let { old -> scheduler.add(old.copy(id = 0, done = false, dueAt = System.currentTimeMillis() + 3_600_000L, createdAt = 0)) }
+                    return@launch
+                }
                 val r = repo.get(id) ?: return@launch
                 if (r.done) return@launch
                 notifications.ensureChannels()
@@ -96,8 +103,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 val nid = ReminderScheduler.notificationId(id)
                 val b = NotificationCompat.Builder(context, CallNotifications.CH_REMINDERS)
                     .setSmallIcon(R.drawable.ic_stat_call)
-                    .setContentTitle(context.getString(R.string.reminder_call_back, who))
+                    .setContentTitle(context.getString(if (r.note.isNullOrBlank()) R.string.reminder_call_back else R.string.reminder_call_person, who))
                     .setContentText(r.note ?: context.getString(R.string.reminder_body))
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(r.note ?: context.getString(R.string.reminder_body)))
                     .setAutoCancel(true)
                     .setCategory(NotificationCompat.CATEGORY_REMINDER)
                     .setContentIntent(PendingIntent.getActivity(context, nid, intents.recents(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -107,6 +115,9 @@ class ReminderReceiver : BroadcastReceiver() {
                         Intent(context, CallActionReceiver::class.java).setAction(CallNotifications.ACTION_CALL_BACK).putExtra(CallNotifications.EXTRA_NUMBER, n),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                 }
+                b.addAction(R.drawable.ic_stat_call, context.getString(R.string.reminder_snooze), PendingIntent.getBroadcast(context, nid + 1,
+                    Intent(context, ReminderReceiver::class.java).setAction(ReminderScheduler.ACTION_SNOOZE).putExtra(ReminderScheduler.EXTRA_ID, id),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                 notifications.notifySafely(nid, b.build())
                 repo.markDone(id)
             } catch (e: Exception) {

@@ -42,6 +42,8 @@
     <string name="protection_silenced">Silenced · %1$s</string>
     <string name="protection_warning">Caution · %1$s</string>
     <string name="reminder_call_back">Call back %1$s</string>
+    <string name="reminder_call_person">Call %1$s</string>
+    <string name="reminder_snooze">Snooze 1 hour</string>
     <string name="reminder_body">You asked to be reminded.</string>
     <string name="reason_hidden">hidden number</string>
     <string name="reason_unknown">not in contacts</string>

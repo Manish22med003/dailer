@@ -157,4 +157,7 @@
     <string name="keep_7">For 7 days</string>
     <string name="keep_30">For 30 days</string>
     <string name="keep_until">Until %1$s</string>
+    <string name="followups">Follow-ups</string>
+    <string name="followup_call_back">Call back</string>
+    <string name="followup_remove">Remove follow-up</string>
 </resources>
