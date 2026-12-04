@@ -48,8 +48,11 @@ Do not create a new Firebase or Cloud project.
   with the SHA-1 and SHA-256 of every key: debug, upload, and Play app signing after the first upload.
 - Gotchas: package + SHA-1 must be unique across all Google projects (409 ALREADY_EXISTS means it is
   registered somewhere else; delete that Android OAuth client first). If the Play app-signing SHA-1 is
-  missing, Play-installed builds fail with DEVELOPER_ERROR (code 10). Use a Git Dailer upload key of its
-  own, not PDF Office's.
+  missing, Play-installed builds fail with DEVELOPER_ERROR (code 10). 
+- Signing (owner decision 2026-12-04): Git Dailer **reuses the PDF Office upload key**. The key stays on
+  the owner's PC and never comes to this session. Build the release APK/AAB unsigned (or debug-signed)
+  and the owner's PC signs it. Google sign-in therefore works only in PC-signed builds, not in
+  cloud debug builds; test the sign-in UI with fakes. `app/google-services.json` comes from the owner's PC.
 
 ## What the owner needs to provide
 
