@@ -76,3 +76,19 @@ fun ContactAvatar(
         }
     }
 }
+
+/**
+ * A contact photo filling its bounds (calling screen). Reports through [onSharp] whether the
+ * picture is large enough to show full screen; small thumbnails would look blurry when stretched.
+ */
+@Composable
+fun FullBleedPhoto(photoUri: String, modifier: Modifier = Modifier, minPixels: Int = 320, onSharp: (Boolean) -> Unit) {
+    AsyncImage(
+        model = photoUri,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        onSuccess = { s -> val img = s.result.image; onSharp(minOf(img.width, img.height) >= minPixels) },
+        onError = { onSharp(false) },
+        modifier = modifier,
+    )
+}

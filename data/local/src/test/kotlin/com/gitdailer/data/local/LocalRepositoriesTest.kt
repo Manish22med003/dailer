@@ -83,4 +83,15 @@ class LocalRepositoriesTest {
         repo.setOrder(listOf("b", "a", "c"))
         assertThat(repo.order.first()).containsExactly("b", "a", "c").inOrder()
     }
+
+    @Test fun quickResponses_upgradeOnlyUneditedDefaults() = runTest {
+        val repo = QuickResponsesRepository(db.quickResponses())
+        val old = listOf("a", "b"); val new = listOf("1", "2", "3")
+        repo.ensureDefaults(old)
+        repo.ensureDefaults(new, previousDefaults = old)
+        assertThat(repo.snapshot()).containsExactly("1", "2", "3").inOrder()
+        repo.replaceAll(listOf("mine"))
+        repo.ensureDefaults(listOf("x"), previousDefaults = new)
+        assertThat(repo.snapshot()).containsExactly("mine")
+    }
 }

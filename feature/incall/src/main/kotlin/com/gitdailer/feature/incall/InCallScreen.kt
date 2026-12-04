@@ -57,6 +57,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gitdailer.core.designsystem.component.CallButton
 import com.gitdailer.core.designsystem.component.ContactAvatar
+import androidx.compose.ui.draw.alpha
+import com.gitdailer.core.designsystem.component.FullBleedPhoto
 import com.gitdailer.core.designsystem.component.Keypad
 import com.gitdailer.core.designsystem.component.PillButton
 import com.gitdailer.core.designsystem.component.PillStyle
@@ -104,10 +106,12 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
     val loadedMedia by mediaFlow.collectAsStateWithLifecycle(null)
     var mediaFailed by remember(loadedMedia) { mutableStateOf(false) }
     val media = loadedMedia?.takeUnless { mediaFailed }
+    var photoSharp by remember(primary.photoUri) { mutableStateOf(false) }
+    val fullScreenPhoto = media == null && photoSharp && !primary.isConference
 
     GlassScaffold(
         Modifier.fillMaxSize(),
-        background = { CallBackground(primary, media) { mediaFailed = true } },
+        background = { CallBackground(primary, media, { mediaFailed = true }, photoSharp, { photoSharp = it }) },
         foreground = {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
                 s.secondary?.let { sec ->
@@ -125,7 +129,7 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
                         }
                     }
                 }
-                Header(primary, vm, Modifier.weight(1f), onManage = { manageSheet = true }, childCount = s.children(primary).size, hasMedia = media != null)
+                Header(primary, vm, Modifier.weight(1f), onManage = { manageSheet = true }, childCount = s.children(primary).size, hasMedia = media != null || fullScreenPhoto)
                 if (keypad) {
                     Text(dtmf, style = DialerTheme.typography.title, color = Color.White, maxLines = 1, overflow = TextOverflow.StartEllipsis,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp), textAlign = TextAlign.Center)
@@ -190,7 +194,10 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
 }
 
 @Composable
-private fun CallBackground(c: CallSnapshot, media: com.gitdailer.data.local.CallerMedia?, onMediaError: () -> Unit) {
+private fun CallBackground(
+    c: CallSnapshot, media: com.gitdailer.data.local.CallerMedia?, onMediaError: () -> Unit,
+    photoSharp: Boolean = false, onPhotoSharp: (Boolean) -> Unit = {},
+) {
     val (top, bottom) = remember(c.lookupKey, c.number) { AvatarPalette.forKey(c.lookupKey ?: c.number) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top.copy(alpha = 0.9f), Color(0xFF050507), Color.Black)))) {
         if (media != null) {
@@ -200,6 +207,12 @@ private fun CallBackground(c: CallSnapshot, media: com.gitdailer.data.local.Call
             return@Box
         }
         if (c.photoUri != null) {
+            // A real contact photo fills the screen; a tiny thumbnail falls back to a soft blurred backdrop.
+            FullBleedPhoto(c.photoUri.orEmpty(), Modifier.fillMaxSize().alpha(if (photoSharp) 1f else 0f), onSharp = onPhotoSharp)
+            if (photoSharp) {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent, Color.Black.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.8f)))))
+                return@Box
+            }
             ContactAvatar(null, c.photoUri, c.lookupKey ?: c.number, 600.dp, Modifier.align(Alignment.TopCenter).blur(60.dp))
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
         }

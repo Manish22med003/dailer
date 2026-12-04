@@ -82,43 +82,40 @@ internal fun SmartPage(onBack: () -> Unit) {
                     ))
             }
         }
-        item { Footnote(stringResource(R.string.ai_privacy)) }
         item { SectionHeader(stringResource(R.string.ai_engines)) }
         item {
             GroupedSection {
-                val nanoValue = stringResource(
-                    when (s.nano) {
-                        NanoState.READY -> R.string.ai_nano_ready
-                        NanoState.DOWNLOADABLE -> R.string.ai_nano_download
-                        NanoState.DOWNLOADING -> R.string.ai_nano_downloading
-                        NanoState.UNAVAILABLE -> R.string.ai_nano_unavailable
-                        NanoState.UNKNOWN -> R.string.ai_nano_checking
-                    },
-                )
-                SettingsNavRow(
-                    stringResource(R.string.ai_nano), { if (s.nano == NanoState.DOWNLOADABLE && !vm.busy) vm.downloadNano() },
-                    icon = DialerIcons.Sparkle, iconTint = SettingsBlue, value = nanoValue, subtitle = stringResource(R.string.ai_nano_sub),
-                )
-                RowSeparator(inset = 60.dp)
-                val name = s.localModelName
-                if (name == null) {
+                if (s.nano != NanoState.UNAVAILABLE && s.nano != NanoState.UNKNOWN) {
                     SettingsNavRow(
-                        stringResource(R.string.ai_local_import), { if (!vm.busy) picker.launch(arrayOf("*/*")) },
-                        icon = DialerIcons.Download, iconTint = SettingsTeal,
-                        value = if (vm.busy) stringResource(R.string.ai_importing) else null, subtitle = stringResource(R.string.ai_local_sub),
+                        stringResource(R.string.ai_nano), { if (s.nano == NanoState.DOWNLOADABLE && !vm.busy) vm.downloadNano() },
+                        icon = DialerIcons.Sparkle, iconTint = SettingsBlue,
+                        value = stringResource(when (s.nano) {
+                            NanoState.READY -> R.string.ai_nano_ready
+                            NanoState.DOWNLOADING -> R.string.ai_nano_downloading
+                            else -> R.string.ai_nano_download
+                        }),
                     )
                     RowSeparator(inset = 60.dp)
-                    SettingsNavRow(stringResource(R.string.ai_local_get), {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MODEL_PAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    }, icon = DialerIcons.Web, iconTint = SettingsGray, subtitle = stringResource(R.string.ai_local_get_sub))
+                }
+                val name = s.localModelName
+                if (name == null) {
+                    SettingsNavRow(stringResource(R.string.ai_get), {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MODEL_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }, icon = DialerIcons.Download, iconTint = SettingsTeal, value = stringResource(R.string.ai_get_size), subtitle = stringResource(R.string.ai_get_sub))
+                    RowSeparator(inset = 60.dp)
+                    SettingsNavRow(
+                        stringResource(R.string.ai_local_import), { if (!vm.busy) picker.launch(arrayOf("*/*")) },
+                        icon = DialerIcons.Add, iconTint = SettingsGreen,
+                        value = if (vm.busy) stringResource(R.string.ai_importing) else null, subtitle = stringResource(R.string.ai_local_sub),
+                    )
                 } else {
-                    SettingsNavRow(name, {}, icon = DialerIcons.Download, iconTint = SettingsTeal, value = Formatter.formatShortFileSize(context, s.localModelBytes))
+                    SettingsNavRow(stringResource(R.string.ai_model_installed), {}, icon = DialerIcons.Sparkle, iconTint = SettingsTeal,
+                        value = Formatter.formatShortFileSize(context, s.localModelBytes))
                     RowSeparator(inset = 60.dp)
                     SettingsNavRow(stringResource(R.string.ai_local_remove), vm::remove, icon = DialerIcons.Delete, destructive = true)
                 }
             }
         }
-        item { Footnote(stringResource(R.string.ai_engines_note)) }
         item { SectionHeader(stringResource(R.string.smart_data)) }
         item {
             GroupedSection {
@@ -132,9 +129,10 @@ internal fun SmartPage(onBack: () -> Unit) {
                 )
             }
         }
-        item { Footnote(stringResource(R.string.smart_works_without_ai)) }
+        item { Footnote(stringResource(R.string.ai_privacy)) }
         item { Spacer(Modifier.height(12.dp)) }
     }
 }
 
-private const val MODEL_PAGE = "https://huggingface.co/litert-community/gemma-3-270m-it"
+/** Qwen3 0.6B (Apache-2.0), 4-bit LiteRT-LM build: the smallest open model that needs no account to download. */
+private const val MODEL_URL = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm?download=true"

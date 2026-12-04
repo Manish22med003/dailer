@@ -48,9 +48,15 @@ internal class LocalModelEngine(private val context: Context) {
         val file = modelFile() ?: return null
         val e = engine ?: Engine(EngineConfig(file.path, Backend.CPU(), cacheDir = context.cacheDir.path)).also { it.initialize(); engine = it }
         return e.createConversation().use { conv ->
-            conv.sendMessage(prompt).contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
+            // "/no_think" turns off Qwen3's reasoning mode (ignored by other models); any stray reasoning is stripped.
+            val out = conv.sendMessage("$prompt /no_think").contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
+            stripReasoning(out)
         }
     }
 
-    private companion object { val EXTENSIONS = setOf("litertlm", "task") }
+    companion object {
+        private val EXTENSIONS = setOf("litertlm", "task")
+        private val THINK = Regex("(?s)<think>.*?(</think>|$)")
+        fun stripReasoning(text: String): String = text.replace(THINK, "").trim()
+    }
 }

@@ -246,11 +246,11 @@ internal fun QuickResponsesPage(onBack: () -> Unit) {
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
-        item {
+        if (responses.size < com.gitdailer.data.local.QuickResponsesRepository.MAX) item {
             GroupedSection {
                 SettingsNavRow(stringResource(R.string.add_response), { editing = 0L; text = "" }, DialerIcons.Add, SettingsBlue)
             }
-        }
+        } else item { Footnote(stringResource(R.string.responses_max)) }
     }
     val id = editing
     if (id != null) {

@@ -150,12 +150,15 @@ class RemindersRepository @Inject constructor(private val dao: ReminderDao) {
 class QuickResponsesRepository @Inject constructor(private val dao: QuickResponseDao) {
     val responses: Flow<List<QuickResponse>> = dao.observe().map { l -> l.map { QuickResponse(it.id, it.text) } }
 
-    suspend fun ensureDefaults(defaults: List<String>) {
-        if (dao.count() == 0) defaults.forEachIndexed { i, t -> dao.upsert(QuickResponseEntity(0, t, i)) }
+    suspend fun ensureDefaults(defaults: List<String>, previousDefaults: List<String> = emptyList()) {
+        val current = dao.all().sortedBy { it.position }.map { it.text }
+        // Seed an empty list, or upgrade a list nobody has edited (still exactly the old defaults).
+        if (current.isEmpty() || (previousDefaults.isNotEmpty() && current == previousDefaults)) replaceAll(defaults)
     }
     suspend fun save(id: Long, text: String, position: Int) = dao.upsert(QuickResponseEntity(id, text, position))
     suspend fun delete(id: Long) = dao.delete(id)
     suspend fun snapshot(): List<String> = dao.all().map { it.text }
+    companion object { const val MAX = 6 }
     suspend fun replaceAll(texts: List<String>) { dao.clear(); texts.forEachIndexed { i, t -> dao.upsert(QuickResponseEntity(0, t, i)) } }
 }
 

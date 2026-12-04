@@ -70,10 +70,12 @@
     <string name="hang_up_participant">Hang up</string>
     <string name="wifi_call">Wi-Fi</string>
     <string name="hd_call">HD</string>
-    <string name="default_reply_1">Can\'t talk now. What\'s up?</string>
-    <string name="default_reply_2">I\'ll call you right back.</string>
-    <string name="default_reply_3">I\'ll call you later.</string>
-    <string name="default_reply_4">Can\'t talk now. Call me later?</string>
+    <string name="default_reply_1">Can\'t talk right now. I\'ll call you back soon.</string>
+    <string name="default_reply_2">In a meeting. Text me if it\'s urgent.</string>
+    <string name="default_reply_3">Driving right now. I\'ll call you when I stop.</string>
+    <string name="default_reply_4">On my way, I\'ll be there soon.</string>
+    <string name="default_reply_5">Can you text me what it\'s about?</string>
+    <string name="default_reply_6">Sorry, I can\'t pick up. Is everything OK?</string>
     <string name="incall_reason_likely_spam">looks like spam</string>
     <string name="brief_last_talked">Last talked %1$s · %2$d min</string>
     <string name="brief_never_talked">No conversation in the last year</string>

@@ -99,10 +99,11 @@ class InCallViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            quickResponses.ensureDefaults(listOf(
-                context.getString(R.string.default_reply_1), context.getString(R.string.default_reply_2),
-                context.getString(R.string.default_reply_3), context.getString(R.string.default_reply_4),
-            ))
+            quickResponses.ensureDefaults(
+                listOf(R.string.default_reply_1, R.string.default_reply_2, R.string.default_reply_3, R.string.default_reply_4,
+                    R.string.default_reply_5, R.string.default_reply_6).map(context::getString),
+                previousDefaults = LEGACY_DEFAULTS,
+            )
         }
     }
 
@@ -122,3 +123,6 @@ class InCallViewModel @Inject constructor(
         controller.reject(c.id)
     }
 }
+
+/** The first release's English defaults; replaced by the new set only if the user never edited them. */
+private val LEGACY_DEFAULTS = listOf("Can't talk now. What's up?", "I'll call you right back.", "I'll call you later.", "Can't talk now. Call me later?")
