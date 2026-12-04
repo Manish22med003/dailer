@@ -11,8 +11,8 @@ import com.google.ai.edge.litertlm.EngineConfig
 import java.io.File
 
 /**
- * A small open model (for example Gemma 3 270M, ~300 MB) that the user downloads in their browser
- * and imports, run with LiteRT-LM on the CPU. Loaded lazily and released when AI is turned off.
+ * A small open model (Git Dailer AI = Qwen3 0.6B, 343 MB) downloaded in the app or imported by the
+ * user, run with LiteRT-LM on the CPU. Loaded lazily and released when AI is turned off.
  */
 internal class LocalModelEngine(private val context: Context) {
     private val dir: File get() = File(context.filesDir, "models").apply { mkdirs() }
@@ -35,6 +35,19 @@ internal class LocalModelEngine(private val context: Context) {
             tmp.renameTo(File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_")))
         } catch (e: Exception) {
             AppLog.w("model import failed", e); tmp.delete(); false
+        }
+    }
+
+    /** Copies [src] into the model folder atomically (temp file + rename), replacing any old model. */
+    fun installFile(src: File): Boolean {
+        release()
+        val tmp = File(dir, "import.part")
+        return try {
+            if (!src.renameTo(tmp)) src.inputStream().use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 20) } }
+            dir.listFiles()?.filter { it != tmp }?.forEach { it.delete() }
+            tmp.renameTo(File(dir, src.name))
+        } catch (e: Exception) {
+            AppLog.w("model install failed", e); tmp.delete(); false
         }
     }
 

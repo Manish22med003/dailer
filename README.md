@@ -2,12 +2,13 @@
 
 A calm, private phone app for Android: Apple-Phone minimalism, practical power features and a
 liquid-glass design. It is a real default dialer built on Android Telecom (`RoleManager`,
-`InCallService`, `CallScreeningService`) and ships without the internet permission.
+`InCallService`, `CallScreeningService`). It never uploads anything; the network is used only to
+download the optional on-device AI model when you ask for it.
 
 - Package: `com.gitdailer.phone` · minSdk 29 (Android 10) · targetSdk 36
 - Kotlin, Jetpack Compose, Hilt, Room, DataStore, coroutines; 23 Gradle modules (one, Drive backup, is opt-in)
 
-> **Status: release candidate, not yet device-validated.** The code builds, 195 automated tests
+> **Status: release candidate, not yet device-validated.** The code builds, 197 automated tests
 > pass and lint is clean. Calls, audio routing and OEM behaviour must still be checked on physical
 > phones using the checklist in [docs/TESTING.md](docs/TESTING.md).
 
@@ -64,8 +65,8 @@ liquid-glass design. It is a real default dialer built on Android Telecom (`Role
 - Best time to call each contact, from when your conversations happen
 - Duplicate finder by number, exact and similar names, with one-tap linking
 - Work profile: caller ID, contact search and calendar, when the admin allows it
-- Optional on-device AI (Gemini Nano via Android AICore, or the free Qwen3 0.6B LiteRT-LM model
-  downloaded once in the browser) that refines the features above; every feature works without it
+- Optional on-device AI (Gemini Nano via Android AICore, or Git Dailer AI: the free Qwen3 0.6B
+  model, downloaded and installed inside the app with one tap, checksum-verified) that refines the features above; every feature works without it
 
 **Personalisation and data**
 - Light, dark or system theme; 8 accent colours plus wallpaper colours on Android 12+; round or

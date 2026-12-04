@@ -28,6 +28,9 @@ import androidx.lifecycle.viewModelScope
 import com.gitdailer.core.ai.AiEngineKind
 import com.gitdailer.core.ai.NanoState
 import com.gitdailer.core.ai.OnDeviceAi
+import com.gitdailer.core.ai.ModelDownloadState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import com.gitdailer.core.designsystem.component.GroupedSection
 import com.gitdailer.core.designsystem.component.RowSeparator
 import com.gitdailer.core.designsystem.component.SectionHeader
@@ -39,8 +42,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class SmartViewModel @Inject constructor(private val ai: OnDeviceAi) : ViewModel() {
+class SmartViewModel @Inject constructor(private val ai: OnDeviceAi, private val downloader: com.gitdailer.core.ai.ModelDownloader) : ViewModel() {
     val status = ai.status
+    val download = downloader.state
+    init { downloader.resume() }
+    fun startDownload() = downloader.start()
+    fun cancelDownload() = downloader.cancel()
     var busy by mutableStateOf(false); private set
 
     fun refresh() = viewModelScope.launch { ai.refresh() }
@@ -68,6 +75,23 @@ internal fun SmartPage(onBack: () -> Unit) {
             Toast.makeText(context, if (ok) R.string.ai_model_imported else R.string.ai_model_import_failed, Toast.LENGTH_LONG).show()
         }
     }
+
+    val dl by vm.download.collectAsStateWithLifecycle()
+    var confirmDownload by remember { mutableStateOf(false) }
+    var confirmCancel by remember { mutableStateOf(false) }
+    if (confirmDownload) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmDownload = false },
+        title = { androidx.compose.material3.Text(stringResource(R.string.ai_get_confirm_title)) },
+        text = { androidx.compose.material3.Text(stringResource(R.string.ai_get_confirm_body)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmDownload = false; vm.startDownload() }) { androidx.compose.material3.Text(stringResource(R.string.ai_get_yes)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDownload = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
+    )
+    if (confirmCancel) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmCancel = false },
+        title = { androidx.compose.material3.Text(stringResource(R.string.ai_cancel_title)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmCancel = false; vm.cancelDownload() }) { androidx.compose.material3.Text(stringResource(R.string.ai_cancel_yes)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmCancel = false }) { androidx.compose.material3.Text(stringResource(R.string.ai_cancel_keep)) } },
+    )
 
     SettingsPageFrame(stringResource(R.string.smart_features), onBack) {
         item {
@@ -99,9 +123,22 @@ internal fun SmartPage(onBack: () -> Unit) {
                 }
                 val name = s.localModelName
                 if (name == null) {
-                    SettingsNavRow(stringResource(R.string.ai_get), {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MODEL_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    }, icon = DialerIcons.Download, iconTint = SettingsTeal, value = stringResource(R.string.ai_get_size), subtitle = stringResource(R.string.ai_get_sub))
+                    when (val d = dl) {
+                        is ModelDownloadState.Downloading -> {
+                            val pct = if (d.total > 0) (d.bytes * 100 / d.total).toInt() else 0
+                            SettingsNavRow(stringResource(R.string.ai_downloading), { confirmCancel = true }, icon = DialerIcons.Download, iconTint = SettingsTeal,
+                                value = if (d.waitingForNetwork) stringResource(R.string.ai_waiting_network) else "$pct%",
+                                subtitle = Formatter.formatShortFileSize(context, d.bytes) + " / " + Formatter.formatShortFileSize(context, d.total))
+                            androidx.compose.material3.LinearProgressIndicator(
+                                progress = { if (d.total > 0) d.bytes.toFloat() / d.total else 0f },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                            )
+                        }
+                        ModelDownloadState.Installing -> SettingsNavRow(stringResource(R.string.ai_installing), {}, icon = DialerIcons.Download, iconTint = SettingsTeal)
+                        else -> SettingsNavRow(stringResource(R.string.ai_get), { confirmDownload = true },
+                            icon = DialerIcons.Download, iconTint = SettingsTeal, value = stringResource(R.string.ai_get_size),
+                            subtitle = stringResource(if (dl == ModelDownloadState.Failed) R.string.ai_get_failed else R.string.ai_get_sub))
+                    }
                     RowSeparator(inset = 60.dp)
                     SettingsNavRow(
                         stringResource(R.string.ai_local_import), { if (!vm.busy) picker.launch(arrayOf("*/*")) },
@@ -133,6 +170,3 @@ internal fun SmartPage(onBack: () -> Unit) {
         item { Spacer(Modifier.height(12.dp)) }
     }
 }
-
-/** Qwen3 0.6B (Apache-2.0), 4-bit LiteRT-LM build: the smallest open model that needs no account to download. */
-private const val MODEL_URL = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm?download=true"

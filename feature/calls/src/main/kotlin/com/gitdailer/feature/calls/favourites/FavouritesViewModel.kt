@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.gitdailer.data.calllog.CallLogRepository
@@ -77,7 +78,7 @@ class FavouritesViewModel @Inject constructor(
             favourites = FavouriteOrdering.apply(list.filter { it.starred }, saved),
             candidates = list.filter { !it.starred && it.phones.isNotEmpty() },
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FavouritesUiState())
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FavouritesUiState())
 
     fun refreshPermission() { permission.value = contacts.hasReadPermission() }
     fun add(c: ContactSummary) = viewModelScope.launch { contacts.setStarred(c.id, true) }

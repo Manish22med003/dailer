@@ -37,6 +37,7 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.OutputStream
@@ -65,25 +66,37 @@ interface ContactsRepository {
     suspend fun setSendToVoicemail(contactId: Long, value: Boolean)
     suspend fun setRingtone(contactId: Long, uri: String?)
     fun hasReadPermission(): Boolean
+    /** Re-reads contacts now (e.g. right after the permission was granted). */
+    fun refresh() {}
 }
 
 @Singleton
 class ProviderContactsRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     @IoDispatcher private val io: CoroutineDispatcher,
+    @com.gitdailer.core.common.di.ApplicationScope private val appScope: kotlinx.coroutines.CoroutineScope,
 ) : ContactsRepository {
 
     private val resolver: ContentResolver get() = context.contentResolver
     private val lookupCache = LruCache<String, LookupResult>(256)
     private data class LookupResult(val contact: ContactSummary?)
 
-    override fun hasReadPermission() = context.hasPermission(Manifest.permission.READ_CONTACTS)
+    override fun hasReadPermission(): Boolean = context.hasPermission(Manifest.permission.READ_CONTACTS).also { now ->
+        if (now != lastPermission) { lastPermission = now; refreshTick.value++ }
+    }
+
+    private val refreshTick = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private var lastPermission = context.hasPermission(Manifest.permission.READ_CONTACTS)
+    override fun refresh() { refreshTick.value++ }
 
     override val contacts: Flow<List<ContactSummary>> =
-        resolver.observe(Contacts.CONTENT_URI).map {
+        kotlinx.coroutines.flow.combine(resolver.observe(Contacts.CONTENT_URI), refreshTick) { _, _ -> }.map {
             lookupCache.evictAll()
             if (!hasReadPermission()) emptyList() else safeQuery { queryAllContacts() } ?: emptyList()
         }.flowOn(io)
+            // One shared query for every screen (keypad, recents, favourites, contacts, duplicates)
+            // instead of each tab re-reading the whole address book.
+            .shareIn(appScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(10_000), replay = 1)
 
     override fun contact(lookupKey: String): Flow<ContactDetail?> =
         resolver.observe(Contacts.CONTENT_URI).map {

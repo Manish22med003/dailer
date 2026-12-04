@@ -110,7 +110,7 @@ class KeypadViewModel @Inject constructor(
             dtmfTones = appearance.dtmfTones,
             canSearchContacts = contacts.hasReadPermission(),
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KeypadUiState())
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KeypadUiState())
 
     private fun SmartDialHit<ContactSummary>.toSuggestion(region: String): Suggestion {
         val number = matchedNumber ?: item.primaryPhone?.number ?: item.phones.first().number

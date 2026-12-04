@@ -78,6 +78,15 @@ class OnDeviceAi @Inject constructor(
         ok
     }
 
+    fun localModelInstalled(): Boolean = local.modelFile() != null
+
+    /** Moves an already verified model file into private storage (used by [ModelDownloader]). */
+    suspend fun installVerifiedModel(file: File): Boolean = withContext(io) {
+        val ok = local.installFile(file)
+        refresh()
+        ok
+    }
+
     suspend fun removeModel() = withContext(io) { local.delete(); refresh() }
 
     /**

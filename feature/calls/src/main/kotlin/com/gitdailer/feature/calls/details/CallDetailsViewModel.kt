@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -91,7 +92,7 @@ class CallDetailsViewModel @Inject constructor(
                 reported = reports.any { key(it.number) == k },
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CallDetailsUiState())
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CallDetailsUiState())
 
     fun setSimPreference(simKey: String?) = viewModelScope.launch {
         simPrefs.setForNumber(key(state.value.number), simKey)

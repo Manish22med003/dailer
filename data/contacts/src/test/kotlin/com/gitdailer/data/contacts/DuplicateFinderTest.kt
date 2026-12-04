@@ -56,4 +56,24 @@ class DuplicateFinderTest {
         assertThat(ProviderContactsRepository.indexLabelFor("123")).isEqualTo("#")
         assertThat(ProviderContactsRepository.indexLabelFor("")).isEqualTo("#")
     }
+
+    @Test fun `one edit check`() {
+        assertThat(DuplicateFinder.withinOneEdit("sharma", "sharmaa")).isTrue()
+        assertThat(DuplicateFinder.withinOneEdit("sharma", "sherma")).isTrue()
+        assertThat(DuplicateFinder.withinOneEdit("sharma", "shrma")).isTrue()
+        assertThat(DuplicateFinder.withinOneEdit("sharma", "verma")).isFalse()
+        assertThat(DuplicateFinder.withinOneEdit("abcd", "abdc")).isFalse()
+    }
+
+    @Test fun `three thousand contacts stay fast`() {
+        val first = listOf("Rahul", "Priya", "Amit", "Neha", "Vikram", "Anita", "Suresh", "Kavya", "Arjun", "Meera")
+        val last = listOf("Sharma", "Verma", "Iyer", "Shah", "Rao", "Gupta", "Nair", "Das", "Khan", "Singh")
+        val list = (0 until 3000).map { i -> c(i.toLong(), "${first[i % 10]} ${last[(i / 10) % 10]} $i", "+91 9${(100000000 + i * 7919L) % 1000000000}") }
+        DuplicateFinder.find(list) // warm-up (JIT)
+        val t0 = System.nanoTime()
+        DuplicateFinder.find(list)
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        println("duplicates 3000: $ms ms")
+        assertThat(ms).isLessThan(2000L)
+    }
 }

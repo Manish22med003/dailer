@@ -2,8 +2,11 @@
 
 Git Dailer is designed so that privacy is verifiable, not promised.
 
-- **No internet permission.** The release APK requests no `android.permission.INTERNET`
-  (check with `aapt2 dump badging app-release.apk`). Nothing can be uploaded.
+- **Network is used for one thing only: downloading Git Dailer AI.** The app holds the INTERNET
+  permission so it can fetch the free 343 MB model after the user taps Download (from Hugging Face,
+  falling back to the ModelScope mirror). The file is checked against a pinned SHA-256 before it is
+  installed. Nothing is ever uploaded: no calls, contacts, history, notes or analytics. ML Kit's
+  telemetry upload backend is removed from the build, and cleartext (http) traffic is disabled.
 - **No analytics, ads or crash-reporting SDKs.** Errors go to an in-memory, PII-scrubbed journal
   (Settings → Diagnostics) that the user may choose to share.
 - **Data stays where it already lives.** Contacts and call history are read from the system
@@ -13,13 +16,12 @@ Git Dailer is designed so that privacy is verifiable, not promised.
 - **Google backup is Android's own, end-to-end encrypted.** With "Back up with Google" on (the
   default), one JSON snapshot of Git Dailer's data, notes included, is left for Android's backup to
   upload. It is only uploaded when the phone can encrypt the backup with the screen lock, and it is
-  restored on a new phone. The app has no network access; the system does the upload. Turning the
+  restored on a new phone. The app doesn't upload it; the system does. Turning the
   switch off deletes the snapshot. The database, caller media and AI model are never backed up.
   Details: [DRIVE_BACKUP.md](DRIVE_BACKUP.md).
 - **File backups** happen only when the user exports a file. Notes are excluded unless the user
   opts in, and the screen warns that the file holds them as plain text.
-- **Google Drive backup is not in the default build.** It needs the INTERNET permission and is only
-  compiled in with `-Pgitdailer.drive=true`. It then uses Drive's private app folder and uploads only
+- **Google Drive backup is not in the default build.** It is only compiled in with `-Pgitdailer.drive=true`. It then uses Drive's private app folder and uploads only
   when the user taps it.
 - **Statistics archive.** A private copy of the call log (numbers, times, durations, types) is kept in
   the app database so statistics cover more than Android's own history. It can be deleted from the

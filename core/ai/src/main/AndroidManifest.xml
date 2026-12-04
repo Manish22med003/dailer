@@ -1,11 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- ML Kit pulls in a telemetry transport that requests network access. Git Dailer never uses
-         the network, so the permission is removed; AICore downloads Gemini Nano on its own. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Used only by ModelDownloader to fetch Git Dailer AI after the user says yes. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
-    <!-- LiteRT's NPU manager declares a (disabled) Play asset-pack download service; models here are
-         imported by the user, so the foreground data-sync permission is not needed. -->
+    <!-- LiteRT's NPU manager declares a (disabled) Play asset-pack download service; not used. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
+
+    <application>
+        <!-- ML Kit's telemetry transport: its upload backend is removed so nothing is ever sent. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="merge">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                tools:node="remove" />
+        </service>
+
+        <!-- Finishes installing the model when the system download completes, even if the app is closed. -->
+        <receiver
+            android:name="com.gitdailer.core.ai.ModelDownloadReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
+    </application>
 </manifest>

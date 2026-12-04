@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -76,7 +77,7 @@ class ContactDetailViewModel @Inject constructor(
             blockedCount = phones.count { p -> blockedList.any { b -> numbers.isSameNumber(b.number, p.number, region) } },
             canBlock = blocked.canBlock(),
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContactDetailUiState())
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ContactDetailUiState())
 
     fun format(n: String) = numbers.format(n, sims.regionIso(null))
     fun toggleStar() = state.value.contact?.let { c -> viewModelScope.launch { contacts.setStarred(c.id, !c.starred) } }

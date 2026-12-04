@@ -41,20 +41,31 @@ object DuplicateFinder {
         byNumber.forEach { (key, list) ->
             for (a in list.indices) for (b in a + 1 until list.size) { join(list[a], list[b]); numberPairs[list[a] to list[b]] = key }
         }
-        // Edges by name: exact keys, then similar names within buckets of the same first letter.
-        val keys = contacts.map { nameKey(it.displayName) }
+        // Edges by name. Tokens are computed once per contact; exact matches use a hash map, and the
+        // fuzzy pass only compares names sharing the same first token (or first letter + length band),
+        // so a few thousand contacts take milliseconds instead of millions of regex runs.
+        val toks = contacts.map { tokens(it.displayName) }
+        val keys = toks.map { it.sorted().joinToString(" ") }
         val nameLevel = HashMap<Pair<Int, Int>, DuplicateGroup.Reason>()
-        val buckets = contacts.indices.filter { keys[it].length >= 3 && keys[it].any(Char::isLetter) }.groupBy { keys[it].first() }
-        buckets.values.forEach { idx ->
+        val valid = contacts.indices.filter { keys[it].length >= 3 && keys[it].any(Char::isLetter) }
+        valid.groupBy { keys[it] }.values.forEach { same ->
+            for (a in same.indices) for (b in a + 1 until same.size) { nameLevel[same[a] to same[b]] = DuplicateGroup.Reason.SAME_NAME; join(same[a], same[b]) }
+        }
+        // Same first name → initial / typo checks within that small bucket.
+        valid.groupBy { toks[it].first() }.values.filter { it.size in 2..400 }.forEach { idx ->
             for (a in idx.indices) for (b in a + 1 until idx.size) {
                 val i = idx[a]; val j = idx[b]
-                val level = when {
-                    keys[i] == keys[j] -> DuplicateGroup.Reason.SAME_NAME
-                    similar(contacts[i].displayName, contacts[j].displayName) -> DuplicateGroup.Reason.SIMILAR_NAME
-                    else -> null
-                } ?: continue
-                nameLevel[i to j] = level
-                join(i, j)
+                if (keys[i] == keys[j] || (i to j) in nameLevel) continue
+                if (similarTokens(toks[i], toks[j])) { nameLevel[i to j] = DuplicateGroup.Reason.SIMILAR_NAME; join(i, j) }
+            }
+        }
+        // One-typo names whose first token differs ("Rahul" / "Rahull"): bucket by first letter + length.
+        valid.groupBy { val j = toks[it].joinToString(" "); "${j.first()}${j.length / 3}" }.values.filter { it.size in 2..400 }.forEach { idx ->
+            for (a in idx.indices) for (b in a + 1 until idx.size) {
+                val i = idx[a]; val j = idx[b]
+                if (keys[i] == keys[j] || (i to j) in nameLevel || toks[i].first() == toks[j].first()) continue
+                val ja = toks[i].joinToString(" "); val jb = toks[j].joinToString(" ")
+                if (minOf(ja.length, jb.length) >= 6 && withinOneEdit(ja, jb)) { nameLevel[i to j] = DuplicateGroup.Reason.SIMILAR_NAME; join(i, j) }
             }
         }
 
@@ -88,11 +99,14 @@ object DuplicateFinder {
     /** Accent-, case-, punctuation- and order-insensitive name, without titles and labels like "(Work)". */
     internal fun nameKey(name: String): String = tokens(name).sorted().joinToString(" ")
 
+    private val MARKS = Regex("\\p{M}+")
+    private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
+
     private fun tokens(name: String): List<String> =
         Normalizer.normalize(name, Normalizer.Form.NFKD)
-            .replace(Regex("\\p{M}+"), "")
+            .replace(MARKS, "")
             .lowercase()
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+            .replace(NON_WORD, " ")
             .trim().split(' ').filter { it.isNotEmpty() && it !in titles && it !in labels }
 
     /**
@@ -100,11 +114,12 @@ object DuplicateFinder {
      * or the same first name with a matching last-name initial ("Rahul S" / "Rahul Sharma").
      * A bare shared first name ("Rahul" / "Rahul Verma") is NOT enough: too many people share one.
      */
-    internal fun similar(a: String, b: String): Boolean {
-        val ta = tokens(a); val tb = tokens(b)
+    internal fun similar(a: String, b: String): Boolean = similarTokens(tokens(a), tokens(b))
+
+    private fun similarTokens(ta: List<String>, tb: List<String>): Boolean {
         if (ta.isEmpty() || tb.isEmpty()) return false
         val ja = ta.joinToString(" "); val jb = tb.joinToString(" ")
-        if (minOf(ja.length, jb.length) >= 6 && levenshtein(ja, jb) <= 1) return true
+        if (minOf(ja.length, jb.length) >= 6 && withinOneEdit(ja, jb)) return true
         if (ta.size >= 2 && tb.size >= 2 && ta[0] == tb[0]) {
             val la = ta.last(); val lb = tb.last()
             if ((la.length == 1 || lb.length == 1) && la[0] == lb[0]) return true
@@ -112,14 +127,19 @@ object DuplicateFinder {
         return false
     }
 
-    private fun levenshtein(a: String, b: String): Int {
-        if (kotlin.math.abs(a.length - b.length) > 1) return 2
-        var prev = IntArray(b.length + 1) { it }
-        for (i in 1..a.length) {
-            val cur = IntArray(b.length + 1); cur[0] = i
-            for (j in 1..b.length) cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
-            prev = cur
+    /** True when [a] and [b] differ by at most one insert, delete or substitution (linear time). */
+    internal fun withinOneEdit(a: String, b: String): Boolean {
+        if (kotlin.math.abs(a.length - b.length) > 1) return false
+        val (s, l) = if (a.length <= b.length) a to b else b to a
+        var i = 0; var j = 0; var edited = false
+        while (i < s.length && j < l.length) {
+            if (s[i] == l[j]) { i++; j++; continue }
+            if (edited) return false
+            edited = true
+            if (s.length == l.length) i++ // substitution
+            j++ // (insertion into the shorter one otherwise)
         }
-        return prev[b.length]
+        return true
     }
+
 }
