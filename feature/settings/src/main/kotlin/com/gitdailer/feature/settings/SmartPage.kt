@@ -91,6 +91,7 @@ internal fun SmartPage(onBack: () -> Unit) {
         }
     }
 
+    val res = androidx.compose.ui.platform.LocalResources.current
     val dl by vm.download.collectAsStateWithLifecycle()
     var confirmDownload by remember { mutableStateOf(false) }
     // Sign-in gate: the action to run once the user has signed in.
@@ -115,7 +116,7 @@ internal fun SmartPage(onBack: () -> Unit) {
                             when (msg) {
                                 null -> action()
                                 0 -> Toast.makeText(context, R.string.ai_signin_off, Toast.LENGTH_LONG).show()
-                                else -> Toast.makeText(context, context.getString(msg) + " " + context.getString(R.string.ai_signin_off), Toast.LENGTH_LONG).show()
+                                else -> Toast.makeText(context, res.getString(msg) + " " + res.getString(R.string.ai_signin_off), Toast.LENGTH_LONG).show()
                             }
                         }
                     }
