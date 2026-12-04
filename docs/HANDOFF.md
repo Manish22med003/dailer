@@ -1,7 +1,7 @@
 # Handoff: where the work stands
 
-Branch: `claude/premium-android-dialer-mhmjn8`. Last release candidate sent: **rc8**. 200 unit tests and
-lint pass at rc8. Nothing has been tested on a physical phone by the developer; only the owner's phone.
+Branch: `claude/premium-android-dialer-mhmjn8`. Last release candidate sent: **rc9**. 218 unit tests and
+lint pass at rc9. Nothing has been tested on a physical phone by the developer; only the owner's phone.
 
 ## Done since rc8 (pushed, compiles, not yet in an APK)
 
