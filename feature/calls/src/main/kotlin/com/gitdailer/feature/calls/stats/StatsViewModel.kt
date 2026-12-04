@@ -53,6 +53,8 @@ data class StatsUiState(
     val ask: AskState = AskState(),
     /** "Your year in calls": this year from December, last year in January–November. */
     val wrapped: com.gitdailer.data.calllog.stats.Wrapped? = null,
+    /** One sentence about the year from the on-device model (null without AI). */
+    val wrappedAi: String? = null,
 )
 
 data class AskState(
@@ -98,6 +100,13 @@ class StatsViewModel @Inject constructor(
                 val wrapped = com.gitdailer.data.calllog.stats.CallsWrapped.build(calls, wrapYear)
                     ?: com.gitdailer.data.calllog.stats.CallsWrapped.build(calls, today.year)
                 _state.update { s -> s.copy(hasPermission = true, coverageSince = entries.minOfOrNull { it.date }, contacts = byKey, wrapped = wrapped) }
+                if (wrapped != null && _state.value.wrappedAi == null) viewModelScope.launch(default) {
+                    if (!runCatching { ai.refresh().active != null }.getOrDefault(false)) return@launch
+                    val line = com.gitdailer.data.calllog.stats.AiSummaries.clean(
+                        ai.complete(com.gitdailer.data.calllog.stats.AiSummaries.wrappedPrompt(wrapped), timeoutMs = 20_000), max = 200,
+                    )
+                    if (line != null) _state.update { it.copy(wrappedAi = line) }
+                }
             }
             recompute()
         }

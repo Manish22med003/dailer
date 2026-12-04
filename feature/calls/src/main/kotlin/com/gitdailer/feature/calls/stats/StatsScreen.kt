@@ -103,7 +103,7 @@ fun StatsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: StatsVi
                 item { EmptyState(DialerIcons.Dashboard, stringResource(R.string.stats_title), stringResource(R.string.stats_no_permission)) }
                 return@LazyColumn
             }
-            s.wrapped?.let { w -> item { WrappedCard(w) } }
+            s.wrapped?.let { w -> item { WrappedCard(w, s.wrappedAi) } }
             item { AskCard(s.ask, vm::setQuestion, vm::ask, vm::clearAsk, s, onOpenContact) }
             item {
                 val periods = StatsPeriod.entries
@@ -507,7 +507,7 @@ private fun CallRows(calls: List<StatCall>, date: (StatCall) -> String) {
 }
 
 @Composable
-private fun WrappedCard(w: com.gitdailer.data.calllog.stats.Wrapped) {
+private fun WrappedCard(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: String?) {
     val colors = DialerTheme.colors
     val context = androidx.compose.ui.platform.LocalContext.current
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -520,6 +520,14 @@ private fun WrappedCard(w: com.gitdailer.data.calllog.stats.Wrapped) {
         val white = androidx.compose.ui.graphics.Color.White
         Text(stringResource(R.string.wrapped_title, w.year), style = DialerTheme.typography.title, color = white)
         Text(stringResource(R.string.wrapped_sub, w.calls, w.people), style = DialerTheme.typography.callout, color = white.copy(alpha = 0.85f))
+        aiLine?.let { line ->
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                Icon(DialerIcons.Sparkle, stringResource(R.string.ask_on_device_ai), tint = white, modifier = Modifier.size(16.dp).padding(top = 2.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(line, style = DialerTheme.typography.body, color = white)
+            }
+        }
         if (open) {
             Spacer(Modifier.height(12.dp))
             val hours = w.talkSeconds / 3600

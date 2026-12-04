@@ -67,6 +67,7 @@ fun CallDetailsScreen(
     vm: CallDetailsViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    val aiBrief by vm.aiBrief.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val launcher = rememberCallLauncher()
     val listState = rememberLazyListState()
@@ -98,6 +99,7 @@ fun CallDetailsScreen(
                     else CapsuleAction(DialerIcons.PersonAdd, stringResource(R.string.add_to_contacts), { onAddContact(s.number) }, Modifier.weight(1f))
                 }
             }
+            if (!s.isPrivate && s.entries.isNotEmpty()) item(key = "ai_brief") { com.gitdailer.core.ui.AiBriefCard(aiBrief, vm::summarise) }
             item { SectionHeader(stringResource(R.string.history)) }
             item {
                 GroupedSection {

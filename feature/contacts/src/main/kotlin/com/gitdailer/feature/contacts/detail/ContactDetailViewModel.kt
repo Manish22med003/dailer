@@ -8,6 +8,7 @@ import com.gitdailer.core.model.ContactDetail
 import com.gitdailer.core.model.ContactNote
 import com.gitdailer.core.model.SimAccount
 import com.gitdailer.core.phonenumber.PhoneNumbers
+import com.gitdailer.core.ui.AiBrief
 import com.gitdailer.data.blocking.BlockedNumbersRepository
 import com.gitdailer.data.calllog.CallLogRepository
 import com.gitdailer.data.contacts.ContactsRepository
@@ -54,14 +55,6 @@ class ContactDetailViewModel @Inject constructor(
     private val temporary: com.gitdailer.data.local.TemporaryContactsRepository,
     private val ai: com.gitdailer.core.ai.OnDeviceAi,
 ) : ViewModel() {
-    /** On-device AI brief for this contact: idle, working, a text, or failed. */
-    sealed interface AiBrief {
-        data object Unavailable : AiBrief
-        data object Idle : AiBrief
-        data object Working : AiBrief
-        data class Ready(val text: String) : AiBrief
-        data object Failed : AiBrief
-    }
     private val _aiBrief = MutableStateFlow<AiBrief>(AiBrief.Unavailable)
     val aiBrief: StateFlow<AiBrief> = _aiBrief
 

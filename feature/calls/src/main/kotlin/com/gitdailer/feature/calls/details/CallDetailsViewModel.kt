@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
@@ -57,7 +58,35 @@ class CallDetailsViewModel @Inject constructor(
     private val blocked: BlockedNumbersRepository,
     private val rules: RulesRepository,
     private val numbers: PhoneNumbers,
+    private val ai: com.gitdailer.core.ai.OnDeviceAi,
+    private val notesRepo: com.gitdailer.data.local.NotesRepository,
 ) : ViewModel() {
+    private val _aiBrief = MutableStateFlow<com.gitdailer.core.ui.AiBrief>(com.gitdailer.core.ui.AiBrief.Unavailable)
+    val aiBrief: StateFlow<com.gitdailer.core.ui.AiBrief> = _aiBrief
+
+    init {
+        viewModelScope.launch {
+            if (runCatching { ai.refresh().active != null }.getOrDefault(false)) _aiBrief.value = com.gitdailer.core.ui.AiBrief.Idle
+        }
+    }
+
+    /** "Summarise with AI" for this number: rhythm of calls, plus the contact's notes when it is saved. */
+    fun summarise() {
+        val current = _aiBrief.value
+        if (current == com.gitdailer.core.ui.AiBrief.Working || current == com.gitdailer.core.ui.AiBrief.Unavailable) return
+        val s = state.value
+        if (s.isPrivate || s.entries.isEmpty()) return
+        _aiBrief.value = com.gitdailer.core.ui.AiBrief.Working
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            val notes = s.contact?.takeUnless { it.isWork }?.lookupKey?.let { k ->
+                runCatching { notesRepo.notesFor(k).first() }.getOrNull()
+            }.orEmpty().sortedByDescending { it.updatedAt }.map { it.text }
+            val prompt = com.gitdailer.data.calllog.stats.AiSummaries.contactPrompt(s.contact?.displayName ?: s.title, s.entries, notes, System.currentTimeMillis())
+            val out = prompt?.let { com.gitdailer.data.calllog.stats.AiSummaries.clean(ai.complete(it, timeoutMs = 20_000)) }
+            _aiBrief.value = out?.let { com.gitdailer.core.ui.AiBrief.Ready(it) } ?: com.gitdailer.core.ui.AiBrief.Failed
+        }
+    }
+
     private val ids: List<Long> = savedState.get<String>("ids").orEmpty().split(',').mapNotNull { it.toLongOrNull() }
     private val refresh = MutableStateFlow(0)
 
