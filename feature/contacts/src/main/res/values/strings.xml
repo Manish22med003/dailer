@@ -105,7 +105,6 @@
     <string name="editor_ringtone">Ringtone</string>
     <string name="editor_ringtone_default">Default</string>
     <string name="editor_voicemail">Send calls to voicemail</string>
-    <string name="editor_voicemail_sub">This contact\'s calls won\'t ring</string>
     <string name="editor_photo">Contact photo</string>
     <string name="editor_take_photo">Take photo</string>
     <string name="editor_choose_photo">Choose from gallery</string>

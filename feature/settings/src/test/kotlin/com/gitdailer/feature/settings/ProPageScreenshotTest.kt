@@ -49,8 +49,8 @@ class ProPageScreenshotTest {
             GitDailerTheme {
                 Box(Modifier.fillMaxSize().background(DialerTheme.colors.background)) {
                     GroupedSection {
-                        SettingsToggleRow("Full-screen contact photo for incoming calls", true, {}, DialerIcons.Contacts, subtitle = null)
-                        SettingsToggleRow("Show number for saved contacts", true, {}, DialerIcons.Keypad, subtitle = "Each contact's calling card can override this")
+                        SettingsToggleRow("Full-screen contact photo for incoming calls", true, {}, DialerIcons.Contacts)
+                        SettingsToggleRow("Show number for saved contacts", true, {}, DialerIcons.Keypad)
                         SettingsToggleRow("Warn before international calls", true, {}, DialerIcons.Globe)
                     }
                 }

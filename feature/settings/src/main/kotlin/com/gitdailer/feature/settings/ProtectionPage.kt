@@ -113,7 +113,7 @@ internal fun ProtectionPage(onBack: () -> Unit) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.protection_enabled), p.enabled, { v -> settingsVm.protection { it.copy(enabled = v) } },
-                    icon = DialerIcons.Shield, iconTint = SettingsRed, subtitle = stringResource(R.string.protection_enabled_sub))
+                    icon = DialerIcons.Shield, iconTint = SettingsRed)
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
@@ -121,8 +121,7 @@ internal fun ProtectionPage(onBack: () -> Unit) {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.silence_hidden), p.silenceHidden, { v -> settingsVm.protection { it.copy(silenceHidden = v) } }, enabled = p.enabled)
                 RowSeparator(inset = 16.dp)
-                SettingsToggleRow(stringResource(R.string.silence_unknown), p.silenceUnknown, { v -> settingsVm.protection { it.copy(silenceUnknown = v) } },
-                    subtitle = stringResource(R.string.silence_unknown_sub), enabled = p.enabled)
+                SettingsToggleRow(stringResource(R.string.silence_unknown), p.silenceUnknown, { v -> settingsVm.protection { it.copy(silenceUnknown = v) } }, enabled = p.enabled)
                 RowSeparator(inset = 16.dp)
                 SettingsToggleRow(stringResource(R.string.warn_verification), p.warnFailedVerification, { v -> settingsVm.protection { it.copy(warnFailedVerification = v) } }, enabled = p.enabled)
                 RowSeparator(inset = 16.dp)
@@ -130,15 +129,14 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                 RowSeparator(inset = 16.dp)
                 SettingsToggleRow(stringResource(R.string.warn_short), p.warnRepeatedShortCalls, { v -> settingsVm.protection { it.copy(warnRepeatedShortCalls = v) } }, enabled = p.enabled)
                 RowSeparator(inset = 16.dp)
-                SettingsToggleRow(stringResource(R.string.spam_guard), p.spamGuard, { v -> settingsVm.protection { it.copy(spamGuard = v) } },
-                    subtitle = stringResource(R.string.spam_guard_sub), enabled = p.enabled)
+                SettingsToggleRow(stringResource(R.string.spam_guard), p.spamGuard, { v -> settingsVm.protection { it.copy(spamGuard = v) } }, enabled = p.enabled)
             }
         }
         item { SectionHeader(stringResource(R.string.quiet_hours)) }
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.quiet_hours), p.quietHoursEnabled, { v -> settingsVm.protection { it.copy(quietHoursEnabled = v) } },
-                    icon = DialerIcons.Bell, iconTint = SettingsIndigo, subtitle = stringResource(R.string.quiet_hours_sub), enabled = p.enabled)
+                    icon = DialerIcons.Bell, iconTint = SettingsIndigo, enabled = p.enabled)
                 if (p.quietHoursEnabled) {
                     RowSeparator(inset = 60.dp)
                     SettingsNavRow(stringResource(R.string.quiet_from), { timeFor = 0 }, value = minuteLabel(p.quietHoursStart))
@@ -146,8 +144,7 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                     SettingsNavRow(stringResource(R.string.quiet_to), { timeFor = 1 }, value = minuteLabel(p.quietHoursEnd))
                 }
                 RowSeparator(inset = 16.dp)
-                SettingsToggleRow(stringResource(R.string.repeat_callers), p.repeatCallersRing, { v -> settingsVm.protection { it.copy(repeatCallersRing = v) } },
-                    subtitle = stringResource(R.string.repeat_callers_sub), enabled = p.enabled)
+                SettingsToggleRow(stringResource(R.string.repeat_callers), p.repeatCallersRing, { v -> settingsVm.protection { it.copy(repeatCallersRing = v) } }, enabled = p.enabled)
             }
         }
         item { SectionHeader(stringResource(R.string.rules)) }
@@ -181,7 +178,7 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                 SettingsNavRow(stringResource(R.string.add_rule), { editingRule = BlockRule(match = RuleMatch.PREFIX, action = RuleAction.BLOCK) }, DialerIcons.Add, SettingsBlue)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.import_list), { runCatching { importLauncher.launch(arrayOf("text/*", "application/octet-stream")) } },
-                    DialerIcons.Download, SettingsTeal, subtitle = stringResource(R.string.import_list_sub))
+                    DialerIcons.Download, SettingsTeal)
             }
         }
         item { SectionHeader(stringResource(R.string.blocked_numbers)) }

@@ -110,16 +110,15 @@ internal fun AppearancePage(onBack: () -> Unit) {
         item { Spacer(Modifier.height(20.dp)) }
         item {
             GroupedSection {
-                SettingsToggleRow(stringResource(R.string.dtmf), a.dtmfTones, { v -> vm.appearance { it.copy(dtmfTones = v) } }, subtitle = stringResource(R.string.dtmf_sub))
+                SettingsToggleRow(stringResource(R.string.dtmf), a.dtmfTones, { v -> vm.appearance { it.copy(dtmfTones = v) } })
                 RowSeparator(inset = 16.dp)
-                SettingsToggleRow(stringResource(R.string.glass), a.glassEffects, { v -> vm.appearance { it.copy(glassEffects = v) } },
-                    subtitle = stringResource(R.string.glass_sub), enabled = !a.highContrast)
+                SettingsToggleRow(stringResource(R.string.glass), a.glassEffects, { v -> vm.appearance { it.copy(glassEffects = v) } }, enabled = !a.highContrast)
                 RowSeparator(inset = 16.dp)
-                SettingsToggleRow(stringResource(R.string.high_contrast), a.highContrast, { v -> vm.appearance { it.copy(highContrast = v) } }, subtitle = stringResource(R.string.high_contrast_sub))
+                SettingsToggleRow(stringResource(R.string.high_contrast), a.highContrast, { v -> vm.appearance { it.copy(highContrast = v) } })
                 RowSeparator(inset = 16.dp)
-                SettingsToggleRow(stringResource(R.string.reduced_motion), a.reducedMotion, { v -> vm.appearance { it.copy(reducedMotion = v) } }, subtitle = stringResource(R.string.reduced_motion_sub))
+                SettingsToggleRow(stringResource(R.string.reduced_motion), a.reducedMotion, { v -> vm.appearance { it.copy(reducedMotion = v) } })
                 RowSeparator(inset = 16.dp)
-                SettingsToggleRow(stringResource(R.string.senior_mode), a.seniorMode, { v -> vm.appearance { it.copy(seniorMode = v) } }, subtitle = stringResource(R.string.senior_mode_sub))
+                SettingsToggleRow(stringResource(R.string.senior_mode), a.seniorMode, { v -> vm.appearance { it.copy(seniorMode = v) } })
             }
         }
     }
@@ -219,10 +218,10 @@ internal fun CallingPage(onBack: () -> Unit) {
                     icon = DialerIcons.Contacts, iconTint = SettingsIndigo)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.show_saved_numbers), b.showSavedNumbers, { v -> vm.behaviour { it.copy(showSavedNumbers = v) } },
-                    icon = DialerIcons.Keypad, iconTint = SettingsBlue, subtitle = stringResource(R.string.show_saved_numbers_sub))
+                    icon = DialerIcons.Keypad, iconTint = SettingsBlue)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.remember_last_sim), b.rememberLastSim, { v -> vm.behaviour { it.copy(rememberLastSim = v) } },
-                    icon = DialerIcons.Sim, iconTint = SettingsGreen, subtitle = stringResource(R.string.remember_last_sim_sub))
+                    icon = DialerIcons.Sim, iconTint = SettingsGreen)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.roaming_warnings), b.roamingWarnings, { v -> vm.behaviour { it.copy(roamingWarnings = v) } },
                     icon = DialerIcons.Location, iconTint = SettingsOrange)
@@ -235,16 +234,16 @@ internal fun CallingPage(onBack: () -> Unit) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.group_log), b.groupCallLog, { v -> vm.behaviour { it.copy(groupCallLog = v) } },
-                    icon = DialerIcons.Recents, iconTint = SettingsIndigo, subtitle = stringResource(R.string.group_log_sub))
+                    icon = DialerIcons.Recents, iconTint = SettingsIndigo)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.private_lock), b.privateLockScreen, { v -> vm.behaviour { it.copy(privateLockScreen = v) } },
-                    icon = DialerIcons.Lock, iconTint = SettingsGray, subtitle = stringResource(R.string.private_lock_sub))
+                    icon = DialerIcons.Lock, iconTint = SettingsGray)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.history_lock), b.historyLock, { v -> vm.behaviour { it.copy(historyLock = v) } },
-                    icon = DialerIcons.Lock, iconTint = SettingsIndigo, subtitle = stringResource(R.string.history_lock_sub))
+                    icon = DialerIcons.Lock, iconTint = SettingsIndigo)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.announce_callers), b.announceCallers, { v -> vm.behaviour { it.copy(announceCallers = v) } },
-                    icon = DialerIcons.Speaker, iconTint = SettingsTeal, subtitle = stringResource(R.string.announce_callers_sub))
+                    icon = DialerIcons.Speaker, iconTint = SettingsTeal)
                 if (b.announceCallers) {
                     RowSeparator(inset = 60.dp)
                     SettingsToggleRow(stringResource(R.string.announce_headphones), b.announceOnlyWithHeadphones, { v -> vm.behaviour { it.copy(announceOnlyWithHeadphones = v) } },
@@ -252,10 +251,10 @@ internal fun CallingPage(onBack: () -> Unit) {
                 }
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.after_call_notes), b.afterCallNotes, { v -> vm.behaviour { it.copy(afterCallNotes = v) } },
-                    icon = DialerIcons.Note, iconTint = SettingsOrange, subtitle = stringResource(R.string.after_call_notes_sub))
+                    icon = DialerIcons.Note, iconTint = SettingsOrange)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.birthday_reminders), b.birthdayReminders, { v -> vm.behaviour { it.copy(birthdayReminders = v) } },
-                    icon = DialerIcons.Cake, iconTint = SettingsRed, subtitle = stringResource(R.string.birthday_reminders_sub))
+                    icon = DialerIcons.Cake, iconTint = SettingsRed)
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
@@ -267,7 +266,7 @@ internal fun CallingPage(onBack: () -> Unit) {
                     } catch (_: ActivityNotFoundException) {
                         Toast.makeText(context, R.string.call_settings_unavailable, Toast.LENGTH_SHORT).show()
                     }
-                }, DialerIcons.Settings, SettingsGray, subtitle = stringResource(R.string.call_settings_system_sub))
+                }, DialerIcons.Settings, SettingsGray)
             }
         }
     }

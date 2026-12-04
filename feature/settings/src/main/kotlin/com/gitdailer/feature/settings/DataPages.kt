@@ -196,15 +196,14 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.backup_google), googleOn, { vm.setGoogle(it, appVersion) },
                     icon = Icons.Rounded.CloudUpload, iconTint = SettingsBlue,
-                    subtitle = if (googleOn) ago(vm.googleLastAt())?.let { stringResource(R.string.backup_google_ready, it) } ?: stringResource(R.string.backup_google_sub)
-                    else stringResource(R.string.backup_google_sub))
+                    subtitle = if (googleOn) ago(vm.googleLastAt())?.let { stringResource(R.string.backup_google_ready, it) } else null)
                 val cloud = vm.cloud
                 if (cloud != null) {
                     RowSeparator(inset = 60.dp)
                     if (!cloudConnected) {
                         SettingsNavRow(stringResource(R.string.backup_drive_connect, cloud.displayName), {
                             (context as? android.app.Activity)?.let { vm.connectCloud(it) }
-                        }, Icons.Rounded.CloudUpload, SettingsGreen, subtitle = stringResource(R.string.backup_drive_sub))
+                        }, Icons.Rounded.CloudUpload, SettingsGreen)
                     } else {
                         SettingsNavRow(stringResource(R.string.backup_drive_now, cloud.displayName), { if (!busy) vm.cloudBackup(appVersion) },
                             Icons.Rounded.CloudUpload, SettingsGreen,
@@ -212,8 +211,7 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
                         RowSeparator(inset = 60.dp)
                         SettingsNavRow(stringResource(R.string.backup_drive_restore, cloud.displayName), { if (!busy) vm.cloudRestore() }, DialerIcons.Resume, SettingsGreen)
                         RowSeparator(inset = 60.dp)
-                        SettingsNavRow(stringResource(R.string.backup_drive_vcf, cloud.displayName), { if (!busy) vm.cloudVcf() }, DialerIcons.Contacts, SettingsTeal,
-                            subtitle = stringResource(R.string.backup_drive_vcf_sub))
+                        SettingsNavRow(stringResource(R.string.backup_drive_vcf, cloud.displayName), { if (!busy) vm.cloudVcf() }, DialerIcons.Contacts, SettingsTeal)
                     }
                 }
             }
@@ -223,7 +221,7 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.backup_include_notes), includeNotes, { includeNotes = it },
-                    icon = DialerIcons.Note, iconTint = SettingsOrange, subtitle = stringResource(R.string.backup_include_notes_sub))
+                    icon = DialerIcons.Note, iconTint = SettingsOrange)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.backup_export), {
                     if (!busy) safeLaunch(context) { exportLauncher.launch("git-dailer-backup-${LocalDate.now()}.json") }
@@ -231,7 +229,7 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.backup_restore), {
                     if (!busy) safeLaunch(context) { restoreLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
-                }, DialerIcons.Resume, SettingsGreen, subtitle = stringResource(R.string.backup_restore_sub))
+                }, DialerIcons.Resume, SettingsGreen)
             }
         }
         item { Footnote(stringResource(R.string.backup_intro)) }
@@ -241,10 +239,9 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
                     if (busy) return@SettingsNavRow
                     if (vm.canReadContacts()) safeLaunch(context) { vcardLauncher.launch("contacts.vcf") } else askContacts()
                 }, DialerIcons.Contacts, SettingsTeal,
-                    subtitle = vm.vcfLastAt()?.let { stringResource(R.string.vcard_export_last, ago(it).orEmpty()) } ?: stringResource(R.string.vcard_export_sub))
+                    subtitle = vm.vcfLastAt()?.let { stringResource(R.string.vcard_export_last, ago(it).orEmpty()) })
                 RowSeparator(inset = 60.dp)
-                SettingsNavRow(stringResource(R.string.move_google), { moveDialog = true }, DialerIcons.Contacts, SettingsBlue,
-                    subtitle = stringResource(R.string.move_google_sub))
+                SettingsNavRow(stringResource(R.string.move_google), { moveDialog = true }, DialerIcons.Contacts, SettingsBlue)
             }
         }
         if (busy) item { CircularProgressIndicator(Modifier.padding(24.dp)) }

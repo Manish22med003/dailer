@@ -54,7 +54,6 @@ import com.gitdailer.core.ui.rememberPermissionAction
 
 private data class PermissionItem(
     @StringRes val title: Int,
-    @StringRes val subtitle: Int,
     val permissions: List<String>,
     /** For special access granted in system settings rather than by a runtime dialog. */
     val settingsIntent: ((Context) -> Intent)? = null,
@@ -66,23 +65,23 @@ private fun granted(c: Context, vararg p: String) = p.all { ContextCompat.checkS
 private fun appDetails(c: Context) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", c.packageName, null))
 
 private fun permissionItems(): List<PermissionItem> = buildList {
-    add(PermissionItem(R.string.perm_phone, R.string.perm_phone_sub, listOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE)) {
+    add(PermissionItem(R.string.perm_phone, listOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE)) {
         granted(it, Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE)
     })
-    add(PermissionItem(R.string.perm_call_log, R.string.perm_call_log_sub, listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)) {
+    add(PermissionItem(R.string.perm_call_log, listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)) {
         granted(it, Manifest.permission.READ_CALL_LOG)
     })
-    add(PermissionItem(R.string.perm_contacts, R.string.perm_contacts_sub, listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)) {
+    add(PermissionItem(R.string.perm_contacts, listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)) {
         granted(it, Manifest.permission.READ_CONTACTS)
     })
-    if (Build.VERSION.SDK_INT >= 33) add(PermissionItem(R.string.perm_notifications, R.string.perm_notifications_sub, listOf(Manifest.permission.POST_NOTIFICATIONS)) {
+    if (Build.VERSION.SDK_INT >= 33) add(PermissionItem(R.string.perm_notifications, listOf(Manifest.permission.POST_NOTIFICATIONS)) {
         granted(it, Manifest.permission.POST_NOTIFICATIONS)
     })
-    if (Build.VERSION.SDK_INT >= 31) add(PermissionItem(R.string.perm_bluetooth, R.string.perm_bluetooth_sub, listOf(Manifest.permission.BLUETOOTH_CONNECT)) {
+    if (Build.VERSION.SDK_INT >= 31) add(PermissionItem(R.string.perm_bluetooth, listOf(Manifest.permission.BLUETOOTH_CONNECT)) {
         granted(it, Manifest.permission.BLUETOOTH_CONNECT)
     })
     if (Build.VERSION.SDK_INT >= 34) add(PermissionItem(
-        R.string.perm_fullscreen, R.string.perm_fullscreen_sub, emptyList(),
+        R.string.perm_fullscreen, emptyList(),
         settingsIntent = { c -> Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.fromParts("package", c.packageName, null)) },
     ) { it.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() == true })
 }
@@ -108,7 +107,6 @@ internal fun PermissionsPage(onBack: () -> Unit) {
                     }
                     SettingsNavRow(
                         title = stringResource(p.title),
-                        subtitle = stringResource(p.subtitle),
                         value = stringResource(if (ok) R.string.granted else R.string.not_granted),
                         onClick = {
                             when {

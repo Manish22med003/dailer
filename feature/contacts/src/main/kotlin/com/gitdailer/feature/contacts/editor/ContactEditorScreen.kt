@@ -215,7 +215,7 @@ fun ContactEditorScreen(
                     icon = DialerIcons.Bell, value = s.ringtoneTitle ?: stringResource(R.string.editor_ringtone_default),
                 )
                 SettingsToggleRow(stringResource(R.string.editor_voicemail), d.sendToVoicemail, { v -> vm.update { it.copy(sendToVoicemail = v) } },
-                    icon = DialerIcons.Voicemail, iconTint = colors.danger, subtitle = stringResource(R.string.editor_voicemail_sub))
+                    icon = DialerIcons.Voicemail, iconTint = colors.danger)
             }
 
             if (s.isNew && s.accounts.size > 1) {

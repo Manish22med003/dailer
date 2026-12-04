@@ -43,15 +43,10 @@
     <string name="haptics_subtle">Subtle</string>
     <string name="haptics_crisp">Crisp</string>
     <string name="dtmf">Keypad tones</string>
-    <string name="dtmf_sub">Play tones when you tap the keypad. Respects the system Dial pad tones setting.</string>
     <string name="glass">Glass effects</string>
-    <string name="glass_sub">Blur behind bars and sheets. Turn off to save battery on older phones.</string>
     <string name="high_contrast">High contrast</string>
-    <string name="high_contrast_sub">Stronger text and borders, solid surfaces.</string>
     <string name="reduced_motion">Reduce motion</string>
-    <string name="reduced_motion_sub">Replaces springs and slides with simple fades.</string>
     <string name="senior_mode">Larger layout</string>
-    <string name="senior_mode_sub">Bigger text, keys and touch targets.</string>
     <string name="accent_name_signal_green">Signal green</string>
     <string name="accent_name_azure">Azure</string>
     <string name="accent_name_indigo">Indigo</string>
@@ -63,21 +58,15 @@
 
     <!-- Calling -->
     <string name="remember_last_sim">Suggest the last SIM used</string>
-    <string name="remember_last_sim_sub">When no SIM is set for a contact or number, use the SIM you last called with.</string>
     <string name="roaming_warnings">Warn when roaming</string>
     <string name="international_warnings">Warn before international calls</string>
     <string name="group_log">Group similar calls</string>
-    <string name="group_log_sub">Show consecutive calls from the same number on one row.</string>
     <string name="private_lock">Hide caller details on lock screen</string>
     <string name="announce_callers">Announce callers</string>
-    <string name="announce_callers_sub">Says \"Call from Asha\" while the phone rings. Quiet in silent mode and for silenced calls.</string>
     <string name="announce_headphones">Only with headphones</string>
     <string name="history_lock">Lock call history</string>
-    <string name="history_lock_sub">Recents, call details and statistics ask for your fingerprint, face or screen lock. The keypad and calling always stay open.</string>
-    <string name="private_lock_sub">Call notifications show \"Incoming call\" until you unlock.</string>
     <string name="sim_assignments">Per-contact SIM choices are set from each contact or call\'s details page.</string>
     <string name="call_settings_system">Carrier &amp; call settings</string>
-    <string name="call_settings_system_sub">Call forwarding, waiting and caller ID are managed by your carrier in the system settings.</string>
     <string name="call_settings_unavailable">System call settings aren\'t available on this device.</string>
 
     <!-- Quick responses -->
@@ -89,16 +78,13 @@
 
     <!-- Protection -->
     <string name="protection_enabled">Call protection</string>
-    <string name="protection_enabled_sub">Screens calls on this phone. Nothing is sent anywhere.</string>
     <string name="protection_needs_role">Protection works when Git Dailer is your default phone app.</string>
     <string name="silence_hidden">Silence hidden numbers</string>
     <string name="silence_unknown">Silence callers not in contacts</string>
-    <string name="silence_unknown_sub">Calls from numbers you\'ve called recently still ring.</string>
     <string name="warn_verification">Warn about failed caller verification</string>
     <string name="warn_first">Label first-time callers</string>
     <string name="warn_short">Warn about repeated short calls</string>
     <string name="quiet_hours">Quiet hours</string>
-    <string name="quiet_hours_sub">Silence callers not in contacts during these hours.</string>
     <string name="quiet_from">From</string>
     <string name="quiet_to">To</string>
     <string name="rules">Rules</string>
@@ -165,27 +151,22 @@
     <string name="backup_intro">Back up Git Dailer\'s own data to a file you choose: settings, rules, reported numbers, SIM choices, favourites order, quick responses and pending reminders. Contacts and call history are kept by your phone and aren\'t included.</string>
     <string name="backup_google_header">Google account</string>
     <string name="backup_google">Back up with Google</string>
-    <string name="backup_google_sub">Restores automatically on a new phone</string>
     <string name="backup_google_ready">Ready for the next phone backup · updated %1$s</string>
     <string name="backup_google_foot">Uses your phone\'s Google backup, end-to-end encrypted with your screen lock. Contacts and call history are backed up by your phone.</string>
     <string name="backup_drive_connect">Connect %1$s</string>
-    <string name="backup_drive_sub">Private app folder, only Git Dailer can see it</string>
     <string name="backup_drive_now">Back up to %1$s now</string>
     <string name="backup_drive_last">Last backup %1$s</string>
     <string name="backup_drive_none">No backup yet</string>
     <string name="backup_drive_restore">Restore from %1$s</string>
     <string name="backup_file_header">File</string>
     <string name="backup_include_notes">Include private notes</string>
-    <string name="backup_include_notes_sub">Notes are encrypted on this phone but are written to the backup file as plain text.</string>
     <string name="backup_export">Back up to file</string>
     <string name="backup_restore">Restore from file</string>
-    <string name="backup_restore_sub">Settings are replaced. Rules, notes and reminders are added to what you have.</string>
     <string name="backup_done">Backup saved.</string>
     <string name="restore_done">Restored. Rules: %1$d · Notes: %2$d · Reminders: %3$d · SIM choices: %4$d</string>
     <string name="backup_failed">That didn\'t work: %1$s</string>
     <string name="backup_failed_generic">That didn\'t work.</string>
     <string name="vcard_export">Export contacts (vCard)</string>
-    <string name="vcard_export_sub">Saves all visible contacts as a .vcf file.</string>
     <plurals name="vcard_done">
         <item quantity="one">Exported %1$d contact.</item>
         <item quantity="other">Exported %1$d contacts.</item>
@@ -195,17 +176,11 @@
     <!-- Permissions -->
     <string name="permissions_intro">Git Dailer works with whatever you allow. Each permission unlocks a specific feature.</string>
     <string name="perm_phone">Phone</string>
-    <string name="perm_phone_sub">Place calls and see your SIMs.</string>
     <string name="perm_call_log">Call history</string>
-    <string name="perm_call_log_sub">Show recent calls (asks to be your phone app first).</string>
     <string name="perm_contacts">Contacts</string>
-    <string name="perm_contacts_sub">Show names and photos; search and edit contacts.</string>
     <string name="perm_notifications">Notifications</string>
-    <string name="perm_notifications_sub">Show calls, missed calls and reminders.</string>
     <string name="perm_bluetooth">Nearby devices</string>
-    <string name="perm_bluetooth_sub">Show Bluetooth headset names during calls.</string>
     <string name="perm_fullscreen">Full-screen incoming calls</string>
-    <string name="perm_fullscreen_sub">Show the call screen over the lock screen.</string>
     <string name="granted">Allowed</string>
     <string name="not_granted">Not allowed</string>
     <string name="manage">Manage</string>
@@ -225,9 +200,7 @@
     <string name="licence_view">View licence</string>
     <string name="licence_modified">Includes code adapted from this project.</string>
     <string name="spam_guard">Spam guard</string>
-    <string name="spam_guard_sub">A small on-phone model spots spam patterns (look-alike numbers, premium lines, never-answered repeat callers) and warns you. No lookups, never blocks on its own.</string>
     <string name="after_call_notes">After-call notes</string>
-    <string name="after_call_notes_sub">After a conversation with a contact, offer a quick voice note. Say “call back Friday at 5” and a reminder is set.</string>
     <string name="smart_features">Smart features</string>
     <string name="ai_enable">On-device AI</string>
     <string name="ai_enable_sub">Off</string>
@@ -243,18 +216,15 @@
     <string name="ai_nano_unavailable">Not on this phone</string>
     <string name="ai_nano_checking">Checking…</string>
     <string name="ai_local_import">Install downloaded model</string>
-    <string name="ai_local_sub">Pick the file from Downloads</string>
     <string name="ai_local_remove">Remove model</string>
     <string name="ai_importing">Importing…</string>
     <string name="ai_model_imported">Model imported</string>
     <string name="ai_model_import_failed">Not a supported model file</string>
     <string name="smart_data">Context</string>
     <string name="smart_calendar">Use calendar for replies</string>
-    <string name="smart_calendar_sub">Busy times only, never titles</string>
     <string name="responses_max">Up to 6 quick responses fit on the incoming-call screen. Edit or delete one to add another.</string>
     <string name="ai_get">Get Git Dailer AI</string>
     <string name="ai_get_size">343 MB</string>
-    <string name="ai_get_sub">Free, open source. Installs by itself.</string>
     <string name="ai_get_failed">Download didn\'t finish. Tap to try again.</string>
     <string name="ai_get_confirm_title">Download Git Dailer AI?</string>
     <string name="ai_get_confirm_body">343 MB, once. Wi-Fi is best. It downloads in the background and turns on by itself when ready.</string>
@@ -266,18 +236,13 @@
     <string name="ai_cancel_yes">Stop</string>
     <string name="ai_cancel_keep">Keep going</string>
     <string name="ai_model_installed">Git Dailer AI</string>
-    <string name="support_sub">Permissions, diagnostics, about, licences</string>
     <string name="full_screen_photos">Full-screen contact photos</string>
     <string name="show_saved_numbers">Show number for saved contacts</string>
-    <string name="show_saved_numbers_sub">Each contact\'s calling card can override this</string>
     <string name="repeat_callers">Repeated calls ring</string>
-    <string name="repeat_callers_sub">A second call within 3 minutes isn\'t silenced</string>
     <string name="speed_dial">Speed dial</string>
     <string name="speed_dial_empty">Hold 2–9 on the keypad to set one up.</string>
     <string name="birthday_reminders">Birthday reminders</string>
-    <string name="birthday_reminders_sub">A nudge at 9 AM to call</string>
     <string name="import_list">Import block list</string>
-    <string name="import_list_sub">A text or CSV file of spam numbers</string>
     <string name="import_failed">Couldn\'t read that file</string>
     <plurals name="import_done"><item quantity="one">%1$d number blocked</item><item quantity="other">%1$d numbers blocked</item></plurals>
     <plurals name="imported_count"><item quantity="one">Imported list · %1$d number</item><item quantity="other">Imported list · %1$d numbers</item></plurals>
@@ -287,7 +252,6 @@
     <string name="sim_group_sheet_sub">Call contacts in this group from</string>
     <string name="vcard_export_last">Last saved %1$s</string>
     <string name="move_google">Move phone-only contacts to Google</string>
-    <string name="move_google_sub">So Google Contacts backs them up and they follow you to a new phone</string>
     <string name="move_google_no_account">There is no Google account on this phone. Add one in the phone\'s Settings → Accounts, then try again.</string>
     <string name="move_google_none">All your contacts are already saved to an account. Nothing to move.</string>
     <string name="move_google_note">Each contact is copied to Google and the phone-only copy removed in one step. Group labels stay behind. Notes and settings in Git Dailer follow the contact.</string>
@@ -299,7 +263,6 @@
         <item quantity="other">%d contacts are saved only on this phone:</item>
     </plurals>
     <string name="backup_drive_vcf">Save contacts to %1$s</string>
-    <string name="backup_drive_vcf_sub">One .vcf file in the \"Git Dailer\" folder, replaced each time</string>
     <string name="ai_signin_title">Sign in to use Git Dailer AI</string>
     <string name="ai_signin_body">Continue with your Google account to turn on AI features. The AI still runs only on this phone: your calls, contacts and notes are never sent anywhere.</string>
     <string name="ai_signin_off">AI stays off until you sign in.</string>
@@ -314,25 +277,17 @@
     <string name="pro_inc_cards">Calling cards</string>
     <string name="pro_inc_minutes">Call minutes</string>
     <string name="pro_active">Pro is on</string>
-    <string name="pro_inc_ai_sub">Smart replies, contact briefs and call notes, worked out on this phone</string>
-    <string name="pro_inc_drive_sub">Back up to your Google Drive and save contacts as a .vcf file</string>
-    <string name="pro_inc_stats_sub">A yearly recap and charts of your calls</string>
-    <string name="pro_inc_cards_sub">Pick the photo, video and name style shown when someone calls</string>
-    <string name="pro_inc_minutes_sub">Turn a call recording into notes and follow-ups</string>
-    <string name="pro_free_forever_row">Everything for calling</string>
     <string name="pro_free_forever_title">Free forever</string>
     <string name="pro_free_forever">Calling, contacts, recents, blocking and protection.</string>
     <string name="pro_after">After your free year, Pro is ₹299 a year. We\'ll remind you before it ends; nothing is charged automatically.</string>
     <string name="pro_free_until">Pro features free until %1$s</string>
-    <string name="pro_free_sub">AI, Drive backup, statistics, calling cards and call minutes</string>
     <string name="pro_feature">This is a Git Dailer Pro feature.</string>
     <string name="about_free_forever">Calling, contacts and blocking are free forever. Pro features (AI, Drive backup, statistics, calling cards, call minutes) are free for your first year.</string>
     <string name="account_continue">Continue with Google</string>
-    <string name="account_not_signed">Not signed in. Calling never needs an account.</string>
+    <string name="account_not_signed">Not signed in</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_delete">Delete my Git Dailer data</string>
     <string name="account_deleting">Deleting your Git Dailer data…</string>
-    <string name="account_delete_sub">Removes Drive access and signs out; calls, contacts and notes on this phone stay</string>
     <string name="account_delete_body">This removes Google Drive access for %1$s, forgets the account on this phone and signs you out. Calls, contacts, notes and settings on this phone are not touched. Your GIANT ROCK account, used by other GIANT ROCK apps, is kept.</string>
     <string name="account_delete_drive">Also delete the Git Dailer folder in Google Drive</string>
     <string name="account_deleted">Your Git Dailer data was deleted and you are signed out</string>
@@ -341,6 +296,5 @@
     <string name="account_failed">Couldn\'t sign in. Try again.</string>
     <string name="account_unavailable">Google sign-in isn\'t available in this build.</string>
     <string name="account_delete_giantrock">Delete your GIANT ROCK account</string>
-    <string name="account_delete_giantrock_sub">Used by all GIANT ROCK apps; opens giantrock.org/delete-account</string>
     <string name="not_now">Not now</string>
 </resources>

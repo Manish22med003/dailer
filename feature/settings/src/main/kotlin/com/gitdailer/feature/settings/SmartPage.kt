@@ -188,13 +188,13 @@ internal fun SmartPage(onBack: () -> Unit) {
                         ModelDownloadState.Installing -> SettingsNavRow(stringResource(R.string.ai_installing), {}, icon = DialerIcons.Download, iconTint = SettingsTeal)
                         else -> SettingsNavRow(stringResource(R.string.ai_get), { gated { confirmDownload = true } },
                             icon = DialerIcons.Download, iconTint = SettingsTeal, value = stringResource(R.string.ai_get_size),
-                            subtitle = stringResource(if (dl == ModelDownloadState.Failed) R.string.ai_get_failed else R.string.ai_get_sub))
+                            subtitle = if (dl == ModelDownloadState.Failed) stringResource(R.string.ai_get_failed) else null)
                     }
                     RowSeparator(inset = 60.dp)
                     SettingsNavRow(
                         stringResource(R.string.ai_local_import), { if (!vm.busy) picker.launch(arrayOf("*/*")) },
                         icon = DialerIcons.Add, iconTint = SettingsGreen,
-                        value = if (vm.busy) stringResource(R.string.ai_importing) else null, subtitle = stringResource(R.string.ai_local_sub),
+                        value = if (vm.busy) stringResource(R.string.ai_importing) else null,
                     )
                 } else {
                     SettingsNavRow(stringResource(R.string.ai_model_installed), {}, icon = DialerIcons.Sparkle, iconTint = SettingsTeal,
@@ -213,7 +213,7 @@ internal fun SmartPage(onBack: () -> Unit) {
                         if (on) calendarRequest.launch(Manifest.permission.READ_CALENDAR)
                         else runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
                     },
-                    icon = DialerIcons.Calendar, iconTint = SettingsRed, subtitle = stringResource(R.string.smart_calendar_sub),
+                    icon = DialerIcons.Calendar, iconTint = SettingsRed,
                 )
             }
         }

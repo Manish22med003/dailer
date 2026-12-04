@@ -181,8 +181,7 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
         item { Spacer(Modifier.height(20.dp)) }
         item {
             GroupedSection {
-                SettingsNavRow(stringResource(R.string.section_support), { open(SettingsPage.SUPPORT) }, Icons.Rounded.SupportAgent, SettingsGray,
-                    subtitle = stringResource(R.string.support_sub))
+                SettingsNavRow(stringResource(R.string.section_support), { open(SettingsPage.SUPPORT) }, Icons.Rounded.SupportAgent, SettingsGray)
             }
         }
     }
@@ -264,8 +263,7 @@ private fun AccountSection(onPro: () -> Unit) {
                 val date = androidx.compose.runtime.remember(until) {
                     java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(until))
                 }
-                SettingsNavRow(stringResource(R.string.pro_free_until, date), onPro, DialerIcons.Sparkle, SettingsIndigo,
-                    subtitle = stringResource(R.string.pro_free_sub))
+                SettingsNavRow(stringResource(R.string.pro_free_until, date), onPro, DialerIcons.Sparkle, SettingsIndigo)
                 RowSeparator(inset = 16.dp)
             }
             val a = account
@@ -277,11 +275,11 @@ private fun AccountSection(onPro: () -> Unit) {
                     value = stringResource(R.string.account_sign_out))
                 RowSeparator(inset = 16.dp)
                 SettingsNavRow(stringResource(if (deleting) R.string.account_deleting else R.string.account_delete), { if (!deleting) confirmDelete = true },
-                    DialerIcons.Delete, DialerTheme.colors.danger, subtitle = stringResource(R.string.account_delete_sub))
+                    DialerIcons.Delete, DialerTheme.colors.danger)
                 RowSeparator(inset = 16.dp)
                 SettingsNavRow(stringResource(R.string.account_delete_giantrock), {
                     runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://giantrock.org/delete-account"))) }
-                }, DialerIcons.Info, SettingsBlue, subtitle = stringResource(R.string.account_delete_giantrock_sub))
+                }, DialerIcons.Info, SettingsBlue)
             }
         }
     }
@@ -327,17 +325,16 @@ internal fun ProPageContent(date: String?, onBack: () -> Unit) {
         item {
             GroupedSection {
                 val rows = listOf(
-                    Triple(R.string.pro_inc_ai, R.string.pro_inc_ai_sub, DialerIcons.Sparkle to SettingsPurple),
-                    Triple(R.string.pro_inc_drive, R.string.pro_inc_drive_sub, DialerIcons.Backup to SettingsBlue),
-                    Triple(R.string.pro_inc_stats, R.string.pro_inc_stats_sub, DialerIcons.Dashboard to SettingsOrange),
-                    Triple(R.string.pro_inc_cards, R.string.pro_inc_cards_sub, DialerIcons.Person to SettingsGreen),
-                    Triple(R.string.pro_inc_minutes, R.string.pro_inc_minutes_sub, DialerIcons.Note to SettingsIndigo),
+                    Triple(R.string.pro_inc_ai, DialerIcons.Sparkle, SettingsPurple),
+                    Triple(R.string.pro_inc_drive, DialerIcons.Backup, SettingsBlue),
+                    Triple(R.string.pro_inc_stats, DialerIcons.Dashboard, SettingsOrange),
+                    Triple(R.string.pro_inc_cards, DialerIcons.Person, SettingsGreen),
+                    Triple(R.string.pro_inc_minutes, DialerIcons.Note, SettingsIndigo),
                 )
-                rows.forEachIndexed { i, (title, sub, icon) ->
+                rows.forEachIndexed { i, (title, icon, tint) ->
                     com.gitdailer.core.designsystem.component.DialerRow(
                         stringResource(title),
-                        leading = { SettingsIcon(icon.first, icon.second) },
-                        subtitle = { androidx.compose.material3.Text(stringResource(sub), style = DialerTheme.typography.footnote, color = colors.textSecondary) },
+                        leading = { SettingsIcon(icon, tint) },
                         titleMaxLines = 3,
                     )
                     if (i < rows.lastIndex) RowSeparator(inset = 16.dp + 28.dp + 14.dp)
@@ -348,9 +345,8 @@ internal fun ProPageContent(date: String?, onBack: () -> Unit) {
         item {
             GroupedSection {
                 com.gitdailer.core.designsystem.component.DialerRow(
-                    stringResource(R.string.pro_free_forever_row),
+                    stringResource(R.string.pro_free_forever),
                     leading = { SettingsIcon(DialerIcons.Call, SettingsGray) },
-                    subtitle = { androidx.compose.material3.Text(stringResource(R.string.pro_free_forever), style = DialerTheme.typography.footnote, color = colors.textSecondary) },
                     titleMaxLines = 3,
                 )
             }

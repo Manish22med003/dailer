@@ -342,7 +342,6 @@ fun ContactDetailScreen(
                             com.gitdailer.data.local.CallerMediaKind.IMAGE -> R.string.caller_media_photo
                             null -> R.string.caller_media_off
                         }),
-                        subtitle = stringResource(R.string.caller_media_sub),
                     )
                     RowSeparator(inset = 64.dp)
                     if (!c.isReadOnly) {
