@@ -7,6 +7,27 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -289,41 +310,94 @@ private fun OngoingCallPill(vm: MainViewModel) {
     val primary = calls.primary?.takeIf { calls.hasCalls && !it.state.isIncomingRinging }
     val appCall = if (primary == null) calls.appCalls.firstOrNull() else null
     val appLabel = appCall?.let { vm.sources.labelOf(it.packageName) ?: it.packageName }
-    AnimatedVisibility(primary != null || appCall != null, enter = slideInVertically { -it }, exit = slideOutVertically { -it }) {
-        val colors = DialerTheme.colors
+    val reduced = DialerTheme.motion.reduced
+    AnimatedVisibility(
+        primary != null || appCall != null,
+        enter = slideInVertically { -it } + fadeIn() + scaleIn(initialScale = 0.85f),
+        exit = slideOutVertically { -it } + fadeOut() + scaleOut(targetScale = 0.85f),
+    ) {
         val connectedAt = primary?.connectedAtMillis ?: appCall?.connectedAtMillis
         val elapsed by produceState(0L, connectedAt) {
             while (connectedAt != null) { value = (System.currentTimeMillis() - connectedAt) / 1000; delay(1000) }
         }
+        val held = primary?.state == com.gitdailer.telecom.core.CallState.HOLDING
+        val talking = !held && connectedAt != null
         val title = when {
             primary != null -> primary.displayName ?: stringResource(R.string.ongoing_call)
             else -> appCall?.displayName ?: stringResource(R.string.app_call, appLabel.orEmpty())
         }
-        val trailing = when {
+        val subtitle = when {
             appCall != null -> stringResource(R.string.app_call_open, appLabel.orEmpty())
-            connectedAt != null -> CallDuration.format(elapsed)
+            held -> stringResource(R.string.pill_on_hold)
+            connectedAt == null -> stringResource(R.string.pill_calling)
             else -> stringResource(R.string.return_to_call)
         }
-        Row(
-            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(18.dp)).background(colors.accent)
-                .clickable(role = Role.Button) {
-                    val intent = if (appCall != null) vm.sources.launchIntent(appCall.packageName)
-                    else Intent(context, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    intent?.let { runCatching { context.startActivity(it) } }
-                }
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        val gradient = if (held) Brush.horizontalGradient(listOf(Color(0xFF8A6A1F), Color(0xFFC79A2E)))
+        else Brush.horizontalGradient(listOf(Color(0xFF0E9F4F), Color(0xFF22C55E), Color(0xFF34D399)))
+        // A soft glow that breathes while the call is live.
+        val pulse = if (reduced || !talking) 0f else {
+            val t = rememberInfiniteTransition(label = "pill")
+            val v by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Reverse), label = "glow")
+            v
+        }
+        Box(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 14.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(DialerIcons.Call, null, tint = colors.onAccent)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, color = colors.onAccent, style = DialerTheme.typography.headline, maxLines = 1)
-                if (appCall != null && appCall.displayName != null) {
-                    Text(stringResource(R.string.app_call, appLabel.orEmpty()), color = colors.onAccent, style = DialerTheme.typography.footnote, maxLines = 1)
+            Row(
+                Modifier.fillMaxWidth()
+                    .shadow((6 + 8 * pulse).dp, CircleShape, ambientColor = Color(0xFF22C55E), spotColor = Color(0xFF22C55E))
+                    .clip(CircleShape).background(gradient)
+                    .border(1.dp, Color.White.copy(alpha = 0.18f + 0.12f * pulse), CircleShape)
+                    .clickable(role = Role.Button) {
+                        val intent = if (appCall != null) vm.sources.launchIntent(appCall.packageName)
+                        else Intent(context, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        intent?.let { runCatching { context.startActivity(it) } }
+                    }
+                    .padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+                    Icon(DialerIcons.Call, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, color = Color.White, style = DialerTheme.typography.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, color = Color.White.copy(alpha = 0.85f), style = DialerTheme.typography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.width(8.dp))
+                VoiceWave(active = talking && !reduced, modifier = Modifier.height(22.dp))
+                if (connectedAt != null) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        CallDuration.format(elapsed), color = Color.White,
+                        style = DialerTheme.typography.callout.copy(fontFeatureSettings = "tnum"),
+                    )
                 }
             }
-            Text(trailing, color = colors.onAccent, style = DialerTheme.typography.callout)
+        }
+    }
+}
+
+/** Five bars that move like a voice level meter; flat, short bars when the call is held or motion is reduced. */
+@Composable
+private fun VoiceWave(active: Boolean, modifier: Modifier = Modifier) {
+    val bars = 5
+    val heights = if (active) {
+        val t = rememberInfiniteTransition(label = "wave")
+        List(bars) { i ->
+            val dur = listOf(520, 680, 450, 610, 560)[i]
+            val v by t.animateFloat(
+                0.25f, 1f,
+                infiniteRepeatable(tween(dur, delayMillis = i * 90, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "bar$i",
+            )
+            v
+        }
+    } else List(bars) { listOf(0.35f, 0.6f, 0.45f, 0.6f, 0.35f)[it] }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        heights.forEach { h ->
+            Box(Modifier.width(3.dp).fillMaxHeight(h).clip(CircleShape).background(Color.White.copy(alpha = 0.95f)))
         }
     }
 }
