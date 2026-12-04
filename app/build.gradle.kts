@@ -78,6 +78,7 @@ dependencies {
     implementation(project(":data:local"))
     implementation(project(":data:sim"))
     implementation(project(":data:calllog"))
+    implementation(project(":data:contacts"))
     implementation(project(":core:ai"))
     implementation(project(":telecom:core"))
     implementation(project(":telecom:service"))

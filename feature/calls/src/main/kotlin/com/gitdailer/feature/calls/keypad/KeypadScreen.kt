@@ -88,6 +88,7 @@ fun KeypadScreen(
     val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    val resources = androidx.compose.ui.platform.LocalResources.current
     var assignFor by remember { mutableStateOf<Int?>(null) }
     var pickingFor by remember { mutableStateOf<Int?>(null) }
     val phonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -97,7 +98,7 @@ fun KeypadScreen(
             context.contentResolver.query(uri, arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst() && digit != null) {
                     vm.assignSpeedDial(digit, c.getString(0), c.getString(1))
-                    Toast.makeText(context, context.getString(R.string.speed_dial_set, digit, c.getString(1) ?: c.getString(0)), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, resources.getString(R.string.speed_dial_set, digit, c.getString(1) ?: c.getString(0)), Toast.LENGTH_SHORT).show()
                 }
             }
         }

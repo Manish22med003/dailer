@@ -28,4 +28,8 @@
     <string name="tile_quiet_hours">Quiet hours</string>
     <string name="tile_on">On</string>
     <string name="tile_off">Off</string>
+    <string name="widget_name">Favourites</string>
+    <string name="widget_description">Call your favourites in one tap</string>
+    <string name="widget_empty">Add favourites in Git Dailer</string>
+    <string name="widget_call">Call %1$s</string>
 </resources>

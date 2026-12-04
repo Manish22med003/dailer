@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         runCatching { googleBackup.refresh(BuildConfig.VERSION_NAME) }
+        runCatching { FavouritesWidget.refresh(this) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
