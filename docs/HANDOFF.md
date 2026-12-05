@@ -3,6 +3,21 @@
 Branch: `ccr-4a762fe2-ff3o1j` (everything pushed, 2026-12-05). **199 unit tests and lint pass.**
 Nothing has been tested on a physical phone by the developer; only the owner's phone.
 
+## 🐞 OWNER BUGS on the signed 1.0.0 (4), OnePlus MT2111 / Android 14 (2026-12-05). FIX BEFORE PLAY REVIEW
+
+vc4 is uploaded to Production but **not sent for review**. The owner wants these fixed first. Ship the fixes as
+**versionCode 5, versionName 1.1.0** into `release/1.1.0-5/` (same flags as the Play row below; wear **100005**).
+The owner signs on the PC (`sign-dailer-5.cmd`) and replaces vc4 in the same release.
+
+| # | Bug | What the owner saw | Where to look |
+|---|---|---|---|
+| B1 | **Conversations: "No speech found" on a recording that has clear audio** | Recorded a voice note (Conversations → Voice note → Start recording, ~10 s of speech). Playback is audible, but processing ends "No speech found". | `core/recording/TranscriptionEngine.kt:109-113` maps an empty result or `ERROR_NO_MATCH`/`ERROR_SPEECH_TIMEOUT` to NoSpeech. Likely the system `SpeechRecognizer` path is used (no Vosk model downloaded) and OnePlus's on-device recogniser can't take file/`EXTRA_AUDIO_SOURCE` input, or a sample-rate/channel mismatch (recording format vs the 16 kHz mono PCM the recogniser expects), or Vosk is used without a model. Fix: (1) log engine, model and format with AppLog; (2) decode to 16 kHz mono PCM before any engine; (3) if no offline engine can transcribe, show "Download a speech model" (with the button) instead of "No speech found"; (4) never say "no speech" when RMS shows speech, and say "Couldn't transcribe" instead. Add tests with a real speech WAV fixture |
+| B2 | **"Lots of bugs" in Conversations** (owner's words) | Unspecified. | Do a full pass on the phone flow: record → stop → processing stages → transcript/summary/actions tabs → playback → delete → Ask. Fix anything broken. List what you fixed here |
+| B3 | **Smart replies / predefined quick replies not showing** | When declining a call, the reply options (the predefined "Can't talk now…" list and the AI smart replies) don't appear in the app. | The decline-with-message sheet and Settings → Quick responses. Check the defaults exist on a fresh install (DataStore seed), that the sheet opens from the incoming-call screen and the floating pill, and that AI suggestions show when AI is on (or are hidden cleanly when it's off). Also check the predefined list is editable in Settings |
+| B4 | **Privacy link in the app (item 25)** | Play may require it. Do it now, since a rebuild is needed anyway | Item 25 below, unchanged |
+
+Then: `testDebugUnitTest lintDebug`, build vc5, push. Write in this section exactly what was fixed.
+
 ## ▶ CURRENT STATE (2026-12-05, latest)
 
 ### Three builds, three purposes
