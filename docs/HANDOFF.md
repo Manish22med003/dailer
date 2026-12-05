@@ -1,3 +1,39 @@
+# ▶ B6 FIRST (owner, 2026-12-05): finish these, then REBUILD 1.1.0 (5), the same versionCode, overwriting release/1.1.0-5
+
+The owner hasn't signed or uploaded vc5 yet, so it is still one build. The owner's no-regressions rule applies (see below):
+separate code, nothing that works today changes, all default-off, no new permissions.
+
+**B6.1:** the rest of the B5 spec added after you started: the routing switches (waiting / first-time / unknown callers
+via `ProtectionScreeningService` reject + busy forwarding; emergency, favourites and always-ring never redirected),
+**Ask my assistant to call** (outbound), **Assistant notes** (in/out, filters, Save to contact notes), and
+`GET /api/assistant/config` filling the number. All exact in the B5 spec section further down; agent designs are in
+`docs/SARVAM_AGENTS.md`.
+
+**B6.2: Google Play Billing for the AI Assistant (owner pricing, 2026-12-05):**
+- **One plan only:** subscription `ai_assistant_monthly`, **₹999/month**, includes the assistant number, **100 minutes per month**
+  and **Pro** (while it's active, `isPro()` is true, with no separate Pro purchase needed).
+- **Extra minutes:** consumable packs at ₹10/min: `minutes_30` ₹300, `minutes_60` ₹600, `minutes_120` ₹1,200. Prepaid; the
+  service pauses at 0 minutes.
+- Play Billing Library (latest stable). Purchase screens in Settings → Call assistant → **Plans**. Show the remaining
+  minutes and the renewal date from `GET /api/assistant/config` (`minutes_left`, `status`, `renews_at`).
+- **The server verifies every purchase:** send `{productId, purchaseToken}` to `POST /api/assistant/purchase`; acknowledge
+  (subscriptions) or consume (packs) **only after the server returns 200**.
+- **Sales gate:** show Plans only when `/api/assistant/config` returns `"sales_open": true`. Until the server and
+  Play products exist, Plans is hidden. Then nothing can be bought that can't be delivered, and Play doesn't
+  auto-refund unacknowledged purchases.
+- `status` handling: `active` → normal; `paused_unpaid` → banner "Payment failed: your assistant is paused. Fix payment in
+  Google Play" with a link to Play's subscription page; `paused_no_minutes` → "Out of minutes" with Buy minutes;
+  `released` → "Your assistant number was released. Subscribe to get a new one."
+- The app permission `com.android.vending.BILLING` (added by the Billing Library) is the **only** permission change
+  allowed. List it in the build notes.
+- Tests: the product list, the sales-gate hidden/shown states, ack-only-after-server-200, every status banner,
+  and that `isPro()` is true with an active `ai_assistant_monthly`.
+
+**Server side (later, not in this build), for reference:** customer numbers live in the GCC ERA Sarvam workspace (owner's
+decision for customers), with one number per customer and one shared agent that gets `owner_name` per call. Payment failure
+→ **pause immediately**; payment recovered → resume; after 30 days unpaid → release the number. Play real-time developer
+notifications drive this.
+
 # IN PROGRESS: 1.1.0 (5) (release build running; becomes READY once the files are in release/1.1.0-5)
 
 Files are in `release/1.1.0-5/` (unsigned; the owner signs on the PC). Built with
