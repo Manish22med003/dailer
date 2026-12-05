@@ -1,0 +1,12 @@
+<resources>
+    <string name="rec_channel">Recording</string>
+    <string name="rec_notif_voice">Recording voice note</string>
+    <string name="rec_notif_call">Recording your side of the call</string>
+    <string name="rec_notif_paused">Recording paused</string>
+    <string name="rec_pause">Pause</string>
+    <string name="rec_resume">Resume</string>
+    <string name="rec_stop">Stop</string>
+    <string name="rec_title_voice">Voice note</string>
+    <string name="rec_title_call">Call with %1$s</string>
+    <string name="rec_title_call_unknown">Call recording</string>
+</resources>

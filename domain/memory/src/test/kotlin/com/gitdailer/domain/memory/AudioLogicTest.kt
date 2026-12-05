@@ -67,3 +67,25 @@ class AudioLogicTest {
         assertThat(d.averageConfidence).isGreaterThan(0.8f)
     }
 }
+
+class FrameAnalyzerTest {
+    private val rate = 16_000
+    private fun tone(ms: Int, hz: Double, amp: Double) = ShortArray(rate * ms / 1000) { i -> (amp * 32767 * kotlin.math.sin(2 * Math.PI * hz * i / rate)).toInt().toShort() }
+
+    @Test fun streamingMatchesWholeBufferAndSeparatesPitch() {
+        val parts = listOf(tone(1500, 120.0, 0.4), ShortArray(9600), tone(1500, 240.0, 0.3), ShortArray(9600), tone(1500, 118.0, 0.4), ShortArray(9600))
+        val all = ShortArray(parts.sumOf { it.size }).also { var o = 0; parts.forEach { p -> p.copyInto(it, o); o += p.size } }
+        val fa = FrameAnalyzer()
+        var o = 0; val r = java.util.Random(3)
+        while (o < all.size) { val n = minOf(all.size - o, 100 + r.nextInt(3000)); fa.add(all.copyOfRange(o, o + n)); o += n }
+        val track = fa.finish()
+        assertThat(track.durationMs).isWithin(40).of(6300)
+        val spans = track.spans()
+        assertThat(spans).hasSize(3)
+        val f = spans.map { track.features(it) }
+        assertThat(f[0].pitchHz!!).isWithin(10.0).of(120.0)
+        assertThat(f[1].pitchHz!!).isWithin(15.0).of(240.0)
+        assertThat(SpeakerDiarizer.cluster(f).assignments.map { it.speaker }).containsExactly(0, 1, 0).inOrder()
+        assertThat(track.waveform(60).any { it.toInt() and 0xFF > 150 }).isTrue()
+    }
+}
