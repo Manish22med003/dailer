@@ -1,9 +1,47 @@
 # Handoff: where the work stands
 
-Branch: `claude/premium-android-dialer-mhmjn8` (everything pushed). Last APK sent: **rc9**. Last
-Play pack sent (owner's chat, not in git): unsigned phone AAB 1.0.0 (2), watch AAB (100002), mappings.
-**232 unit tests and lint pass** on the current branch. Nothing has been tested on a physical phone by
-the developer; only the owner's phone.
+Branch: `ccr-4a762fe2-ff3o1j` (everything pushed, 2026-12-05). **199 unit tests and lint pass.**
+Nothing has been tested on a physical phone by the developer; only the owner's phone.
+
+## ▶ CURRENT STATE (2026-12-05, latest)
+
+### Three builds, three purposes
+
+| Build | Command flags | Package / name | Signed | Sent to owner |
+|---|---|---|---|---|
+| **Play release** | `-PappVersionCode=4 -PappVersionName=1.0.0 -Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true` (+ `:wear:bundleRelease`) | `com.gitdailer.phone`, "Git Dailer" | **Unsigned** (owner signs with upload key) | AAB, APK, watch AAB in `release/1.0.0-4/` |
+| **Play-safe sideload** | `-PappVersionCode=1001 -PappVersionName=1.0.1 -Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true`, then apksigner with the cloud debug key | `com.gitdailer.phone`, "Git Dailer" | Cloud key | `GitDailer-PlaySafe.apk` |
+| **Personal recording** | `-PappVersionCode=1001 -PappVersionName=1.0.1-rec -Pgitdailer.callrec=true -Pgitdailer.unsigned=true`, then apksigner with the cloud debug key | `com.gitdailer.phone.rec`, **"Git Dailer rec"** | Cloud key | `Git Dailer rec.apk` |
+
+Sign command: `/opt/android-sdk/build-tools/37.0.0/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --key-pass pass:android --out dist/<name>.apk app/build/outputs/apk/release/app-universal-release-unsigned.apk` (delete `*.idsig`). `dist/` is gitignored.
+Run `./gradlew --stop` and `--no-parallel` before each release build (R8 runs out of memory otherwise).
+
+`-Pgitdailer.callrec=true` now adds `applicationIdSuffix ".rec"`, the label "Git Dailer rec" (`app/src/callrec/res`),
+and skips `process*GoogleServices` (google-services.json has no `.rec` client; Firebase simply isn't initialised).
+It still refuses to combine with `drive`. Never upload a callrec build to Play.
+
+### Install problems the owner hit, and why (don't repeat)
+
+| Owner saw | Cause | Rule |
+|---|---|---|
+| "App not installed" | APK versionCode 1 vs installed Play build (vc 2–4) + different signing key | Sideload builds use versionCode **1000+**. Changing key needs an uninstall. |
+| "Package appears to be invalid" | Owner opened an **unsigned** APK | Only send signed APKs for phone installs; label unsigned ones clearly. |
+| Play Protect "App blocked to protect your device" | Accessibility service (call recording) in a sideloaded app, India fraud protection | Recording build needs Play Protect scanning off during install. Play-safe build has no Accessibility, no SMS. |
+| Google sign-in does nothing | Cloud key SHA-1 `EE:27:BD:EA…` isn't registered; only the upload key `DF:DE:0D:5D…` is | Sign-in works only when signed with the owner's upload key. |
+
+### Done today (all pushed)
+
+- After-call note: an edited follow-up date/time is kept (`distinctUntilChanged` + `edited` flag); words still being dictated are saved on Save; times "9 p.m.", "5.30 pm", "tomorrow 6 pm", "11:15", "8 o'clock" parse correctly (`NoteExtractor.normalize`, `bareClock`); a past time in the picker shows a message.
+- On-device AI faster: LiteRT-LM GPU backend with CPU fallback (crash-safe flag `gpu_ok`), warm-up on `refresh()`, `maxNumTokens` 1280, streamed output capped at 1500 chars so timeouts really cancel.
+- Floating call pill: Hold button. One-handed keypad (Settings → Appearance: Off/Left/Right). Answer by voice while ringing (Settings → Calling; `VoiceAnswer.kt`, `VoiceCommands` tested).
+- Build guard test for the recording service removed (owner's request).
+- Copy-paste prompt for the owner's messaging app ("message island") was sent in chat (`dist/message-island-prompt.txt`, not in git).
+
+### Open / waiting on the owner
+
+- Play review may ask for an **in-app privacy policy link** (item 25 below). The owner cancelled it; add it only if Play rejects.
+- Sarvam AI call agent (forward unanswered calls to a cloud AI number): needs a Sarvam account, an Indian virtual number and a server.
+- Not built: Android Auto, tablet/foldable layouts, photo-based caller themes, groups/tags, calling goals, community intelligence.
 
 ## ✅ RELEASE 1.0.0 (4) BUILT (2026-12-05, owner request)
 
@@ -14,7 +52,7 @@ zipped because it is over GitHub's 100 MB limit). Flags: `-PappVersionCode=4 -Pa
 (Play build). The privacy policy link in the app (item 25) was NOT added. The AAB/APK in `release/1.0.0-3/` are deleted.
 Personal sideload builds use `-PappVersionCode=1000+ -Pgitdailer.callrec=true`.
 
-## ⛔ CANCELLED by the owner (2026-12-05): item 25 / versionCode 4. DO NOT BUILD. Version 3 ships as is.
+## (superseded) Owner first cancelled versionCode 4, then asked for it later the same day: it is built, see above. Item 25 itself is still not done.
 
 The dead in-app link is fixed on the web instead: giantrock.org/delete-account redirects to dailer.giantrock.org/delete-account, which links to /privacy. Keep the notes below for a later update.
 
