@@ -8,11 +8,15 @@ enum class KeypadStyle { CIRCLE, SQUIRCLE }
 
 enum class HapticsLevel { OFF, SUBTLE, CRISP }
 
+/** Keypad pulled toward one thumb on big phones. */
+enum class OneHanded { OFF, LEFT, RIGHT }
+
 data class AppearanceSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val accent: AccentColor = AccentColor.SIGNAL_GREEN,
     val keypadStyle: KeypadStyle = KeypadStyle.CIRCLE,
     val haptics: HapticsLevel = HapticsLevel.SUBTLE,
+    val oneHanded: OneHanded = OneHanded.OFF,
     val dtmfTones: Boolean = true,
     val highContrast: Boolean = false,
     val reducedMotion: Boolean = false,
@@ -35,6 +39,8 @@ data class BehaviourSettings(
     /** Speak "Call from Asha" while the phone rings. */
     val announceCallers: Boolean = false,
     val announceOnlyWithHeadphones: Boolean = false,
+    /** While ringing, listen for "answer" or "decline". */
+    val voiceAnswer: Boolean = false,
     val proximityAutoSpeaker: Boolean = false,
     val preferBluetooth: Boolean = true,
     /** Offer a quick (voice) note after a real conversation with a saved contact. */

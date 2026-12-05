@@ -309,6 +309,7 @@ private fun Island(controller: CallController, expanded: Boolean, toggle: () -> 
                         RoundAction(if (s.audio.muted) DialerIcons.Mute else DialerIcons.Mic,
                             stringResource(if (s.audio.muted) R.string.island_unmute else R.string.island_mute), s.audio.muted) { controller.setMuted(!s.audio.muted) }
                         RoundAction(DialerIcons.Speaker, stringResource(R.string.island_speaker), s.audio.isSpeaker) { controller.toggleSpeaker() }
+                        if (connectedAt != null) RoundAction(DialerIcons.Hold, stringResource(R.string.island_hold), held) { controller.toggleHold(p.id) }
                         RoundAction(DialerIcons.Keypad, stringResource(R.string.island_open), false, onClick = openCall)
                         RoundAction(DialerIcons.CallEnd, stringResource(R.string.island_end), false, background = Red) { collapse(); controller.end(p.id) }
                     }

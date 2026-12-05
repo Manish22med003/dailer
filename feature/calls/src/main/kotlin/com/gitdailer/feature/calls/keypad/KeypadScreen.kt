@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -165,6 +166,14 @@ fun KeypadScreen(
         }
         NumberDisplay(state, onPaste = vm::paste, onAddContact = onAddContact)
         Spacer(Modifier.height(4.dp))
+        val side = DialerTheme.look.oneHanded
+        // One-handed: the keypad and call row shrink a little toward the chosen thumb; touch targets follow.
+        val reach = if (side == com.gitdailer.core.model.OneHanded.OFF) Modifier else Modifier.graphicsLayer {
+            scaleX = ONE_HANDED_SCALE; scaleY = ONE_HANDED_SCALE
+            translationX = size.width * 0.06f * if (side == com.gitdailer.core.model.OneHanded.LEFT) -1f else 1f
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (side == com.gitdailer.core.model.OneHanded.LEFT) 0f else 1f, 1f)
+        }
+        Column(Modifier.fillMaxWidth().then(reach), horizontalAlignment = Alignment.CenterHorizontally) {
         Keypad(
             onPress = vm::press,
             onRelease = { },
@@ -190,9 +199,12 @@ fun KeypadScreen(
                 }
             }
         }
+        }
         Spacer(Modifier.height(8.dp))
     }
 }
+
+private const val ONE_HANDED_SCALE = 0.84f
 
 @Composable
 private fun NumberDisplay(state: KeypadUiState, onPaste: (String) -> Unit, onAddContact: (String) -> Unit) {

@@ -102,6 +102,13 @@ internal fun AppearancePage(onBack: () -> Unit) {
         }
         item {
             Segmented(
+                stringResource(R.string.one_handed),
+                listOf(stringResource(R.string.one_handed_off), stringResource(R.string.one_handed_left), stringResource(R.string.one_handed_right)),
+                a.oneHanded.ordinal,
+            ) { i -> vm.appearance { it.copy(oneHanded = com.gitdailer.core.model.OneHanded.entries[i]) } }
+        }
+        item {
+            Segmented(
                 stringResource(R.string.haptics),
                 listOf(stringResource(R.string.haptics_off), stringResource(R.string.haptics_subtle), stringResource(R.string.haptics_crisp)),
                 a.haptics.ordinal,
@@ -252,6 +259,8 @@ internal fun CallingPage(onBack: () -> Unit) {
                         icon = DialerIcons.Headset, iconTint = SettingsGray)
                 }
                 RowSeparator(inset = 60.dp)
+                VoiceAnswerRow(b.voiceAnswer) { v -> vm.behaviour { it.copy(voiceAnswer = v) } }
+                RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.after_call_notes), b.afterCallNotes, { v -> vm.behaviour { it.copy(afterCallNotes = v) } },
                     icon = DialerIcons.Note, iconTint = SettingsOrange)
                 RowSeparator(inset = 60.dp)
@@ -350,4 +359,15 @@ private fun FloatingCallRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
                 android.net.Uri.parse("package:${context.packageName}")))
         }
     }, icon = com.gitdailer.core.designsystem.icon.DialerIcons.Call, iconTint = SettingsGreen)
+}
+
+/** "Answer by voice" needs the microphone; asks for it when switched on and stays off if refused. */
+@Composable
+private fun VoiceAnswerRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val mic = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> onChange(ok) }
+    SettingsToggleRow(stringResource(R.string.voice_answer), enabled, { v ->
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (v && !granted) mic.launch(android.Manifest.permission.RECORD_AUDIO) else onChange(v)
+    }, icon = DialerIcons.Mic, iconTint = SettingsTeal)
 }

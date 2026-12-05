@@ -39,6 +39,11 @@
     <string name="keypad_circle">Circles</string>
     <string name="keypad_squircle">Rounded squares</string>
     <string name="haptics">Haptic feedback</string>
+    <string name="voice_answer">Answer by voice</string>
+    <string name="one_handed">One-handed keypad</string>
+    <string name="one_handed_off">Off</string>
+    <string name="one_handed_left">Left</string>
+    <string name="one_handed_right">Right</string>
     <string name="haptics_off">Off</string>
     <string name="haptics_subtle">Subtle</string>
     <string name="haptics_crisp">Crisp</string>

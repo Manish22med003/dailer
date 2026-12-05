@@ -58,6 +58,7 @@ data class DialerLook(
     val glassEnabled: Boolean,
     val highContrast: Boolean,
     val seniorMode: Boolean,
+    val oneHanded: com.gitdailer.core.model.OneHanded = com.gitdailer.core.model.OneHanded.OFF,
 )
 
 val LocalDialerColors = staticCompositionLocalOf { lightColors(AccentPalettes.getValue(AccentColor.SIGNAL_GREEN).light) }
@@ -111,6 +112,7 @@ fun GitDailerTheme(
         glassEnabled = settings.glassEffects && !settings.highContrast,
         highContrast = settings.highContrast,
         seniorMode = settings.seniorMode,
+        oneHanded = settings.oneHanded,
     )
     val haptics = rememberHaptics(settings.haptics)
     val scheme = materialScheme(colors, dynamicScheme)

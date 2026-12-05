@@ -67,6 +67,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.accent] = n.accent.name
         p[K.keypadStyle] = n.keypadStyle.name
         p[K.haptics] = n.haptics.name
+        p[K.oneHanded] = n.oneHanded.name
         p[K.dtmf] = n.dtmfTones
         p[K.highContrast] = n.highContrast
         p[K.reducedMotion] = n.reducedMotion
@@ -88,6 +89,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.historyLock] = n.historyLock
         p[K.announce] = n.announceCallers
         p[K.announceHeadphones] = n.announceOnlyWithHeadphones
+        p[K.voiceAnswer] = n.voiceAnswer
         p[K.proxSpeaker] = n.proximityAutoSpeaker
         p[K.preferBt] = n.preferBluetooth
         p[K.afterCallNotes] = n.afterCallNotes
@@ -140,6 +142,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val accent = stringPreferencesKey("accent")
         val keypadStyle = stringPreferencesKey("keypad_style")
         val haptics = stringPreferencesKey("haptics")
+        val oneHanded = stringPreferencesKey("one_handed")
         val dtmf = booleanPreferencesKey("dtmf")
         val highContrast = booleanPreferencesKey("high_contrast")
         val reducedMotion = booleanPreferencesKey("reduced_motion")
@@ -158,6 +161,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val historyLock = booleanPreferencesKey("history_lock")
         val announce = booleanPreferencesKey("announce_callers")
         val announceHeadphones = booleanPreferencesKey("announce_headphones")
+        val voiceAnswer = booleanPreferencesKey("voice_answer")
         val proxSpeaker = booleanPreferencesKey("prox_speaker")
         val preferBt = booleanPreferencesKey("prefer_bt")
         val afterCallNotes = booleanPreferencesKey("after_call_notes")
@@ -179,9 +183,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val proStart = longPreferencesKey("pro_free_year_started_at")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
-            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, protEnabled,
+            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, voiceAnswer, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone)
-        val strings = listOf(themeMode, accent, keypadStyle, haptics)
+        val strings = listOf(themeMode, accent, keypadStyle, haptics, oneHanded)
         val ints = listOf(quietStart, quietEnd)
     }
 
@@ -192,6 +196,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             accent = enumOr(this[K.accent], d.accent),
             keypadStyle = enumOr(this[K.keypadStyle], d.keypadStyle),
             haptics = enumOr(this[K.haptics], d.haptics),
+            oneHanded = enumOr(this[K.oneHanded], d.oneHanded),
             dtmfTones = this[K.dtmf] ?: d.dtmfTones,
             highContrast = this[K.highContrast] ?: d.highContrast,
             reducedMotion = this[K.reducedMotion] ?: d.reducedMotion,
@@ -215,6 +220,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             historyLock = this[K.historyLock] ?: d.historyLock,
             announceCallers = this[K.announce] ?: d.announceCallers,
             announceOnlyWithHeadphones = this[K.announceHeadphones] ?: d.announceOnlyWithHeadphones,
+            voiceAnswer = this[K.voiceAnswer] ?: d.voiceAnswer,
             proximityAutoSpeaker = this[K.proxSpeaker] ?: d.proximityAutoSpeaker,
             preferBluetooth = this[K.preferBt] ?: d.preferBluetooth,
             afterCallNotes = this[K.afterCallNotes] ?: d.afterCallNotes,

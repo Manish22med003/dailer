@@ -22,6 +22,7 @@
     <string name="island_unmute">Unmute</string>
     <string name="island_speaker">Speaker</string>
     <string name="island_open">Open</string>
+    <string name="island_hold">Hold</string>
     <string name="island_end">End</string>
     <string name="app_call">%1$s call</string>
     <string name="app_call_open">Open %1$s</string>

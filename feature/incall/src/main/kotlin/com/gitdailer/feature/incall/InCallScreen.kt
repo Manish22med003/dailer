@@ -185,6 +185,12 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
     // Prepare decline replies (and the slower on-device AI one) as soon as the phone rings.
     val ringingCall = primary?.takeIf { it.state.isIncomingRinging }
     LaunchedEffect(ringingCall?.id) { ringingCall?.let { vm.loadSmartReplies(it) } }
+    val voiceAnswer by vm.behaviour.collectAsStateWithLifecycle()
+    // Not during call waiting: the mic is busy with the live call and "answer" would be ambiguous.
+    VoiceAnswerEffect(active = voiceAnswer.voiceAnswer && ringingCall != null && !controls.callWaiting) { cmd ->
+        val id = ringingCall?.id ?: return@VoiceAnswerEffect
+        if (cmd == VoiceCommand.ANSWER) vm.controller.answer(id) else vm.controller.reject(id)
+    }
     if (replySheet) QuickReplySheet(vm, primary) { replySheet = false }
     if (remindSheet) {
         ActionSheet(stringResource(R.string.remind_title), null, listOf(15L, 60L, 180L).map { m ->
