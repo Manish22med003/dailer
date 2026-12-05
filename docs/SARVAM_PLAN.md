@@ -84,3 +84,17 @@ the summary. The webhook is signed with `Sarvam-Signature` (HMAC-SHA256 of `time
   Extra minutes are prepaid packs at **₹10/min** (30/60/120 minutes). Google Play Billing in the app.
 - **Non-payment:** service **paused immediately**, resumed as soon as payment succeeds; the number is kept 30 days, then released.
 - Our cost per active customer ≈ ₹59 number + 100 min × ≈₹4.60 = **≈₹519/month**, against ₹999 minus Play's 15% and GST.
+## Per-user number, name and voice (owner rule, 2026-12-05)
+
+- Each user keeps **one number for life** (while subscribed). Changing name, gender or status never changes it.
+- **Name, business, note, status, back-on, may-share** go in at the start of each call: the on-start hook reads the user's latest
+  profile (from `PUT /api/assistant/profile`) and fills the agent variables. A change applies from the next call.
+- **Gender → voice:** male user → inbound male agent `Git-Dailer--ae1baec1-f8b9` (Kabir); female user → inbound female agent
+  `Git-Dailer--e62cee15-8dc0` (Kavya). Outbound: male `Git-Dailer--bbb58d32-5ce2`, female `Git-Dailer--ddfbea85-906a`.
+  Sarvam binds one agent per number through an inbound deployment, and a deployment's agent can't be changed. So when the profile's
+  `voice` changes, the server **deletes that number's deployment and creates a new one on the same number with the other
+  agent**, then verifies it's active. The number stays an active endpoint in the workspace throughout; only a few seconds without an answer.
+- **One deployment per user number** (named `gd-<userId>`) so switching one user never touches another.
+- **Number pool:** spare numbers sit unassigned in the Git Dailer workspace (first spare: +917965862158). On subscribe, the server
+  picks one, creates the deployment with the user's gender agent, and stores number↔user. Alert the owner when there are fewer than 2 spares.
+  Sarvam has no documented API to buy numbers; the owner buys them in the dashboard.
