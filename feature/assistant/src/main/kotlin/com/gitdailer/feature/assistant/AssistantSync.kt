@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface AssistantEntryPoint {
-    fun repo(): AssistantRepository
+    fun assistantRepository(): AssistantRepository
 }
 
 /**
@@ -32,7 +32,7 @@ interface AssistantEntryPoint {
  */
 class AssistantSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val repo = EntryPointAccessors.fromApplication(applicationContext, AssistantEntryPoint::class.java).repo()
+        val repo = EntryPointAccessors.fromApplication(applicationContext, AssistantEntryPoint::class.java).assistantRepository()
         runCatching { repo.refresh().take(5).forEach { notify(applicationContext, it) } }
         return Result.success()
     }

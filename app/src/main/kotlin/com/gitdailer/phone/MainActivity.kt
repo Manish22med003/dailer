@@ -345,7 +345,7 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
     val openSettings: () -> Unit = { nav.navigate(Routes.SETTINGS) }
     val appContext = LocalContext.current.applicationContext
     val assistantUnread by remember(appContext) {
-        dagger.hilt.android.EntryPointAccessors.fromApplication(appContext, com.gitdailer.feature.assistant.AssistantEntryPoint::class.java).repo().unreadCount
+        dagger.hilt.android.EntryPointAccessors.fromApplication(appContext, com.gitdailer.feature.assistant.AssistantEntryPoint::class.java).assistantRepository().unreadCount
     }.collectAsStateWithLifecycle(0)
     val items = listOf(
         NavItem(Tab.FAVOURITES.name, stringResource(R.string.tab_favourites), DialerIcons.Favourites),
