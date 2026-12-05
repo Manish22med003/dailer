@@ -5,6 +5,15 @@ Play pack sent (owner's chat, not in git): unsigned phone AAB 1.0.0 (2), watch A
 **232 unit tests and lint pass** on the current branch. Nothing has been tested on a physical phone by
 the developer; only the owner's phone.
 
+## ✅ RELEASE 1.0.0 (4) BUILT (2026-12-05, owner request)
+
+`release/1.0.0-4/`: `git-dailer-1.0.0-4-unsigned.aab`, `git-dailer-1.0.0-4-unsigned.apk`,
+`git-dailer-wear-1.0.0-100004-unsigned.aab`, `mapping-wear.txt`, `mapping.zip` (unzip to `mapping.txt`;
+zipped because it is over GitHub's 100 MB limit). Flags: `-PappVersionCode=4 -PappVersionName=1.0.0
+-Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true`. No call recording service
+(Play build). The privacy policy link in the app (item 25) was NOT added. The AAB/APK in `release/1.0.0-3/` are deleted.
+Personal sideload builds use `-PappVersionCode=1000+ -Pgitdailer.callrec=true`.
+
 ## ⛔ CANCELLED by the owner (2026-12-05): item 25 / versionCode 4. DO NOT BUILD. Version 3 ships as is.
 
 The dead in-app link is fixed on the web instead: giantrock.org/delete-account redirects to dailer.giantrock.org/delete-account, which links to /privacy. Keep the notes below for a later update.
