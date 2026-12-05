@@ -1,0 +1,77 @@
+# Git Dailer Call Assistant (Sarvam AI): plan
+
+Status: **plan only, not approved to build.** It starts after 1.1.0 (versionCode 5) is live and stable on Play.
+The owner has a Sarvam account (2026-12-05). The owner's rule applies: don't touch working features, and add no new bugs.
+
+## What it does
+
+A call that you **don't answer**, that comes in **while you're busy**, or that **can't reach you** is forwarded
+by your mobile operator to a Sarvam AI voice agent. The agent says it's your assistant, takes a message in the
+caller's language and asks when to call back. Seconds later, Git Dailer shows:
+"**Asha Rao called:** wants the revised quote; call back after 5 pm."
+
+## How it works
+
+```
+Caller → your SIM (busy / no answer / unreachable)
+       → operator call forwarding (**67* / **61* / **62*)
+       → your Sarvam number (rented, ₹59/30 days)
+       → Sarvam Voice Agent (Hindi, English + 10 Indian languages)
+       → call ends → Sarvam POSTs a webhook (HMAC-signed)
+       → GIANT ROCK Worker (dailer.giantrock.org) verifies it and finds whose number it is
+       → FCM push → Git Dailer shows "AI took a message"
+```
+
+What Sarvam sends after each call (from its docs): `user_phone_number` (caller), `agent_phone_number` (your
+Sarvam number), `duration`, `start_datetime`/`end_datetime`, `interaction_transcript`
+(`role`, `en_text`, `indic_text`), `output_agent_variables` (fields the agent collected, which we define:
+`caller_name`, `reason`, `callback_time`, `urgent`). There's **no summary field**; the agent's variables are
+the summary. The webhook is signed with `Sarvam-Signature` (HMAC-SHA256 of `timestamp.body`) and
+`Sarvam-Timestamp` when a stored `webhook_id` is used.
+
+## Phases
+
+| Phase | What | Who | Code? |
+|---|---|---|---|
+| **P0 owner pilot** (1–2 days) | Rent 1 Sarvam number. Build the agent in Sarvam's dashboard: greeting "Hi, this is Priya's assistant. She can't take your call right now. I'm an AI and this call is recorded for the message. May I take a message?"; variables `caller_name`, `reason`, `callback_time`, `urgent`. Set forwarding on the owner's phone by hand: `**61*<number>*11*20#` (no answer after 20 s), `**67*<number>#` (busy), `**62*<number>#` (unreachable). Make test calls. Read results in the Sarvam dashboard. | Owner (KYC, wallet) + this PC session (agent script) | None |
+| **P1 Worker** | `POST /sarvam/webhook` in the `dailer-site` Worker: verify the HMAC and a timestamp under 5 minutes, map `agent_phone_number` → the Git Dailer user, store the message (D1/KV, deleted after 30 days), and send FCM to that user's phone. | Cloud session; owner deploys | Server only |
+| **P2 app** (new release) | Settings → **Call assistant**: on/off per SIM, which sets or clears forwarding with the operator codes (`##61#`, `##67#`, `##62#` to clear; **never `##002#`**, which wipes all of the user's forwarding). Register the FCM token. Missed calls get "AI took a message" with caller, reason, callback time and transcript. Separate module; no changes to the calling/in-call code. | Cloud session | App |
+| **P3 for all users** (later, owner decides) | One Sarvam number per user (₹59/month each) and Pro add-on pricing. Needs the operator and KYC questions answered first. | Owner decision | — |
+
+## Costs (Sarvam's own pricing page, 2026-12-05; ex-GST)
+
+| Item | Price |
+|---|---|
+| Agent minutes | ₹3.50/min pay-as-you-go (₹3.25 Pro with a ₹9,999/month minimum), billed per 60 s, rounded up |
+| Sarvam telephony | ₹0.20 per 30 s pulse |
+| Number rental | ₹59 per number per 30 days |
+| **About** | **₹3.90 per answered minute + GST (≈ ₹4.60)**. 100 forwarded calls of ~1 min ≈ ₹460 + ₹59 number per month |
+| Operator | Forwarded calls may be charged by Airtel/Jio on your plan. **Check with your operator** (not verified) |
+
+## Must check during P0 (unknown from the docs)
+
+1. **Caller ID through forwarding:** does `user_phone_number` show the original caller, or your own number?
+   Sarvam doesn't document a "forwarded-from" header. If it shows your number, messages can't name the caller.
+   That's the deciding test.
+2. Operator charges for forwarding on your plan, and whether Jio/Airtel VoLTE accept the `**61*…*11*20#` code.
+3. The language per call (Sarvam doesn't say how to choose it per caller; start with Hindi+English).
+4. How long Sarvam keeps transcripts or recordings (not documented; ask Sarvam support).
+
+## Privacy and Play (before P2 ships)
+
+- Callers' voices go to Sarvam (hosted in India, per Sarvam). The agent must say up front that it's an AI and
+  that the call is recorded for the message.
+- The privacy page gets a "Call assistant" section. Data safety: audio and messages from callers are
+  **shared with a service provider (Sarvam)** for app functionality. The feature is optional, off by default.
+- FCM is used only for this feature (the same exception the owner approved for 1.1 web calling).
+- The webhook secret and the FCM server key live only in Worker secrets, never in the app or git.
+
+## Status (2026-12-05)
+
+- A test agent was built in the **GCC ERA** Sarvam workspace by mistake: the MCP login is the business workspace.
+  Agent `Git-Dailer--93338b77-5e96`, deployment `Git-Dailer--6ad20110-7450` on +918064272006, now **PAUSED**.
+- **Owner rule:** personal (Git Dailer) must be **completely separate** from GCC ERA: a separate Sarvam
+  account/workspace, wallet, KYC and number. Never touch GCC ERA agents, deployments or numbers.
+- Next: the owner creates a personal Sarvam workspace, rents a personal number and connects MCP with the personal
+  login. Then the agent is rebuilt there (same greeting, prompt and variables), and the paused GCC ERA copy is
+  deleted with the owner's OK. Forwarding codes are set only after that.

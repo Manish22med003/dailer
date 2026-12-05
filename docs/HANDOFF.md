@@ -3,7 +3,24 @@
 Branch: `ccr-4a762fe2-ff3o1j` (everything pushed, 2026-12-05). **199 unit tests and lint pass.**
 Nothing has been tested on a physical phone by the developer; only the owner's phone.
 
+## ▶ NEXT FOR THE CLOUD SESSION: one FINAL build, 1.1.0 (versionCode 5)
+
+The owner will install and upload **once**. They don't want rework. Do B1–B5 below completely, verify each one, then build. Nothing else goes in this build. When done, write 'READY: 1.1.0 (5)' at the top of this file with the list of fixes and changed files.
+
 ## 🐞 OWNER BUGS on the signed 1.0.0 (4), OnePlus MT2111 / Android 14 (2026-12-05). FIX BEFORE PLAY REVIEW
+
+### ⛔ OWNER'S RULE FOR THIS FIX: no new bugs, don't touch what works
+
+- **Change only the code these bugs need.** No refactors, no renames, no new features, no design changes, no
+  dependency or Gradle upgrades, no "while I'm here" clean-ups. If a file isn't needed for B1–B5, don't edit it.
+- **Everything that works today must work exactly the same:** calling, in-call screen, floating pill, keypad,
+  recents, contacts, favourites, blocking/protection, notes and reminders, Google sign-in, Drive backup,
+  forced update, Pro page, AI, Wear.
+- For each bug: first write a test that fails because of the bug, then fix it, then the test passes.
+- Before building: the full `testDebugUnitTest lintDebug` must be green with **no tests deleted or weakened**,
+  plus `git diff --stat` reviewed. List every changed file in this section with one line on why.
+- Version 4's manifest permissions must stay the same (compare the merged manifest). Add no new permission.
+- If a fix would need a risky or wide change, **don't do it**. Write it here and ask the owner.
 
 vc4 is uploaded to Production but **not sent for review**. The owner wants these fixed first. Ship the fixes as
 **versionCode 5, versionName 1.1.0** into `release/1.1.0-5/` (same flags as the Play row below; wear **100005**).
@@ -12,11 +29,33 @@ The owner signs on the PC (`sign-dailer-5.cmd`) and replaces vc4 in the same rel
 | # | Bug | What the owner saw | Where to look |
 |---|---|---|---|
 | B1 | **Conversations: "No speech found" on a recording that has clear audio** | Recorded a voice note (Conversations → Voice note → Start recording, ~10 s of speech). Playback is audible, but processing ends "No speech found". | `core/recording/TranscriptionEngine.kt:109-113` maps an empty result or `ERROR_NO_MATCH`/`ERROR_SPEECH_TIMEOUT` to NoSpeech. Likely the system `SpeechRecognizer` path is used (no Vosk model downloaded) and OnePlus's on-device recogniser can't take file/`EXTRA_AUDIO_SOURCE` input, or a sample-rate/channel mismatch (recording format vs the 16 kHz mono PCM the recogniser expects), or Vosk is used without a model. Fix: (1) log engine, model and format with AppLog; (2) decode to 16 kHz mono PCM before any engine; (3) if no offline engine can transcribe, show "Download a speech model" (with the button) instead of "No speech found"; (4) never say "no speech" when RMS shows speech, and say "Couldn't transcribe" instead. Add tests with a real speech WAV fixture |
-| B2 | **"Lots of bugs" in Conversations** (owner's words) | Unspecified. | Do a full pass on the phone flow: record → stop → processing stages → transcript/summary/actions tabs → playback → delete → Ask. Fix anything broken. List what you fixed here |
+| B2 | **"Lots of bugs" in Conversations** (owner's words) | Unspecified. | Walk the flow: record → stop → processing stages → transcript/summary/actions tabs → playback → delete → Ask. **Only report** what's broken in this section; fix only clear, contained bugs in the Conversations module, and leave everything else as is. The owner will list specific bugs if more are found |
 | B3 | **Smart replies / predefined quick replies not showing** | When declining a call, the reply options (the predefined "Can't talk now…" list and the AI smart replies) don't appear in the app. | The decline-with-message sheet and Settings → Quick responses. Check the defaults exist on a fresh install (DataStore seed), that the sheet opens from the incoming-call screen and the floating pill, and that AI suggestions show when AI is on (or are hidden cleanly when it's off). Also check the predefined list is editable in Settings |
 | B4 | **Privacy link in the app (item 25)** | Play may require it. Do it now, since a rebuild is needed anyway | Item 25 below, unchanged |
+| B5 | **NEW (owner asked to include): Call assistant (Sarvam), app side only** | Plan: `docs/SARVAM_PLAN.md`. Built so it needs **no app update later** | See "B5 spec" below. A new, separate module `feature/assistant`; the only touch to existing code is one Settings row and its nav route. **No new permissions** (it uses CALL_PHONE + INTERNET, which the app already has). No FCM |
 
-Then: `testDebugUnitTest lintDebug`, build vc5, push. Write in this section exactly what was fixed.
+### B5 spec: Call assistant (exact; don't extend)
+
+1. **Settings → Call assistant** (new row, Pro feature; `isPro()` is true in 1.x). Off by default.
+   - "Assistant number" field (E.164, validated; the owner types their own Sarvam number; **never hard-code a number**).
+   - Per SIM, three switches: **No answer** (after 20 s), **Busy**, **Unreachable**.
+   - Turning a switch on dials the operator code through the chosen SIM with `TelecomManager.placeCall(Uri.fromParts("tel", code, null), extras with PhoneAccountHandle)`:
+     on `**61*<num>*11*20#`, `**67*<num>#`, `**62*<num>#`; off `##61#`, `##67#`, `##62#`. **Never `##002#`.**
+     Show the operator's reply (the MMI result), and keep the switch state only after you confirm it.
+   - A "Check status" button (`*#61#`, `*#67#`, `*#62#`). A short explainer: "Calls you miss go to your AI assistant. Your operator may charge for forwarded calls."
+   - Turning the whole feature off clears all three per SIM.
+2. **Assistant messages** screen, reached from the Call assistant page and from a chip on Recents' missed-call strip when there are unread messages:
+   - Gets `GET https://dailer.giantrock.org/api/assistant/messages?since=<iso>` with `Authorization: Bearer <Firebase ID token>`. It needs Google sign-in; when not signed in, show "Sign in to see messages".
+   - Response contract (the server will match it exactly):
+     `{"messages":[{"id":"…","caller":"+91…","agent_number":"+91…","started_at":"ISO","duration_s":42,"caller_name":"…","reason":"…","callback_time":"…","urgent":false,"transcript":[{"role":"agent|user","text":"…"}]}]}`.
+     A 404/503 or network error shows "Assistant messages aren't set up yet". It must never crash or block anything.
+   - Each item: caller name (or contact name looked up by `caller` locally) and number, reason, callback time, an urgent badge, time and a transcript (expandable). Buttons **Call back**, **Message**, **Delete** (local hide).
+   - Fetch on screen open, plus a WorkManager periodic job every 30 min (unmetered or any network, battery not low) that posts a **local** notification "AI took a message from <name>" for new items. Store the last-seen id in DataStore.
+3. The privacy policy text change is done on the website by the PC session. Add one line to `docs/PRIVACY.md`: "Call assistant (optional): forwarded callers speak to a Sarvam AI agent; their message is stored on GIANT ROCK's server for 30 days and shown in the app."
+4. Tests: operator-code builder (per type, on/off, E.164, never `##002#`), JSON parsing of the contract (including missing fields), and the 404 → "not set up" state.
+5. The server side (`/api/assistant/messages` and the Sarvam webhook) is **not** in this build. Don't write server code here.
+
+Then: `testDebugUnitTest lintDebug`, build vc5, push. Exact file names (the PC script expects them): `release/1.1.0-5/git-dailer-1.1.0-5-unsigned.aab`, `git-dailer-1.1.0-5-unsigned.apk`, `git-dailer-wear-1.1.0-100005-unsigned.aab`, `mapping.zip`, `mapping-wear.txt`. Write in this section exactly what was fixed.
 
 ## ▶ CURRENT STATE (2026-12-05, latest)
 
