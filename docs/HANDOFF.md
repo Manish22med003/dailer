@@ -1,3 +1,19 @@
+# ▶ NEXT FOR THE CLOUD SESSION: BUILD ONLY → 1.1.1 (versionCode 6)
+
+The owner found the Call assistant setup too hard ("Apple-level onboarding, no secondary text"). The PC session wrote a
+**full-screen guided setup** (feature/assistant only). Your job: compile, run tests and lint, fix only compile/lint errors
+minimally, then build **versionCode 6, versionName 1.1.1** (wear 100006) into `release/1.1.1-6/` with names
+`git-dailer-1.1.1-6-unsigned.aab`, `git-dailer-1.1.1-6-unsigned.apk`, `git-dailer-wear-1.1.1-100006-unsigned.aab`, `mapping.zip`,
+`mapping-wear.txt`. No new permissions. Mark READY, push to **claude/premium-android-dialer-mhmjn8**.
+
+What the PC wrote:
+- `AssistantSetup.kt` (new): `AssistantSetupWizard`, 6 screens with one question each: Welcome → Your name + Male/Female → Choose your number
+  (server list via `GET /api/assistant/numbers`, typed field if none) → When should it answer (3 cards, all on) → Turn on (✓✓✓ progress)
+  → All set. Uses `DialerTheme.typography.headline`/`body`/`bodyStrong`, `DialerIcons.Sparkle`/`Check`/`Back`, `PillButton`.
+- `AssistantScreens.kt`: `CallAssistantScreen` shows the wizard until `setupDone`; then the dashboard, plus a "Set up again" row.
+- `AssistantViewModels.kt`: `setupDone`, `numbers`/`loadNumbers`, `chooseNumber`, `startAssistant`, `confirmSetup`, `markSetupDone`, `runSetupAgain`.
+- `AssistantRepository.kt`: `setupDone` flag, `availableNumbers`, `claimNumber`. `AssistantMessages.kt`: `AssistantClient.numbers`/`claimNumber`,
+  `AssistantJson.numbers`. `AssistantCodes.someOn`. Strings `setup_*`. Tests added to `AssistantProfileTest`.
 # ✅ READY: 1.1.0 (5), rebuilt by the cloud session (2026-12-05) with the PC's assistant code
 
 - Includes everything up to `e173490` (assistant profile, gender + voice, one-tap on/off, availability / back-on).

@@ -98,3 +98,12 @@ the summary. The webhook is signed with `Sarvam-Signature` (HMAC-SHA256 of `time
 - **Number pool:** spare numbers sit unassigned in the Git Dailer workspace (first spare: +917965862158). On subscribe, the server
   picks one, creates the deployment with the user's gender agent, and stores number↔user. Alert the owner when there are fewer than 2 spares.
   Sarvam has no documented API to buy numbers; the owner buys them in the dashboard.
+## Server endpoints the app now calls (1.1.x guided setup) and admin grants (owner, 2026-12-05)
+
+- `GET /api/assistant/numbers` → `{"numbers":["+917965862158", …]}`: free numbers from the pool that this user may pick (3–5 shown).
+  404/503/empty → the app falls back to a typed number field.
+- `POST /api/assistant/number` `{"number":"+91…"}` → 200 = reserved for this user (atomic; 409 if just taken). The server then
+  creates that number's deployment with the user's gender agent.
+- **Admin / complimentary access:** the Firebase account **pdfofficebygiantrock@gmail.com** is an **admin** with **Pro + AI Assistant active until
+  2030-12-31**, no payment (a `grants` table: email, pro_until, assistant_until, note). `GET /api/assistant/config` returns `status:"active"`,
+  `sales_open` irrelevant, and unlimited or high `minutes_left` for grants. Grants are set only from the server side, never from the app.

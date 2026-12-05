@@ -90,6 +90,14 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
     var needNumber by remember { mutableStateOf(false) }
     val oneTap by vm.oneTap.collectAsStateWithLifecycle()
     val colors = DialerTheme.colors
+    val setupDone by vm.setupDone.collectAsStateWithLifecycle()
+
+    // Premium onboarding: until the guided setup is finished, the page IS the setup.
+    when (setupDone) {
+        null -> return
+        false -> { AssistantSetupWizard(vm, onClose = onBack); return }
+        true -> Unit
+    }
 
     Frame(stringResource(R.string.assistant_title), onBack) {
         item {
@@ -97,6 +105,8 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
                 SettingsToggleRow(stringResource(R.string.assistant_title), s.enabled, { vm.setEnabled(it) }, DialerIcons.Sparkle)
                 RowSeparator(inset = 16.dp)
                 SettingsNavRow(stringResource(R.string.assistant_how), { howItWorks = true })
+                RowSeparator(inset = 16.dp)
+                SettingsNavRow(stringResource(R.string.setup_again), { vm.runSetupAgain() }, DialerIcons.Sparkle)
                 RowSeparator(inset = 16.dp)
                 SettingsNavRow(stringResource(R.string.assistant_messages), onOpenMessages, DialerIcons.Message)
                 if (AssistantStatus.plansVisible(config)) {

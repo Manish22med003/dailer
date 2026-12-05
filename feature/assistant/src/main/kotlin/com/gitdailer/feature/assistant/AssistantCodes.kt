@@ -32,6 +32,9 @@ object AssistantCodes {
     /** One-tap "Turn on my assistant": every conditional forward, in a fixed order. */
     fun allOn(number: String): List<String> = ForwardType.entries.map { on(it, number) }
 
+    /** The same, for only the types the user chose in the setup (kept in the fixed order). */
+    fun someOn(number: String, types: Set<ForwardType>): List<String> = ForwardType.entries.filter { it in types }.map { on(it, number) }
+
     /** One-tap "Turn off my assistant": clears only the three conditional forwards. */
     fun allOff(): List<String> = ForwardType.entries.map { off(it) }
 }

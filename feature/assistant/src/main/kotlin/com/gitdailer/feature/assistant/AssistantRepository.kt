@@ -84,6 +84,19 @@ class AssistantRepository @Inject constructor(
         val availability = stringPreferencesKey("availability")
         val backOn = stringPreferencesKey("back_on")
         val shareable = stringPreferencesKey("shareable_info")
+        val setupDone = booleanPreferencesKey("setup_done")
+    }
+
+    /** True once the guided setup was finished; until then the Call assistant page shows the setup. */
+    val setupDone: Flow<Boolean> = store.data.map { it[K.setupDone] ?: false }
+    suspend fun setSetupDone(done: Boolean) = store.edit { it[K.setupDone] = done }
+
+    /** Free numbers to choose from (null = the server can't offer any yet). */
+    suspend fun availableNumbers(): List<String>? = withContext(Dispatchers.IO) { AssistantClient.numbers(token()) }
+
+    /** Reserves [number] on the server, then remembers it. False if the server refused. */
+    suspend fun claimNumber(number: String): Boolean = withContext(Dispatchers.IO) {
+        AssistantClient.claimNumber(token(), number).also { ok -> if (ok) setNumber(number) }
     }
 
     private val store get() = context.assistantStore

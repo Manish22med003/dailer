@@ -100,6 +100,12 @@ object AssistantJson {
         )
     }.getOrNull()
 
+    /** `GET /api/assistant/numbers` → `{"numbers":["+91…", …]}`. Only valid international numbers are kept. */
+    fun numbers(body: String?): List<String> = runCatching {
+        val arr = JSONObject(body ?: return emptyList()).optJSONArray("numbers") ?: return emptyList()
+        (0 until arr.length()).mapNotNull { AssistantCodes.normalise(arr.optString(it)) }.distinct()
+    }.getOrDefault(emptyList())
+
     private fun JSONObject.str(key: String): String? = if (!has(key) || isNull(key)) null else optString(key).trim().takeIf { it.isNotEmpty() }
 
     /** Maps an HTTP outcome to what the screen shows. [code] null = no connection. */
@@ -151,6 +157,19 @@ object AssistantClient {
 
     /** Best effort: 404 or no network is ignored. */
     fun putSettings(token: String?, json: JSONObject) { token?.let { request("PUT", "settings", it, json) } }
+
+    /** Free numbers the user can pick from. Null when the server can't offer any (not set up, offline, not signed in). */
+    fun numbers(token: String?): List<String>? {
+        token ?: return null
+        val (code, body) = request("GET", "numbers", token)
+        return if (code == 200) AssistantJson.numbers(body).ifEmpty { null } else null
+    }
+
+    /** Reserves [number] for this user. True only when the server confirmed (HTTP 200). */
+    fun claimNumber(token: String?, number: String): Boolean {
+        token ?: return false
+        return request("POST", "number", token, JSONObject().put("number", number)).first == 200
+    }
 
     /** Best effort: the user's name, business, note and voice for the agent. 404 or no network is ignored. */
     fun putProfile(token: String?, json: JSONObject) { token?.let { request("PUT", "profile", it, json) } }

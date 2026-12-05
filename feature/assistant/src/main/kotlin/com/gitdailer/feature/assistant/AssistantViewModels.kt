@@ -18,6 +18,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -113,6 +114,52 @@ class CallAssistantViewModel @Inject constructor(
         if (accepted && !run.failed) repo.setAllConfirmed(run.simKey, run.on)
         _oneTap.value = null
     }
+
+    // ---- Guided setup ----
+    val setupDone: StateFlow<Boolean?> = repo.setupDone.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _numbers = kotlinx.coroutines.flow.MutableStateFlow<List<String>?>(null)
+    /** Free numbers offered by the server; null while loading or when none are offered. */
+    val numbers: StateFlow<List<String>?> = _numbers
+    private val _numbersLoaded = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val numbersLoaded: StateFlow<Boolean> = _numbersLoaded
+
+    fun loadNumbers() = viewModelScope.launch {
+        _numbersLoaded.value = false
+        _numbers.value = repo.availableNumbers()
+        _numbersLoaded.value = true
+    }
+
+    /** Picks a number: from the server list it is reserved there first; a typed one is just remembered. */
+    fun chooseNumber(number: String, fromList: Boolean, onDone: (Boolean) -> Unit) = viewModelScope.launch {
+        val n = AssistantCodes.normalise(number) ?: return@launch onDone(false)
+        onDone(if (fromList) repo.claimNumber(n) else { repo.setNumber(n); true })
+    }
+
+    /** Turns the feature on and dials only the chosen forwards on [simKey]; progress is in [oneTap]. */
+    fun startAssistant(simKey: String, types: Set<ForwardType>) = viewModelScope.launch {
+        repo.setEnabled(true)
+        AssistantSyncWorker.schedule(context, true)
+        val number = settings.value.number.takeIf { AssistantCodes.normalise(it) != null } ?: repo.settings.first().number
+        val codes = AssistantCodes.normalise(number)?.let { AssistantCodes.someOn(it, types) } ?: return@launch
+        codes.forEachIndexed { i, code ->
+            _oneTap.value = OneTap(simKey, true, i + 1, codes.size)
+            if (!placeThrough(context, sims, simKey, code)) { _oneTap.value = OneTap(simKey, true, i + 1, codes.size, failed = true, done = true); return@launch }
+            delay(ONE_TAP_GAP_MS)
+        }
+        _oneTap.value = OneTap(simKey, true, codes.size, codes.size, done = true)
+    }
+
+    /** The user confirmed the operator accepted every step: remember which forwards are on. */
+    fun confirmSetup(simKey: String, types: Set<ForwardType>) = viewModelScope.launch {
+        types.forEach { repo.setConfirmed(simKey, it, true) }
+        _oneTap.value = null
+    }
+
+    /** Last screen's Done: the page switches from the setup to the dashboard. */
+    fun markSetupDone() = viewModelScope.launch { repo.setSetupDone(true) }
+
+    fun runSetupAgain() = viewModelScope.launch { repo.setSetupDone(false) }
 
     private companion object { const val ONE_TAP_GAP_MS = 6_000L }
 }
