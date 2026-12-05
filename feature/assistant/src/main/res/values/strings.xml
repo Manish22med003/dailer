@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Call assistant</string>
+    <string name="assistant_back">Back</string>
+    <string name="assistant_how">How it works</string>
+    <string name="assistant_explainer">Calls you miss go to your AI assistant. It takes a message and the app shows it here. Your operator may charge for forwarded calls.</string>
+    <string name="assistant_messages">Assistant messages</string>
+    <string name="assistant_number">Assistant number</string>
+    <string name="assistant_number_invalid">Enter the full number with country code, e.g. +91…</string>
+    <string name="assistant_number_first">Save your assistant number first.</string>
+    <string name="assistant_save">Save number</string>
+    <string name="assistant_this_phone">This phone</string>
+    <string name="assistant_no_answer">No answer (after 20 s)</string>
+    <string name="assistant_busy">Busy</string>
+    <string name="assistant_unreachable">Unreachable</string>
+    <string name="assistant_check_status">Check status</string>
+    <string name="assistant_confirm_title">Did your operator confirm?</string>
+    <string name="assistant_confirm_body">Your operator shows a message after the code. Only say yes if it reported success.</string>
+    <string name="assistant_confirm_yes">Yes, confirmed</string>
+    <string name="assistant_confirm_no">No</string>
+    <string name="assistant_close">Close</string>
+    <string name="assistant_loading">Loading…</string>
+    <string name="assistant_not_set_up">Assistant messages aren\'t set up yet.</string>
+    <string name="assistant_sign_in">Sign in to see messages.</string>
+    <string name="assistant_empty">No messages yet.</string>
+    <string name="assistant_refresh">Refresh</string>
+    <string name="assistant_urgent">Urgent</string>
+    <string name="assistant_callback">Call back: %1$s</string>
+    <string name="assistant_agent">Assistant</string>
+    <string name="assistant_caller">Caller</string>
+    <string name="assistant_call_back">Call back</string>
+    <string name="assistant_message">Message</string>
+    <string name="assistant_delete">Delete</string>
+    <string name="assistant_channel">Call assistant messages</string>
+    <string name="assistant_notif_title">AI took a message from %1$s</string>
+</resources>

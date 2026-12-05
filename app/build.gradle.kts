@@ -111,6 +111,7 @@ dependencies {
     implementation(project(":feature:incall"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:memory"))
+    implementation(project(":feature:assistant"))
     implementation(project(":data:memory"))
     implementation(project(":data:account"))
     // Google Drive backup is opt-in at build time: it's the only part that needs INTERNET.

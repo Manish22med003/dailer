@@ -42,6 +42,9 @@ class GoogleAccountProvider @Inject constructor(@ApplicationContext context: Con
     private val _account = MutableStateFlow(load())
     override val account: StateFlow<SignedInAccount?> = _account.asStateFlow()
     override val signInRequired: Boolean = BuildConfig.SIGN_IN_REQUIRED
+    private val appContext = context.applicationContext
+
+    override suspend fun idToken(): String? = if (_account.value == null) null else FirebaseLink.idToken(appContext)
 
     private suspend fun googleCredential(activity: Activity): GoogleIdTokenCredential? {
         val option = GetSignInWithGoogleOption.Builder(BuildConfig.SERVER_CLIENT_ID).build()
@@ -108,6 +111,11 @@ internal object FirebaseLink {
 
     fun signOut(context: Context) {
         if (available(context)) runCatching { FirebaseAuth.getInstance().signOut() }
+    }
+
+    suspend fun idToken(context: Context): String? {
+        if (!available(context)) return null
+        return runCatching { FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token }.getOrNull()
     }
 
 }

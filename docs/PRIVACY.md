@@ -34,6 +34,7 @@ Git Dailer is designed so that privacy is verifiable, not promised.
   folder and signs out. It does not delete the shared GIANT ROCK login, which other GIANT ROCK apps
   also use; that is deleted at https://giantrock.org/delete-account. Data on the phone is never
   touched by either.
+- Call assistant (optional): forwarded callers speak to a Sarvam AI agent; their message is stored on GIANT ROCK's server for 30 days and shown in the app.
 - **Recordings you share stay on the phone.** "Minutes" uses only the on-device speech recogniser
   (it refuses to run when only an online recogniser exists) and on-device AI. The app does not
   record calls and does not keep a copy of the audio; only the text you save becomes a note.

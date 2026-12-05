@@ -84,6 +84,9 @@ fun RecentsScreen(
     onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit = {},
     onOpenConversations: (() -> Unit)? = null,
+    /** Unread call-assistant messages; a chip opens them. */
+    assistantUnread: Int = 0,
+    onOpenAssistantMessages: () -> Unit = {},
     vm: RecentsViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -130,6 +133,12 @@ fun RecentsScreen(
                 SegmentedControl(options, selected, { i ->
                     vm.setFilter(when (i) { 0 -> RecentFilter.All; 1 -> RecentFilter.Missed; 2 -> RecentFilter.Unknown; else -> RecentFilter.Sim(state.sims[i - 3].key) })
                 }, Modifier.padding(vertical = 6.dp))
+            }
+            if (assistantUnread > 0) {
+                item(key = "assistant") {
+                    com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.assistant_unread, assistantUnread), onOpenAssistantMessages,
+                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = com.gitdailer.core.designsystem.component.PillStyle.Soft, icon = DialerIcons.Sparkle)
+                }
             }
             if (state.callBack.isNotEmpty() && state.filter == RecentFilter.All && state.query.isBlank()) {
                 item(key = "callback") {

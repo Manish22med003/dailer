@@ -124,7 +124,7 @@ class InCallViewModel @Inject constructor(
      * with the text filled in, so the user only taps Send. No SMS permission is needed either way.
      */
     fun declineWithMessage(c: CallSnapshot, text: String) {
-        if (c.canRespondViaText) { controller.reject(c.id, text); return }
+        if (ReplyRules.telecomSends(c)) { controller.reject(c.id, text); return }
         controller.reject(c.id)
         runCatching {
             context.startActivity(

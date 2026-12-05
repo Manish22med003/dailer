@@ -75,6 +75,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     start: SettingsPage = SettingsPage.HOME,
     onOpenConversations: (() -> Unit)? = null,
+    onOpenAssistant: (() -> Unit)? = null,
 ) {
     val stack = rememberSaveable(saver = listSaver(save = { s -> s.map { it.name } }, restore = { l -> mutableStateListOf(*l.map(SettingsPage::valueOf).toTypedArray()) })) {
         mutableStateListOf(start)
@@ -85,7 +86,7 @@ fun SettingsScreen(
 
     AnimatedContent(stack.last(), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "settingsPage") { page ->
         when (page) {
-            SettingsPage.HOME -> SettingsHome(pop, push, onOpenConversations)
+            SettingsPage.HOME -> SettingsHome(pop, push, onOpenConversations, onOpenAssistant)
             SettingsPage.APPEARANCE -> AppearancePage(pop)
             SettingsPage.CALLING -> CallingPage(pop)
             SettingsPage.NETWORK -> NetworkPage(pop)
@@ -133,7 +134,7 @@ internal val SettingsTeal = Color(0xFF30B0C7)
 internal val SettingsIndigo = Color(0xFF5E5CE6)
 
 @Composable
-private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpenConversations: (() -> Unit)? = null) {
+private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpenConversations: (() -> Unit)? = null, onOpenAssistant: (() -> Unit)? = null) {
     val vm: SettingsViewModel = hiltViewModel()
     val roleHeld by vm.roleHeld.collectAsStateWithLifecycle()
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { vm.refreshRole() }
@@ -166,6 +167,10 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpe
                 SettingsNavRow(stringResource(R.string.network_title), { open(SettingsPage.NETWORK) }, DialerIcons.Sim, SettingsTeal)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.quick_responses), { open(SettingsPage.QUICK_RESPONSES) }, DialerIcons.Message, SettingsBlue)
+                onOpenAssistant?.let {
+                    RowSeparator(inset = 60.dp)
+                    SettingsNavRow(stringResource(R.string.settings_call_assistant), it, DialerIcons.Sparkle, SettingsPurple)
+                }
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.protection), { open(SettingsPage.PROTECTION) }, DialerIcons.Shield, SettingsRed)
                 RowSeparator(inset = 60.dp)

@@ -11,6 +11,8 @@ sealed interface LaunchRequest {
     data class OpenContact(val lookupKey: String) : LaunchRequest
     /** A call recording shared from the phone's recorder or a file app. */
     data class Minutes(val uri: String) : LaunchRequest
+    /** Tapped an "AI took a message" notification. */
+    data object AssistantMessages : LaunchRequest
     data object None : LaunchRequest
 }
 
@@ -43,7 +45,8 @@ object LaunchIntentParser {
                 if (uri != null && uri.scheme == "content" && intent.type?.startsWith("audio/") == true) LaunchRequest.Minutes(uri.toString())
                 else LaunchRequest.None
             }
-            else -> LaunchRequest.None
+            else -> if (intent.getBooleanExtra(com.gitdailer.feature.assistant.AssistantSyncWorker.EXTRA_OPEN_MESSAGES, false)) LaunchRequest.AssistantMessages
+                else LaunchRequest.None
         }
     }
 

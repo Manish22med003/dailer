@@ -60,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -214,6 +215,8 @@ private object Routes {
     const val EDITOR = "editor?lookupKey={lookupKey}&number={number}"
     const val SETTINGS = "settings"
     const val STATS = "stats"
+    const val ASSISTANT = "callAssistant"
+    const val ASSISTANT_MESSAGES = "assistantMessages"
     const val MINUTES = "minutes?number={number}&name={name}&lookupKey={lookupKey}&date={date}&incoming={incoming}&uri={uri}"
     fun minutes(number: String? = null, name: String? = null, lookupKey: String? = null, date: Long = 0, incoming: Boolean? = null, uri: String? = null) =
         "minutes?number=${Uri.encode(number.orEmpty())}&name=${Uri.encode(name.orEmpty())}&lookupKey=${Uri.encode(lookupKey.orEmpty())}" +
@@ -248,6 +251,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             is LaunchRequest.AfterCallNote -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.note(launch)) }
             // Shared audio goes into the encrypted conversation library (transcribed on the phone, matched to a call).
             is LaunchRequest.Minutes -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(MemoryRoutes.import(launch.uri)) }
+            LaunchRequest.AssistantMessages -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.ASSISTANT_MESSAGES) }
             LaunchRequest.None -> return@LaunchedEffect
         }
         onLaunchHandled()
@@ -317,7 +321,14 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                 com.gitdailer.feature.calls.note.AfterCallNoteScreen(onClose = { nav.popBackStack() })
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen(appVersion = BuildConfig.VERSION_NAME, onBack = { nav.popBackStack() }, onOpenConversations = { nav.navigate(MemoryRoutes.HOME) })
+                SettingsScreen(appVersion = BuildConfig.VERSION_NAME, onBack = { nav.popBackStack() }, onOpenConversations = { nav.navigate(MemoryRoutes.HOME) },
+                    onOpenAssistant = { nav.navigate(Routes.ASSISTANT) })
+            }
+            composable(Routes.ASSISTANT) {
+                com.gitdailer.feature.assistant.CallAssistantScreen(onBack = { nav.popBackStack() }, onOpenMessages = { nav.navigate(Routes.ASSISTANT_MESSAGES) })
+            }
+            composable(Routes.ASSISTANT_MESSAGES) {
+                com.gitdailer.feature.assistant.AssistantMessagesScreen(onBack = { nav.popBackStack() })
             }
             memoryGraph(nav)
         }
@@ -332,6 +343,10 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
     val openContact: (String) -> Unit = { nav.navigate(Routes.contact(it)) }
     val addContact: (String) -> Unit = { nav.navigate(Routes.editor(number = it)) }
     val openSettings: () -> Unit = { nav.navigate(Routes.SETTINGS) }
+    val appContext = LocalContext.current.applicationContext
+    val assistantUnread by remember(appContext) {
+        dagger.hilt.android.EntryPointAccessors.fromApplication(appContext, com.gitdailer.feature.assistant.AssistantEntryPoint::class.java).repo().unreadCount
+    }.collectAsStateWithLifecycle(0)
     val items = listOf(
         NavItem(Tab.FAVOURITES.name, stringResource(R.string.tab_favourites), DialerIcons.Favourites),
         NavItem(Tab.RECENTS.name, stringResource(R.string.tab_recents), DialerIcons.Recents),
@@ -347,7 +362,8 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
                     Tab.RECENTS -> HistoryGate(historyLocked, padding) {
                         RecentsScreen(padding, onOpenDetails = { nav.navigate(Routes.details(it)) }, onOpenContact = openContact,
                             onAddContact = addContact, onOpenSettings = openSettings, onOpenStats = { nav.navigate(Routes.STATS) },
-                            onOpenConversations = { nav.navigate(MemoryRoutes.HOME) })
+                            onOpenConversations = { nav.navigate(MemoryRoutes.HOME) },
+                            assistantUnread = assistantUnread, onOpenAssistantMessages = { nav.navigate(Routes.ASSISTANT_MESSAGES) })
                     }
                     Tab.CONTACTS -> ContactsListScreen(padding, onOpenContact = openContact, onNewContact = { nav.navigate(Routes.editor()) }, onOpenSettings = openSettings)
                     Tab.KEYPAD -> KeypadScreen(prefill, onPrefillConsumed, onAddContact = addContact, onOpenContact = openContact, contentPadding = padding)

@@ -4,6 +4,7 @@ import android.content.Context
 import android.telecom.TelecomManager
 import com.gitdailer.core.ai.OnDeviceAi
 import com.gitdailer.core.common.AppLog
+import com.gitdailer.core.recording.TranscriptionEngine
 import com.gitdailer.core.recording.TranscriptionEngines
 import com.gitdailer.core.recording.PcmDecoder
 import com.gitdailer.core.recording.UtteranceResult
@@ -116,16 +117,9 @@ class MemoryProcessor @Inject constructor(
                 }
                 // The utterance has speech energy (it is a voice span), so an empty answer means the engine
                 // failed, not silence: try the other engines on the same utterance and keep the one that works.
-                var r = engines[engineIdx].recognise(lang, feed)
-                if (r !is UtteranceResult.Text) {
-                    AppLog.w("memory asr: ${engines[engineIdx].name} gave $r on ${next + 1}/${plan.size}")
-                    for (j in engines.indices) {
-                        if (j == engineIdx) continue
-                        val r2 = engines[j].recognise(lang, feed)
-                        if (r2 is UtteranceResult.Text) { engines[engineIdx].close(); engineIdx = j; r = r2; break }
-                        if (r is UtteranceResult.LanguageUnavailable) r = r2
-                    }
-                }
+                if (engines.size > 1) AppLog.i("memory asr: utterance ${next + 1}/${plan.size} on ${engines[engineIdx].name}")
+                val (usedIdx, r) = recogniseWithFallback(engines, engineIdx) { it.recognise(lang, feed) }
+                if (usedIdx != engineIdx) { engines[engineIdx].close(); engineIdx = usedIdx }
                 when (r) {
                     is UtteranceResult.Text -> repo.appendLines(id, listOf(TranscriptLine(0, next, u.span.startMs, u.span.endMs, u.speaker, u.confidence, r.r.text, r.r.confidence, false)))
                     UtteranceResult.LanguageUnavailable -> { languageMissing = true; break }
@@ -193,6 +187,26 @@ class MemoryProcessor @Inject constructor(
     data class Planned(val span: Span, val speaker: Int, val confidence: Float)
 
     companion object {
+        /**
+         * Runs one utterance on the current engine and, if it doesn't return text, on each other engine.
+         * The utterance has speech energy, so an empty answer means that engine failed, not silence.
+         * Returns the index of the engine to keep using and the best result.
+         */
+        suspend fun recogniseWithFallback(
+            engines: List<TranscriptionEngine>, current: Int, run: suspend (TranscriptionEngine) -> UtteranceResult,
+        ): Pair<Int, UtteranceResult> {
+            var r = run(engines[current])
+            if (r is UtteranceResult.Text) return current to r
+            AppLog.w("memory asr: ${engines[current].name} gave $r")
+            for (j in engines.indices) {
+                if (j == current) continue
+                val r2 = run(engines[j])
+                if (r2 is UtteranceResult.Text) return j to r2
+                if (r is UtteranceResult.LanguageUnavailable) r = r2
+            }
+            return current to r
+        }
+
         /** stageDetail when voice was found but no engine could transcribe it. */
         const val TRANSCRIBE_FAILED = "transcribe"
 

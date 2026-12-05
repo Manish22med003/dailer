@@ -145,7 +145,7 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
                 } else if (controls.showIncoming) {
                     IncomingActions(
                         // Shown for every real number: without Telecom's text support the SMS app finishes the reply.
-                        canReply = !primary.isHidden && primary.number.isNotBlank() && !primary.isEmergency,
+                        canReply = ReplyRules.canReply(primary),
                         canRemind = !primary.isHidden && primary.number.isNotBlank(),
                         onReply = { replySheet = true },
                         onRemind = { remindSheet = true },

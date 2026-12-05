@@ -29,6 +29,8 @@ interface AccountProvider {
      * GIANT ROCK (Firebase) user: other GIANT ROCK apps use the same login.
      */
     suspend fun forget(context: Context)
+    /** A fresh GIANT ROCK (Firebase) ID token for our own server, or null when not signed in. */
+    suspend fun idToken(): String? = null
 }
 
 /** Recognises Google's "this app isn't registered" sign-in failures (DEVELOPER_ERROR, status 10, 28433). */

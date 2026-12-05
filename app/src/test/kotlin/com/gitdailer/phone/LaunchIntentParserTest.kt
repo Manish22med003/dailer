@@ -50,4 +50,9 @@ class LaunchIntentParserTest {
         assertThat(LaunchIntentParser.parse(Intent(Intent.ACTION_MAIN))).isEqualTo(LaunchRequest.None)
         assertThat(LaunchIntentParser.parse(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")))).isEqualTo(LaunchRequest.None)
     }
+
+    @Test fun assistantNotificationOpensMessages() {
+        val i = Intent(Intent.ACTION_MAIN).putExtra(com.gitdailer.feature.assistant.AssistantSyncWorker.EXTRA_OPEN_MESSAGES, true)
+        assertThat(LaunchIntentParser.parse(i)).isEqualTo(LaunchRequest.AssistantMessages)
+    }
 }
