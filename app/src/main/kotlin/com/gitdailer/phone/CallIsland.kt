@@ -79,7 +79,9 @@ import com.gitdailer.telecom.core.CallDuration
 import com.gitdailer.telecom.core.CallState
 import com.gitdailer.telecom.core.CallsState
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -107,7 +109,8 @@ class CallIsland @Inject constructor(
     private val wm = context.getSystemService(WindowManager::class.java)
     private val foreground = MutableStateFlow(false)
     private var started = 0
-    private var view: ComposeView? = null
+    internal var view: ComposeView? = null
+        private set
     private var owner: OverlayOwner? = null
 
     fun start(app: Application) {
@@ -120,15 +123,22 @@ class CallIsland @Inject constructor(
             override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
             override fun onActivityDestroyed(a: Activity) {}
         })
-        scope.launch {
+        // Views may only be created on the main thread; the app scope runs on a background pool. Any failure is
+        // logged and swallowed: the pill must never take down the dialer (or the call notification with it).
+        val guard = CoroutineExceptionHandler { _, e -> AppLog.w("call pill failed", e); runCatching { hide() } }
+        scope.launch(Dispatchers.Main.immediate + guard) {
             combine(calls.state.map(::isLive).distinctUntilChanged(), foreground, settings.behaviour.map { it.floatingCall }.distinctUntilChanged()) { live, fg, on ->
                 shouldShow(live, fg, on)
-            }.distinctUntilChanged().collect { show -> if (show) show() else hide() }
+            }.distinctUntilChanged().collect { show -> if (show) safeShow() else hide() }
         }
     }
 
 
-    private fun show() {
+    private fun safeShow() {
+        try { show() } catch (e: Throwable) { AppLog.w("call pill not shown", e); runCatching { hide() } }
+    }
+
+    internal fun show() {
         if (view != null || !Settings.canDrawOverlays(context)) return
         val o = OverlayOwner().also { it.resume() }
         val v = ComposeView(context).apply {
@@ -149,11 +159,11 @@ class CallIsland @Inject constructor(
         try {
             wm.addView(v, lp); view = v; owner = o
         } catch (e: Exception) {
-            AppLog.w("call pill not shown", e); o.destroy()
+            o.destroy(); throw e
         }
     }
 
-    private fun hide() {
+    internal fun hide() {
         val v = view ?: return
         view = null
         runCatching { wm.removeViewImmediate(v) }
