@@ -1,4 +1,12 @@
-# ▶▶ NOW: BUILD ONLY → REBUILD 1.1.1 (versionCode 6). FINAL build before a one-month pause
+# ✅ READY: 1.1.1 (6) REBUILT, final build before the pause (cloud session, 2026-12-05)
+
+- Includes everything up to `ccdd39c`: no-answer forwarding fix (`**61*<n>**15#`) and the assistant dashboard redesign.
+- `testDebugUnitTest lintDebug` green on the first run, **no fixes needed**: **247 tests, 0 failures**.
+- Checked: phone versionCode 6 / versionName 1.1.1, watch 100006.
+- **Permissions identical** to the first vc6 build (`aapt2 dump permissions`, no diff).
+- `release/1.1.1-6/` overwritten with the same five files (unsigned). Sign on the PC. Not tested on a device.
+
+# (DONE, see READY above) REBUILD 1.1.1 (versionCode 6). FINAL build before a one-month pause
 
 vc6 was never uploaded, so **keep versionCode 6 / versionName 1.1.1** (wear 100006). Overwrite `release/1.1.1-6/` with the same five files.
 Steps: `./gradlew testDebugUnitTest lintDebug` → fix only compile/lint errors, minimally (no redesign, don't touch anything else) → build → mark READY → push to
