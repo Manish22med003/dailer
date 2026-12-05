@@ -1,3 +1,14 @@
+# 📋 NEXT UPDATE (1.2), owner-approved 2026-12-05. Not in 1.1.1 (6)
+
+One update (owner: build once):
+- **Web: full call history + missed calls** at dailer.giantrock.org/app, **stored on the GIANT ROCK server** (owner choice).
+  - Opt-in switch "Show my calls on the web" (off by default, consent screen).
+  - `PUT /api/assistant/calllog` (batch, dedupe by id), kept 90 days, deletable.
+  - A Calls tab with a Missed filter.
+- **Web: contacts** (view, search, call/WhatsApp) and **export** in the browser (VCF + CSV). Same opt-in; `PUT /api/assistant/contacts`.
+- **Phase 2:** status set automatically from calendar, driving and bedtime; AI reply drafts; daily digest.
+- **Phase 3:** call-and-book, appointments, business mode, FAQ.
+- Before shipping: Data safety adds Call logs + Contacts (collected, optional, app functionality, not shared); update the privacy page; re-check the call-log declaration.
 # ✅ READY: 1.1.1 (6), built by the cloud session (2026-12-05)
 
 - Includes everything up to `52d6883`: guided setup, instant notes (FCM), callback reminders, VIP / Spam / Not spam,
