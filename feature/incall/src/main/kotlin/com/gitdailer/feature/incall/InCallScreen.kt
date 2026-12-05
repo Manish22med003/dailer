@@ -150,6 +150,21 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
                         onRemind = { remindSheet = true },
                     )
                 } else if (primary.state != CallState.DISCONNECTED) {
+                    if (primary.state == CallState.ACTIVE && !primary.isEmergency) {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                            SmallAction(DialerIcons.Mic, stringResource(R.string.record_call)) {
+                                // Opens the recorder screen, which asks for consent and checks honestly whether Android allows it.
+                                runCatching {
+                                    context.startActivity(android.content.Intent(ACTION_RECORD_CALL).setClassName(context.packageName, "com.gitdailer.phone.MainActivity")
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        .putExtra("number", primary.number.takeUnless { primary.isHidden })
+                                        .putExtra("name", primary.displayName).putExtra("lookup_key", primary.lookupKey))
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                     ControlTray(ui, vm, onKeypad = { keypad = true }, onAddCall = onAddCall, onAudio = {
                         if (s.audio.needsPicker) routeSheet = true else vm.controller.toggleSpeaker()
                     })
@@ -370,6 +385,9 @@ private fun IncomingActions(canReply: Boolean, canRemind: Boolean, onReply: () -
         if (canReply) SmallAction(DialerIcons.Message, stringResource(R.string.message), onReply)
     }
 }
+
+/** Handled by the main activity: opens the conversation recorder for this call. */
+const val ACTION_RECORD_CALL = "com.gitdailer.phone.action.RECORD_CALL"
 
 @Composable
 private fun SmallAction(icon: ImageVector, label: String, onClick: () -> Unit) {

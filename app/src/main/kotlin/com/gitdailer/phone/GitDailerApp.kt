@@ -13,6 +13,7 @@ class GitDailerApp : Application() {
     @Inject lateinit var modelDownloader: com.gitdailer.core.ai.ModelDownloader
     @Inject lateinit var dailyCheck: com.gitdailer.telecom.DailyCheck
     @Inject lateinit var googleBackup: com.gitdailer.feature.settings.backup.GoogleAutoBackup
+    @Inject lateinit var memoryScheduler: com.gitdailer.feature.memory.pipeline.MemoryScheduler
 
     override fun onCreate() {
         super.onCreate()
@@ -25,6 +26,9 @@ class GitDailerApp : Application() {
         runCatching { dailyCheck.schedule() }
         // Imports a snapshot Android restored from the user's Google account, then refreshes ours.
         runCatching { googleBackup.onAppStart(BuildConfig.VERSION_NAME) }.onFailure { AppLog.w("google backup", it) }
+        // Conversations: daily retention and recorder-folder import, plus one run now (in the background) that
+        // recovers a recording interrupted by a crash or reboot and resumes unfinished transcription.
+        runCatching { memoryScheduler.scheduleMaintenance(); memoryScheduler.runMaintenanceNow() }.onFailure { AppLog.w("memory work", it) }
     }
 
     /** Records the crash (scrubbed) into the local journal, then defers to the platform handler. */

@@ -224,4 +224,5 @@
     <string name="minutes_err_failed">Speech recognition stopped with an error. Try again, or try a shorter recording.</string>
     <string name="minutes_by_ai">Written by on-device AI</string>
     <string name="minutes_open">Notes from a recording</string>
+    <string name="conversations_open">Conversations</string>
 </resources>

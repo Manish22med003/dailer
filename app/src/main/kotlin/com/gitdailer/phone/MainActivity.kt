@@ -86,6 +86,15 @@ import com.gitdailer.feature.contacts.detail.ContactDetailScreen
 import com.gitdailer.feature.contacts.editor.ContactEditorScreen
 import com.gitdailer.feature.contacts.list.ContactsListScreen
 import com.gitdailer.feature.incall.InCallActivity
+import com.gitdailer.data.memory.Source
+import com.gitdailer.feature.memory.MemoryRoutes
+import com.gitdailer.feature.memory.ui.AskScreen
+import com.gitdailer.feature.memory.ui.ContactMemoryScreen
+import com.gitdailer.feature.memory.ui.ConversationScreen
+import com.gitdailer.feature.memory.ui.MemoryHomeScreen
+import com.gitdailer.feature.memory.ui.MemoryImportScreen
+import com.gitdailer.feature.memory.ui.MemorySettingsScreen
+import com.gitdailer.feature.memory.ui.RecorderScreen
 import com.gitdailer.feature.settings.SettingsScreen
 import com.gitdailer.telecom.core.CallDuration
 import dagger.hilt.android.AndroidEntryPoint
@@ -144,11 +153,13 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         HistoryLock.onStart()
+        com.gitdailer.feature.memory.ui.MemoryLock.onStart()
     }
 
     override fun onStop() {
         super.onStop()
         HistoryLock.onStop()
+        com.gitdailer.feature.memory.ui.MemoryLock.onStop()
         runCatching { googleBackup.refresh(BuildConfig.VERSION_NAME) }
         runCatching { FavouritesWidget.refresh(this) }
         runCatching { wear.push() }
@@ -188,6 +199,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SHOW_RECENTS = "com.gitdailer.phone.action.SHOW_RECENTS"
         const val ACTION_AFTER_CALL_NOTE = "com.gitdailer.phone.action.AFTER_CALL_NOTE"
         const val ACTION_OPEN_CONTACT = "com.gitdailer.phone.action.OPEN_CONTACT"
+        const val ACTION_RECORD_CALL = com.gitdailer.feature.incall.ACTION_RECORD_CALL
         const val EXTRA_NUMBER = "number"
         const val EXTRA_NAME = "name"
         const val EXTRA_LOOKUP_KEY = "lookup_key"
@@ -235,7 +247,9 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             LaunchRequest.ShowRecents -> { tab = Tab.RECENTS; nav.popBackStack(Routes.HOME, inclusive = false) }
             is LaunchRequest.OpenContact -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.contact(launch.lookupKey)) }
             is LaunchRequest.AfterCallNote -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.note(launch)) }
-            is LaunchRequest.Minutes -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.minutes(uri = launch.uri)) }
+            // Shared audio goes into the encrypted conversation library (transcribed on the phone, matched to a call).
+            is LaunchRequest.Minutes -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(MemoryRoutes.import(launch.uri)) }
+            is LaunchRequest.RecordCall -> nav.navigate(MemoryRoutes.recorder(Source.CALL_MIC, launch.lookupKey, launch.name, launch.number))
             LaunchRequest.None -> return@LaunchedEffect
         }
         onLaunchHandled()
@@ -252,6 +266,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                 ContactDetailScreen(
                     onBack = { nav.popBackStack() }, onEdit = { nav.navigate(Routes.editor(lookupKey = it)) },
                     onCallingCard = { nav.navigate(Routes.card(it)) },
+                    onConversations = { key, name -> MemoryRoutes.contact(key, null, name)?.let(nav::navigate) },
                 )
             }
             composable(Routes.CARD, arguments = listOf(navArgument("lookupKey") { type = NavType.StringType })) {
@@ -264,6 +279,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                         onOpenContact = { nav.navigate(Routes.contact(it)) },
                         onAddContact = { nav.navigate(Routes.editor(number = it)) },
                         onMinutes = { n, name, key, date, incoming -> nav.navigate(Routes.minutes(n, name, key, date, incoming)) },
+                        onConversations = { n, name, key -> MemoryRoutes.contact(key, n, name)?.let(nav::navigate) },
                     )
                 }
             }
@@ -303,8 +319,9 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                 com.gitdailer.feature.calls.note.AfterCallNoteScreen(onClose = { nav.popBackStack() })
             }
             composable(Routes.SETTINGS) {
-                SettingsScreen(appVersion = BuildConfig.VERSION_NAME, onBack = { nav.popBackStack() })
+                SettingsScreen(appVersion = BuildConfig.VERSION_NAME, onBack = { nav.popBackStack() }, onOpenConversations = { nav.navigate(MemoryRoutes.HOME) })
             }
+            memoryGraph(nav)
         }
         OngoingCallPill(vm)
     }
@@ -331,7 +348,8 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
                     Tab.FAVOURITES -> FavouritesScreen(padding, openContact)
                     Tab.RECENTS -> HistoryGate(historyLocked, padding) {
                         RecentsScreen(padding, onOpenDetails = { nav.navigate(Routes.details(it)) }, onOpenContact = openContact,
-                            onAddContact = addContact, onOpenSettings = openSettings, onOpenStats = { nav.navigate(Routes.STATS) })
+                            onAddContact = addContact, onOpenSettings = openSettings, onOpenStats = { nav.navigate(Routes.STATS) },
+                            onOpenConversations = { nav.navigate(MemoryRoutes.HOME) })
                     }
                     Tab.CONTACTS -> ContactsListScreen(padding, onOpenContact = openContact, onNewContact = { nav.navigate(Routes.editor()) }, onOpenSettings = openSettings)
                     Tab.KEYPAD -> KeypadScreen(prefill, onPrefillConsumed, onAddContact = addContact, onOpenContact = openContact, contentPadding = padding)
@@ -446,6 +464,34 @@ private fun VoiceWave(active: Boolean, modifier: Modifier = Modifier) {
         heights.forEach { h ->
             Box(Modifier.width(3.dp).fillMaxHeight(h).clip(CircleShape).background(Color.White.copy(alpha = 0.95f)))
         }
+    }
+}
+
+/** Conversation memory: library, conversation, recorder, Ask, per-contact memory, settings, shared-audio import. */
+private fun androidx.navigation.NavGraphBuilder.memoryGraph(nav: NavHostController) {
+    val str = { n: String -> navArgument(n) { type = NavType.StringType; nullable = true; defaultValue = null } }
+    composable(MemoryRoutes.HOME) {
+        MemoryHomeScreen(
+            onBack = { nav.popBackStack() }, onOpen = { nav.navigate(MemoryRoutes.conversation(it)) },
+            onRecord = { nav.navigate(MemoryRoutes.recorder()) }, onAsk = { nav.navigate(MemoryRoutes.ASK) },
+            onSettings = { nav.navigate(MemoryRoutes.SETTINGS) },
+        )
+    }
+    composable(MemoryRoutes.CONVERSATION, arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("at") { type = NavType.LongType; defaultValue = 0L })) {
+        ConversationScreen(onBack = { nav.popBackStack() })
+    }
+    composable(MemoryRoutes.RECORDER, arguments = listOf("source", "key", "name", "number").map(str)) {
+        RecorderScreen(onClose = { nav.popBackStack() }, onOpen = { id -> nav.popBackStack(); nav.navigate(MemoryRoutes.conversation(id)) })
+    }
+    composable(MemoryRoutes.ASK) {
+        AskScreen(onBack = { nav.popBackStack() }, onOpen = { id, at -> nav.navigate(MemoryRoutes.conversation(id, at)) })
+    }
+    composable(MemoryRoutes.CONTACT, arguments = listOf("key", "name").map(str)) {
+        ContactMemoryScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(MemoryRoutes.conversation(it)) })
+    }
+    composable(MemoryRoutes.SETTINGS) { MemorySettingsScreen(onBack = { nav.popBackStack() }) }
+    composable(MemoryRoutes.IMPORT, arguments = listOf(str("uri"))) {
+        MemoryImportScreen(onDone = { id -> nav.popBackStack(); nav.navigate(MemoryRoutes.conversation(id)) }, onClose = { nav.popBackStack() })
     }
 }
 

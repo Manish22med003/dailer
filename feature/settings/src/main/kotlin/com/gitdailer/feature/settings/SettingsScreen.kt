@@ -74,6 +74,7 @@ fun SettingsScreen(
     appVersion: String,
     onBack: () -> Unit,
     start: SettingsPage = SettingsPage.HOME,
+    onOpenConversations: (() -> Unit)? = null,
 ) {
     val stack = rememberSaveable(saver = listSaver(save = { s -> s.map { it.name } }, restore = { l -> mutableStateListOf(*l.map(SettingsPage::valueOf).toTypedArray()) })) {
         mutableStateListOf(start)
@@ -84,7 +85,7 @@ fun SettingsScreen(
 
     AnimatedContent(stack.last(), transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "settingsPage") { page ->
         when (page) {
-            SettingsPage.HOME -> SettingsHome(pop, push)
+            SettingsPage.HOME -> SettingsHome(pop, push, onOpenConversations)
             SettingsPage.APPEARANCE -> AppearancePage(pop)
             SettingsPage.CALLING -> CallingPage(pop)
             SettingsPage.QUICK_RESPONSES -> QuickResponsesPage(pop)
@@ -131,7 +132,7 @@ internal val SettingsTeal = Color(0xFF30B0C7)
 internal val SettingsIndigo = Color(0xFF5E5CE6)
 
 @Composable
-private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
+private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpenConversations: (() -> Unit)? = null) {
     val vm: SettingsViewModel = hiltViewModel()
     val roleHeld by vm.roleHeld.collectAsStateWithLifecycle()
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { vm.refreshRole() }
@@ -168,6 +169,10 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
                 SettingsNavRow(stringResource(R.string.smart_features), { open(SettingsPage.SMART) }, DialerIcons.Sparkle, SettingsIndigo)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.reminders), { open(SettingsPage.REMINDERS) }, Icons.Rounded.Alarm, SettingsOrange)
+                if (onOpenConversations != null) {
+                    RowSeparator(inset = 60.dp)
+                    SettingsNavRow(stringResource(R.string.settings_conversations), onOpenConversations, DialerIcons.Mic, SettingsTeal)
+                }
             }
         }
         item { SectionHeader(stringResource(R.string.section_data)) }

@@ -78,6 +78,7 @@ fun ContactDetailScreen(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
     onCallingCard: (String) -> Unit = {},
+    onConversations: ((lookupKey: String, name: String) -> Unit)? = null,
     vm: ContactDetailViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -321,6 +322,10 @@ fun ContactDetailScreen(
             item { SectionHeader(stringResource(R.string.call_settings)) }
             item {
                 GroupedSection {
+                    if (onConversations != null) {
+                        SettingsNavRow(stringResource(R.string.contact_conversations), { onConversations(vm.lookupKey, c.displayName) }, icon = DialerIcons.Mic)
+                        RowSeparator(inset = 64.dp)
+                    }
                     if (c.phones.isNotEmpty()) {
                         SettingsNavRow(stringResource(R.string.schedule_call), { scheduleSheet = true }, icon = DialerIcons.Bell)
                         RowSeparator(inset = 64.dp)

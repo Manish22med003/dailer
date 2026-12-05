@@ -297,4 +297,5 @@
     <string name="account_unavailable">Google sign-in isn\'t available in this build.</string>
     <string name="account_delete_giantrock">Delete your GIANT ROCK account</string>
     <string name="not_now">Not now</string>
+    <string name="settings_conversations">Conversations</string>
 </resources>
