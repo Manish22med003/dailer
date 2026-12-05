@@ -1,4 +1,4 @@
-# IN PROGRESS: 1.1.0 (5) (release build running; becomes READY once the files are in release/1.1.0-5)
+# READY: 1.1.0 (5)
 
 Files are in `release/1.1.0-5/` (unsigned; the owner signs on the PC). Built with
 `-PappVersionCode=5 -PappVersionName=1.1.0 -Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true`, plus `:wear:bundleRelease` (wear 100005).
