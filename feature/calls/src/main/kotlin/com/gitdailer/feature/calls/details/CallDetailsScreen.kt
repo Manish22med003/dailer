@@ -67,6 +67,8 @@ fun CallDetailsScreen(
     /** Opens "Notes from a recording" for this call: number, name, lookupKey, call time, incoming. */
     onMinutes: (number: String, name: String, lookupKey: String?, date: Long, incoming: Boolean) -> Unit = { _, _, _, _, _ -> },
     onConversations: ((number: String, name: String, lookupKey: String?) -> Unit)? = null,
+    /** Shown only when the call assistant is on. */
+    onAskAssistant: ((number: String, name: String) -> Unit)? = null,
     vm: CallDetailsViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -148,6 +150,10 @@ fun CallDetailsScreen(
                             onMinutes(s.number, s.contact?.displayName ?: s.title, s.contact?.takeUnless { it.isWork }?.lookupKey, talked.date,
                                 talked.type == com.gitdailer.core.model.CallType.INCOMING || talked.type == com.gitdailer.core.model.CallType.ANSWERED_EXTERNALLY)
                         }, icon = DialerIcons.Note)
+                        RowSeparator(inset = 64.dp)
+                    }
+                    if (!s.isPrivate && onAskAssistant != null) {
+                        SettingsNavRow(stringResource(R.string.calls_ask_assistant), { onAskAssistant(s.number, s.contact?.displayName ?: s.title) }, icon = DialerIcons.Sparkle)
                         RowSeparator(inset = 64.dp)
                     }
                     if (!s.isPrivate && onConversations != null) {

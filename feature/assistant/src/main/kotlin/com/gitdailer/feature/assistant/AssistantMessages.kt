@@ -7,7 +7,7 @@ import java.net.URLEncoder
 
 data class TranscriptTurn(val fromAgent: Boolean, val text: String)
 
-/** One message the AI agent took. Fields the server leaves out are null or empty, never a crash. */
+/** One note the AI agent left (a call it took or made). Fields the server leaves out are null or empty, never a crash. */
 data class AssistantMessage(
     val id: String,
     val caller: String,
@@ -19,6 +19,13 @@ data class AssistantMessage(
     val callbackTime: String?,
     val urgent: Boolean,
     val transcript: List<TranscriptTurn>,
+    val outbound: Boolean = false,
+    val kind: String? = null,
+    val category: String? = null,
+    val summary: String? = null,
+    val reply: String? = null,
+    val reached: Boolean? = null,
+    val callbackNumber: String? = null,
 )
 
 sealed interface FetchResult {
@@ -28,7 +35,33 @@ sealed interface FetchResult {
     data object SignInNeeded : FetchResult
 }
 
-/** The response contract of `GET /api/assistant/messages`. Unknown or missing fields are tolerated. */
+/** `GET /api/assistant/config`. Null fields = the server didn't say. */
+data class AssistantConfig(
+    val number: String?,
+    val status: String?,
+    val minutesLeft: Int?,
+    val renewsAt: String?,
+    val salesOpen: Boolean,
+)
+
+/** What the account status means for the screen. */
+enum class StatusBanner { PAYMENT_FAILED, OUT_OF_MINUTES, RELEASED }
+
+object AssistantStatus {
+    fun banner(status: String?): StatusBanner? = when (status) {
+        "paused_unpaid" -> StatusBanner.PAYMENT_FAILED
+        "paused_no_minutes" -> StatusBanner.OUT_OF_MINUTES
+        "released" -> StatusBanner.RELEASED
+        else -> null
+    }
+
+    /** Plans are shown only once the server says sales are open (so nothing is sold that can't be delivered). */
+    fun plansVisible(config: AssistantConfig?): Boolean = config?.salesOpen == true
+}
+
+enum class CallResult { STARTED, NOT_SET_UP, SIGN_IN_NEEDED }
+
+/** The response contracts of `/api/assistant/...`. Unknown or missing fields are tolerated. */
 object AssistantJson {
     fun parse(body: String): List<AssistantMessage> {
         val arr = runCatching { JSONObject(body).optJSONArray("messages") }.getOrNull() ?: return emptyList()
@@ -45,14 +78,29 @@ object AssistantJson {
             }.orEmpty()
             AssistantMessage(
                 id = id, caller = caller, agentNumber = o.str("agent_number"), startedAt = o.str("started_at"),
-                durationS = if (o.has("duration_s")) o.optInt("duration_s") else null,
+                durationS = if (o.has("duration_s") && !o.isNull("duration_s")) o.optInt("duration_s") else null,
                 callerName = o.str("caller_name"), reason = o.str("reason"), callbackTime = o.str("callback_time"),
                 urgent = o.optBoolean("urgent", false), transcript = turns,
+                outbound = o.str("direction") == "outbound", kind = o.str("kind"), category = o.str("category"),
+                summary = o.str("summary"), reply = o.str("reply"),
+                reached = if (o.has("reached") && !o.isNull("reached")) o.optBoolean("reached") else null,
+                callbackNumber = o.str("callback_number"),
             )
         }
     }
 
-    private fun JSONObject.str(key: String): String? = if (isNull(key)) null else optString(key).trim().takeIf { it.isNotEmpty() }
+    fun config(body: String?): AssistantConfig? = runCatching {
+        val o = JSONObject(body ?: return null)
+        AssistantConfig(
+            number = o.str("number")?.let { AssistantCodes.normalise(it) },
+            status = o.str("status"),
+            minutesLeft = if (o.has("minutes_left") && !o.isNull("minutes_left")) o.optInt("minutes_left") else null,
+            renewsAt = o.str("renews_at"),
+            salesOpen = o.optBoolean("sales_open", false),
+        )
+    }.getOrNull()
+
+    private fun JSONObject.str(key: String): String? = if (!has(key) || isNull(key)) null else optString(key).trim().takeIf { it.isNotEmpty() }
 
     /** Maps an HTTP outcome to what the screen shows. [code] null = no connection. */
     fun classify(code: Int?, body: String?): FetchResult = when (code) {
@@ -60,28 +108,58 @@ object AssistantJson {
         401, 403 -> FetchResult.SignInNeeded
         else -> FetchResult.NotSetUp
     }
+
+    fun callResult(code: Int?): CallResult = when (code) {
+        200, 201, 202 -> CallResult.STARTED
+        401, 403 -> CallResult.SIGN_IN_NEEDED
+        else -> CallResult.NOT_SET_UP
+    }
 }
 
-/** Fetches messages from GIANT ROCK's server. Never throws; every failure becomes a [FetchResult]. */
+/** Talks to GIANT ROCK's server. Never throws; every failure becomes a result. */
 object AssistantClient {
-    const val ENDPOINT = "https://dailer.giantrock.org/api/assistant/messages"
+    private const val BASE = "https://dailer.giantrock.org/api/assistant/"
+    const val ENDPOINT = BASE + "messages"
+
+    /** Returns (HTTP code or null if unreachable, body when 2xx). */
+    private fun request(method: String, path: String, token: String, json: JSONObject? = null): Pair<Int?, String?> = try {
+        val c = (URL(BASE + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 10_000; readTimeout = 15_000
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Accept", "application/json")
+            if (json != null) { doOutput = true; setRequestProperty("Content-Type", "application/json") }
+        }
+        try {
+            json?.let { body -> c.outputStream.use { it.write(body.toString().toByteArray()) } }
+            val code = c.responseCode
+            code to (if (code in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null)
+        } finally { c.disconnect() }
+    } catch (e: Exception) { null to null }
 
     fun fetch(token: String?, since: String?): FetchResult {
         if (token == null) return FetchResult.SignInNeeded
-        val url = ENDPOINT + (since?.let { "?since=" + URLEncoder.encode(it, "UTF-8") } ?: "")
-        return try {
-            val c = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 10_000; readTimeout = 15_000
-                setRequestProperty("Authorization", "Bearer $token")
-                setRequestProperty("Accept", "application/json")
-            }
-            try {
-                val code = c.responseCode
-                val body = if (code == 200) c.inputStream.bufferedReader().use { it.readText() } else null
-                AssistantJson.classify(code, body)
-            } finally { c.disconnect() }
-        } catch (e: Exception) {
-            AssistantJson.classify(null, null)
-        }
+        val (code, body) = request("GET", "messages" + (since?.let { "?since=" + URLEncoder.encode(it, "UTF-8") } ?: ""), token)
+        return AssistantJson.classify(code, body)
+    }
+
+    fun config(token: String?): AssistantConfig? {
+        token ?: return null
+        val (code, body) = request("GET", "config", token)
+        return if (code == 200) AssistantJson.config(body) else null
+    }
+
+    /** Best effort: 404 or no network is ignored. */
+    fun putSettings(token: String?, json: JSONObject) { token?.let { request("PUT", "settings", it, json) } }
+
+    fun call(token: String?, json: JSONObject): CallResult {
+        token ?: return CallResult.SIGN_IN_NEEDED
+        return AssistantJson.callResult(request("POST", "call", token, json).first)
+    }
+
+    /** True only when the server verified the purchase (HTTP 200). */
+    fun verifyPurchase(token: String?, productId: String, purchaseToken: String): Boolean {
+        token ?: return false
+        return request("POST", "purchase", token, JSONObject().put("productId", productId).put("purchaseToken", purchaseToken)).first == 200
     }
 }

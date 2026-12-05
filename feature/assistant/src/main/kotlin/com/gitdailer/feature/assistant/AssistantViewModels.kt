@@ -44,6 +44,12 @@ class CallAssistantViewModel @Inject constructor(
 ) : ViewModel() {
     val settings: StateFlow<AssistantSettings> = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AssistantSettings())
     val simList: StateFlow<List<SimAccount>> = sims.accounts
+    val config: StateFlow<AssistantConfig?> = repo.config
+
+    init { viewModelScope.launch { repo.loadConfig() } }
+
+    fun setRoute(r: AssistantRepository.Route, on: Boolean) = viewModelScope.launch { repo.setRoute(r, on) }
+    fun setAutoSave(on: Boolean) = viewModelScope.launch { repo.setAutoSave(on) }
 
     fun setEnabled(on: Boolean) = viewModelScope.launch {
         if (!on) {
@@ -97,4 +103,51 @@ class AssistantMessagesViewModel @Inject constructor(
 
     fun delete(m: AssistantMessage) = viewModelScope.launch { repo.hide(m.id); repo.dropFromScreen(m.id) }
 
+    private val _saved = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+    /** Result of the last "Save to contact notes" (true = saved, false = not a contact). */
+    val saved: StateFlow<Boolean?> = _saved
+    fun saveToContact(m: AssistantMessage) = viewModelScope.launch { _saved.value = repo.saveToContact(m) }
+    fun clearSaved() { _saved.value = null }
+
+}
+
+@HiltViewModel
+class AssistantPlansViewModel @Inject constructor(
+    private val billing: AssistantBilling,
+    private val repo: AssistantRepository,
+) : ViewModel() {
+    val items: StateFlow<List<PlanItem>> = billing.items
+    val config: StateFlow<AssistantConfig?> = repo.config
+    val message: StateFlow<Int?> = billing.message
+
+    init { billing.refresh(); viewModelScope.launch { repo.loadConfig() } }
+
+    fun buy(activity: android.app.Activity, item: PlanItem) = billing.buy(activity, item)
+    fun clearMessage() = billing.clearMessage()
+}
+
+enum class AskState { SENDING, CALLING, NOT_SET_UP, SIGN_IN }
+
+@HiltViewModel
+class AskAssistantCallViewModel @Inject constructor(
+    savedState: androidx.lifecycle.SavedStateHandle,
+    private val repo: AssistantRepository,
+) : ViewModel() {
+    val to: String = savedState.get<String>("to").orEmpty()
+    val name: String? = savedState.get<String>("name")?.takeIf { it.isNotBlank() }
+    private val _result = kotlinx.coroutines.flow.MutableStateFlow<AskState?>(null)
+    val result: StateFlow<AskState?> = _result
+
+    /** One call to the one number picked; a second tap while sending does nothing. */
+    fun send(purpose: OutboundRequest.Purpose, message: String, reply: Boolean, hindi: Boolean) {
+        if (_result.value == AskState.SENDING || to.isBlank()) return
+        _result.value = AskState.SENDING
+        viewModelScope.launch {
+            _result.value = when (repo.askToCall(OutboundRequest(to, name, purpose, message.trim(), reply, hindi))) {
+                CallResult.STARTED -> AskState.CALLING
+                CallResult.NOT_SET_UP -> AskState.NOT_SET_UP
+                CallResult.SIGN_IN_NEEDED -> AskState.SIGN_IN
+            }
+        }
+    }
 }

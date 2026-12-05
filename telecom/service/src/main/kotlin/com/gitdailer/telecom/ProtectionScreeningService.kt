@@ -43,6 +43,8 @@ class ProtectionScreeningService : CallScreeningService() {
     @Inject lateinit var sims: SimRepository
     @Inject lateinit var numbers: PhoneNumbers
     @Inject lateinit var verdicts: ProtectionVerdictCache
+    @Inject lateinit var assistant: com.gitdailer.core.common.AssistantRoutingSource
+    @Inject lateinit var callStore: CallStore
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -78,12 +80,13 @@ class ProtectionScreeningService : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
         if (details.callDirection != Call.Details.DIRECTION_INCOMING) { respond(details, null); return }
         scope.launch {
-            val verdict = try { withTimeoutOrNull(BUDGET_MS) { evaluate(details) } } catch (e: Exception) { AppLog.e("screening failed", e); null }
-            respond(details, verdict)
+            var toAssistant = false
+            val verdict = try { withTimeoutOrNull(BUDGET_MS) { evaluate(details) { toAssistant = it } } } catch (e: Exception) { AppLog.e("screening failed", e); null }
+            respond(details, verdict, toAssistant && verdict != null)
         }
     }
 
-    private suspend fun evaluate(d: Call.Details): Verdict {
+    private suspend fun evaluate(d: Call.Details, onAssistant: (Boolean) -> Unit): Verdict {
         val number = d.handle?.schemeSpecificPart.orEmpty()
         val hidden = d.handlePresentation != TelecomManager.PRESENTATION_ALLOWED || number.isBlank()
         val region = sims.regionIso(d.accountHandle?.let { sims.accountFor(it)?.key })
@@ -118,12 +121,23 @@ class ProtectionScreeningService : CallScreeningService() {
         )
         val verdict = ProtectionEngine.evaluate(facts, rules.rulesNow(), settings.protectionNow())
         verdicts.put(number, verdict)
+        // Call assistant routing: one isolated check, only for calls that would ring anyway. Switches off = vc4 behaviour.
+        if (verdict.action == RuleAction.ALLOW || verdict.action == RuleAction.WARN) runCatching {
+            val f = com.gitdailer.core.common.RoutingFacts(
+                simKey = d.accountHandle?.let { sims.accountFor(it)?.key }, hidden = hidden, emergency = facts.isEmergency,
+                favourite = facts.isFavourite, alwaysRing = verdict.primaryReason?.code == com.gitdailer.core.model.ReasonCode.USER_ALLOW_RULE,
+                inContacts = facts.inContacts, seenBefore = facts.hasCalledBefore, inCall = callStore.state.value.hasCalls,
+            )
+            onAssistant(com.gitdailer.core.common.AssistantRouting.shouldRedirect(assistant.switchesNow(), f))
+        }.onFailure { AppLog.w("assistant routing skipped", it) }
         return verdict
     }
 
-    private fun respond(d: Call.Details, v: Verdict?) {
+    private fun respond(d: Call.Details, v: Verdict?, toAssistant: Boolean = false) {
         val r = CallResponse.Builder()
-        when (v?.action) {
+        // Declined calls go to the operator's busy forwarding, i.e. the AI assistant. Still logged in Recents.
+        if (toAssistant) r.setDisallowCall(true).setRejectCall(true).setSkipNotification(true).setSkipCallLog(false)
+        else when (v?.action) {
             RuleAction.BLOCK -> r.setDisallowCall(true).setRejectCall(true).setSkipNotification(true).setSkipCallLog(false)
             RuleAction.SILENCE -> r.setSilenceCall(true)
             else -> Unit

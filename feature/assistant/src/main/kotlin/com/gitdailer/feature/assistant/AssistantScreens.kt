@@ -76,8 +76,11 @@ private fun ForwardType.label(): Int = when (this) {
 
 /** Settings → Call assistant. */
 @Composable
-fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, vm: CallAssistantViewModel = hiltViewModel()) {
+fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPlans: () -> Unit = {}, vm: CallAssistantViewModel = hiltViewModel()) {
     val s by vm.settings.collectAsStateWithLifecycle()
+    val config by vm.config.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var needBusy by remember { mutableStateOf(false) }
     val simList by vm.simList.collectAsStateWithLifecycle()
     var numberText by rememberSaveable(s.number) { mutableStateOf(s.number) }
     var numberError by remember { mutableStateOf(false) }
@@ -95,18 +98,45 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, vm: Call
                 SettingsNavRow(stringResource(R.string.assistant_how), { howItWorks = true })
                 RowSeparator(inset = 16.dp)
                 SettingsNavRow(stringResource(R.string.assistant_messages), onOpenMessages, DialerIcons.Message)
+                if (AssistantStatus.plansVisible(config)) {
+                    RowSeparator(inset = 16.dp)
+                    SettingsNavRow(stringResource(R.string.assistant_plans), onOpenPlans, DialerIcons.Star)
+                }
             }
         }
+        AssistantStatus.banner(config?.status)?.let { b -> item { StatusBannerCard(b, onBuy = onOpenPlans, onFixPayment = { openPlaySubscriptions(context) }) } }
         if (s.enabled) {
             item { SectionHeader(stringResource(R.string.assistant_number)) }
             item {
+                val fromServer = config?.number
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    OutlinedTextField(numberText, { numberText = it; numberError = false }, Modifier.fillMaxWidth(), singleLine = true,
-                        placeholder = { Text("+91…") }, isError = numberError,
+                    OutlinedTextField(fromServer ?: numberText, { numberText = it; numberError = false }, Modifier.fillMaxWidth(), singleLine = true,
+                        placeholder = { Text("+91…") }, isError = numberError, readOnly = fromServer != null, enabled = fromServer == null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
                     if (numberError) Text(stringResource(R.string.assistant_number_invalid), color = colors.danger, style = DialerTheme.typography.footnote)
-                    Spacer(Modifier.height(8.dp))
-                    PillButton(stringResource(R.string.assistant_save), { numberError = !vm.saveNumber(numberText) }, style = PillStyle.Soft)
+                    config?.minutesLeft?.let { Text(stringResource(R.string.assistant_minutes_left, it), style = DialerTheme.typography.footnote, color = colors.textSecondary) }
+                    if (fromServer == null) {
+                        Spacer(Modifier.height(8.dp))
+                        PillButton(stringResource(R.string.assistant_save), { numberError = !vm.saveNumber(numberText) }, style = PillStyle.Soft)
+                    }
+                }
+            }
+            item { SectionHeader(stringResource(R.string.assistant_send_to)) }
+            item {
+                val busy = s.busySims().isNotEmpty()
+                fun route(r: AssistantRepository.Route, on: Boolean, needsBusy: Boolean = true) {
+                    if (on && needsBusy && !busy) needBusy = true else vm.setRoute(r, on)
+                }
+                GroupedSection {
+                    SettingsToggleRow(stringResource(R.string.assistant_route_waiting), s.routeWaiting, { route(AssistantRepository.Route.WAITING, it) })
+                    RowSeparator(inset = 16.dp)
+                    SettingsToggleRow(stringResource(R.string.assistant_route_first_time), s.routeFirstTime, { route(AssistantRepository.Route.FIRST_TIME, it) })
+                    RowSeparator(inset = 16.dp)
+                    SettingsToggleRow(stringResource(R.string.assistant_route_unknown), s.routeUnknown, { route(AssistantRepository.Route.UNKNOWN, it) })
+                    RowSeparator(inset = 16.dp)
+                    SettingsToggleRow(stringResource(R.string.assistant_route_direct), s.routeAssistantNumber, { route(AssistantRepository.Route.ASSISTANT_NUMBER, it, needsBusy = false) })
+                    RowSeparator(inset = 16.dp)
+                    SettingsToggleRow(stringResource(R.string.assistant_auto_save), s.autoSaveNotes, { vm.setAutoSave(it) })
                 }
             }
             simList.ifEmpty { listOf(null) }.forEach { sim ->
@@ -161,6 +191,13 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, vm: Call
             confirmButton = { TextButton(onClick = { howItWorks = false }) { Text(stringResource(R.string.assistant_close)) } },
         )
     }
+    if (needBusy) {
+        AlertDialog(
+            onDismissRequest = { needBusy = false },
+            text = { Text(stringResource(R.string.assistant_needs_busy)) },
+            confirmButton = { TextButton(onClick = { needBusy = false }) { Text(stringResource(R.string.assistant_close)) } },
+        )
+    }
     if (needNumber) {
         AlertDialog(
             onDismissRequest = { needNumber = false },
@@ -174,15 +211,24 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, vm: Call
 @Composable
 fun AssistantMessagesScreen(onBack: () -> Unit, vm: AssistantMessagesViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val colors = DialerTheme.colors
+    var filter by rememberSaveable { mutableStateOf(NoteFilter.ALL) }
+    val saved by vm.saved.collectAsStateWithLifecycle()
     Frame(stringResource(R.string.assistant_messages), onBack) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                NoteFilter.entries.forEach { f ->
+                    PillButton(stringResource(f.label), { filter = f }, style = if (f == filter) PillStyle.Filled else PillStyle.Soft,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+                }
+            }
+        }
         when (val s = state) {
             MessagesState.Loading -> item { Note(stringResource(R.string.assistant_loading)) }
             MessagesState.NotSetUp -> item { Note(stringResource(R.string.assistant_not_set_up)) }
             MessagesState.SignInNeeded -> item { Note(stringResource(R.string.assistant_sign_in)) }
             is MessagesState.Shown -> {
                 if (s.messages.isEmpty()) item { Note(stringResource(R.string.assistant_empty)) }
-                items(s.messages, key = { it.id }) { m -> MessageCard(m, vm) }
+                items(s.messages.filter(filter::matches), key = { it.id }) { m -> MessageCard(m, vm) }
             }
         }
         item {
@@ -190,6 +236,24 @@ fun AssistantMessagesScreen(onBack: () -> Unit, vm: AssistantMessagesViewModel =
                 PillButton(stringResource(R.string.assistant_refresh), { vm.refresh() }, style = PillStyle.Plain)
             }
         }
+    }
+    saved?.let { ok ->
+        AlertDialog(
+            onDismissRequest = vm::clearSaved,
+            text = { Text(stringResource(if (ok) R.string.assistant_saved_to_contact else R.string.assistant_not_a_contact)) },
+            confirmButton = { TextButton(onClick = vm::clearSaved) { Text(stringResource(R.string.assistant_close)) } },
+        )
+    }
+}
+
+enum class NoteFilter(val label: Int) {
+    ALL(R.string.assistant_filter_all), INBOUND(R.string.assistant_filter_in), OUTBOUND(R.string.assistant_filter_out), URGENT(R.string.assistant_urgent);
+
+    fun matches(m: AssistantMessage): Boolean = when (this) {
+        ALL -> true
+        INBOUND -> !m.outbound
+        OUTBOUND -> m.outbound
+        URGENT -> m.urgent
     }
 }
 
@@ -206,13 +270,18 @@ private fun MessageCard(m: AssistantMessage, vm: AssistantMessagesViewModel) {
         .clickable { open = !open }.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
+                Text(stringResource(if (m.outbound) R.string.assistant_filter_out else R.string.assistant_filter_in),
+                    style = DialerTheme.typography.footnote, color = colors.textTertiary)
                 Text(m.callerName ?: m.caller, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary)
                 if (m.callerName != null) Text(m.caller, style = DialerTheme.typography.footnote, color = colors.textSecondary)
             }
             if (m.urgent) Text(stringResource(R.string.assistant_urgent), color = colors.danger, style = DialerTheme.typography.footnote,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(colors.warningSoft).padding(horizontal = 8.dp, vertical = 2.dp))
         }
-        m.reason?.let { Spacer(Modifier.height(6.dp)); Text(it, style = DialerTheme.typography.body, color = colors.textPrimary) }
+        (m.summary ?: m.reason)?.let { Spacer(Modifier.height(6.dp)); Text(it, style = DialerTheme.typography.body, color = colors.textPrimary) }
+        m.reply?.let { Text(stringResource(R.string.assistant_reply, it), style = DialerTheme.typography.body, color = colors.textPrimary) }
+        if (m.outbound && m.reached == false) Text(stringResource(R.string.assistant_not_reached), style = DialerTheme.typography.footnote, color = colors.danger)
+        m.callbackNumber?.let { Text(stringResource(R.string.assistant_callback_number, it), style = DialerTheme.typography.footnote, color = colors.textSecondary) }
         m.callbackTime?.let { Text(stringResource(R.string.assistant_callback, it), style = DialerTheme.typography.footnote, color = colors.accent) }
         m.startedAt?.let { Text(it.replace('T', ' ').take(16), style = DialerTheme.typography.footnote, color = colors.textTertiary) }
         if (open && m.transcript.isNotEmpty()) {
@@ -228,5 +297,140 @@ private fun MessageCard(m: AssistantMessage, vm: AssistantMessagesViewModel) {
             PillButton(stringResource(R.string.assistant_message), { vm.message(m) }, style = PillStyle.Soft, icon = DialerIcons.Message)
             PillButton(stringResource(R.string.assistant_delete), { vm.delete(m) }, style = PillStyle.Plain)
         }
+        PillButton(stringResource(R.string.assistant_save_contact), { vm.saveToContact(m) }, style = PillStyle.Plain, icon = DialerIcons.Note)
     }
+}
+
+@Composable
+private fun StatusBannerCard(b: StatusBanner, onBuy: () -> Unit, onFixPayment: () -> Unit) {
+    val colors = DialerTheme.colors
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(18.dp)).background(colors.warningSoft).padding(16.dp)) {
+        Text(stringResource(when (b) {
+            StatusBanner.PAYMENT_FAILED -> R.string.assistant_banner_unpaid
+            StatusBanner.OUT_OF_MINUTES -> R.string.assistant_banner_minutes
+            StatusBanner.RELEASED -> R.string.assistant_banner_released
+        }), style = DialerTheme.typography.body, color = colors.textPrimary)
+        Spacer(Modifier.height(8.dp))
+        when (b) {
+            StatusBanner.PAYMENT_FAILED -> PillButton(stringResource(R.string.assistant_fix_payment), onFixPayment, style = PillStyle.Soft)
+            StatusBanner.OUT_OF_MINUTES -> PillButton(stringResource(R.string.assistant_buy_minutes), onBuy, style = PillStyle.Soft)
+            StatusBanner.RELEASED -> PillButton(stringResource(R.string.assistant_subscribe), onBuy, style = PillStyle.Soft)
+        }
+    }
+}
+
+private fun openPlaySubscriptions(context: android.content.Context) {
+    val uri = android.net.Uri.parse("https://play.google.com/store/account/subscriptions?sku=${AssistantProducts.SUBSCRIPTION}&package=${context.packageName}")
+    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+/** Settings → Call assistant → Plans. Shown only when the server opened sales. */
+@Composable
+fun AssistantPlansScreen(onBack: () -> Unit, vm: AssistantPlansViewModel = hiltViewModel()) {
+    val items by vm.items.collectAsStateWithLifecycle()
+    val config by vm.config.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    val colors = DialerTheme.colors
+    Frame(stringResource(R.string.assistant_plans), onBack) {
+        config?.let { c ->
+            item {
+                GroupedSection {
+                    c.minutesLeft?.let { SettingsNavRow(stringResource(R.string.assistant_minutes_left, it), {}) }
+                    c.renewsAt?.let { RowSeparator(inset = 16.dp); SettingsNavRow(stringResource(R.string.assistant_renews, it.take(10)), {}) }
+                }
+            }
+        }
+        if (items.isEmpty()) item { Note(stringResource(R.string.assistant_loading)) }
+        items(items, key = { it.productId }) { p ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(colors.surface).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(planTitle(p.productId)), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary)
+                    Text(p.price, style = DialerTheme.typography.footnote, color = colors.textSecondary)
+                }
+                PillButton(stringResource(if (AssistantProducts.isSubscription(p.productId)) R.string.assistant_subscribe else R.string.assistant_buy),
+                    { activity?.let { vm.buy(it, p) } }, style = PillStyle.Soft)
+            }
+        }
+    }
+    message?.let { m ->
+        AlertDialog(onDismissRequest = vm::clearMessage, text = { Text(stringResource(m)) },
+            confirmButton = { TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.assistant_close)) } })
+    }
+}
+
+private fun planTitle(id: String): Int = when (id) {
+    AssistantProducts.SUBSCRIPTION -> R.string.assistant_plan_monthly
+    "minutes_30" -> R.string.assistant_pack_30
+    "minutes_60" -> R.string.assistant_pack_60
+    else -> R.string.assistant_pack_120
+}
+
+/** "Ask my assistant to call" this one number. */
+@Composable
+fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = hiltViewModel()) {
+    val colors = DialerTheme.colors
+    val result by vm.result.collectAsStateWithLifecycle()
+    var purpose by rememberSaveable { mutableStateOf(OutboundRequest.Purpose.DELIVER_MESSAGE) }
+    var message by rememberSaveable { mutableStateOf("") }
+    var reply by rememberSaveable { mutableStateOf(false) }
+    var hindi by rememberSaveable { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    val who = vm.name ?: vm.to
+    Frame(stringResource(R.string.assistant_ask_call), onBack) {
+        item { Note(who) }
+        item { SectionHeader(stringResource(R.string.assistant_purpose)) }
+        item {
+            GroupedSection {
+                OutboundRequest.Purpose.entries.forEachIndexed { i, p ->
+                    if (i > 0) RowSeparator(inset = 16.dp)
+                    SettingsToggleRow(stringResource(purposeLabel(p)), purpose == p, { if (it) purpose = p })
+                }
+            }
+        }
+        item { SectionHeader(stringResource(R.string.assistant_what_to_say)) }
+        item {
+            OutlinedTextField(message, { message = it.take(500) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), minLines = 3)
+        }
+        item {
+            GroupedSection {
+                SettingsToggleRow(stringResource(R.string.assistant_need_reply), reply, { reply = it })
+                RowSeparator(inset = 16.dp)
+                SettingsToggleRow(stringResource(R.string.assistant_in_hindi), hindi, { hindi = it })
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
+                PillButton(stringResource(R.string.assistant_confirm), { confirm = true }, enabled = message.isNotBlank() && result != AskState.SENDING, icon = DialerIcons.Call)
+            }
+        }
+        result?.let { r ->
+            item {
+                Text(when (r) {
+                    AskState.SENDING -> stringResource(R.string.assistant_loading)
+                    AskState.CALLING -> stringResource(R.string.assistant_calling, who)
+                    AskState.NOT_SET_UP -> stringResource(R.string.assistant_call_not_set_up)
+                    AskState.SIGN_IN -> stringResource(R.string.assistant_sign_in)
+                }, style = DialerTheme.typography.body, color = colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+            }
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            text = { Text(stringResource(R.string.assistant_confirm_call, who)) },
+            confirmButton = { TextButton(onClick = { confirm = false; vm.send(purpose, message, reply, hindi) }) { Text(stringResource(R.string.assistant_confirm)) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.assistant_confirm_no)) } },
+        )
+    }
+}
+
+private fun purposeLabel(p: OutboundRequest.Purpose): Int = when (p) {
+    OutboundRequest.Purpose.DELIVER_MESSAGE -> R.string.assistant_p_deliver
+    OutboundRequest.Purpose.ASK_QUESTION -> R.string.assistant_p_ask
+    OutboundRequest.Purpose.CONFIRM_APPOINTMENT -> R.string.assistant_p_confirm
+    OutboundRequest.Purpose.RESCHEDULE -> R.string.assistant_p_reschedule
+    OutboundRequest.Purpose.RUNNING_LATE -> R.string.assistant_p_late
+    OutboundRequest.Purpose.CUSTOM -> R.string.assistant_p_custom
 }

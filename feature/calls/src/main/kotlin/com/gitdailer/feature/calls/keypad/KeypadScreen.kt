@@ -81,6 +81,8 @@ fun KeypadScreen(
     onAddContact: (String) -> Unit,
     onOpenContact: (String) -> Unit,
     contentPadding: PaddingValues,
+    /** Shown in the number's menu only when the call assistant is on. */
+    onAskAssistant: ((String) -> Unit)? = null,
     vm: KeypadViewModel = hiltViewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -164,7 +166,7 @@ fun KeypadScreen(
                 }
             }
         }
-        NumberDisplay(state, onPaste = vm::paste, onAddContact = onAddContact)
+        NumberDisplay(state, onPaste = vm::paste, onAddContact = onAddContact, onAskAssistant = onAskAssistant)
         Spacer(Modifier.height(4.dp))
         val side = DialerTheme.look.oneHanded
         // One-handed: the keypad and call row shrink a little toward the chosen thumb; touch targets follow.
@@ -207,7 +209,7 @@ fun KeypadScreen(
 private const val ONE_HANDED_SCALE = 0.84f
 
 @Composable
-private fun NumberDisplay(state: KeypadUiState, onPaste: (String) -> Unit, onAddContact: (String) -> Unit) {
+private fun NumberDisplay(state: KeypadUiState, onPaste: (String) -> Unit, onAddContact: (String) -> Unit, onAskAssistant: ((String) -> Unit)? = null) {
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     val colors = DialerTheme.colors
@@ -233,6 +235,10 @@ private fun NumberDisplay(state: KeypadUiState, onPaste: (String) -> Unit, onAdd
                     DropdownMenuItem(text = { Text(stringResource(R.string.copy)) }, onClick = {
                         menu = false
                         clipboard?.setPrimaryClip(ClipData.newPlainText("number", state.input))
+                    })
+                    if (onAskAssistant != null) DropdownMenuItem(text = { Text(stringResource(R.string.calls_ask_assistant)) }, onClick = {
+                        menu = false
+                        onAskAssistant(state.input)
                     })
                 }
             }

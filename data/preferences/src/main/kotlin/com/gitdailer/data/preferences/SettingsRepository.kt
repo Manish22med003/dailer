@@ -51,7 +51,12 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val proFreeYearStartedAt: Flow<Long?> = prefs.map { it[K.proStart] }.distinctUntilChanged()
 
     /** The single Pro check. Always true in 1.0.0 (no billing yet; see ProStatus.ENFORCED). */
-    val isPro: Flow<Boolean> = proFreeYearStartedAt.map { com.gitdailer.core.common.ProStatus.isPro(it, System.currentTimeMillis()) }.distinctUntilChanged()
+    val isPro: Flow<Boolean> = prefs.map {
+        com.gitdailer.core.common.ProStatus.isPro(it[K.proStart], System.currentTimeMillis(), purchased = it[K.assistantSub] ?: false)
+    }.distinctUntilChanged()
+
+    /** An active AI Assistant subscription includes Pro. Set from Play Billing. */
+    suspend fun setAssistantSubscribed(active: Boolean) { store.edit { it[K.assistantSub] = active } }
 
     suspend fun startProFreeYear(now: Long) { store.edit { p ->
         com.gitdailer.core.common.ProStatus.earliest(p[K.proStart], now)?.let { p[K.proStart] = it }
@@ -181,6 +186,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val quietEnd = intPreferencesKey("quiet_end")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val proStart = longPreferencesKey("pro_free_year_started_at")
+        val assistantSub = booleanPreferencesKey("assistant_subscribed")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
             confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, voiceAnswer, protEnabled,

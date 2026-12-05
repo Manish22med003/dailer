@@ -217,6 +217,9 @@ private object Routes {
     const val STATS = "stats"
     const val ASSISTANT = "callAssistant"
     const val ASSISTANT_MESSAGES = "assistantMessages"
+    const val ASSISTANT_PLANS = "assistantPlans"
+    const val ASK_ASSISTANT = "askAssistant?to={to}&name={name}"
+    fun askAssistant(to: String, name: String?) = "askAssistant?to=${Uri.encode(to)}&name=${Uri.encode(name.orEmpty())}"
     const val MINUTES = "minutes?number={number}&name={name}&lookupKey={lookupKey}&date={date}&incoming={incoming}&uri={uri}"
     fun minutes(number: String? = null, name: String? = null, lookupKey: String? = null, date: Long = 0, incoming: Boolean? = null, uri: String? = null) =
         "minutes?number=${Uri.encode(number.orEmpty())}&name=${Uri.encode(name.orEmpty())}&lookupKey=${Uri.encode(lookupKey.orEmpty())}" +
@@ -258,17 +261,25 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
     }
 
     Box(Modifier.fillMaxSize()) {
+        val appContext = LocalContext.current.applicationContext
+        val assistantOn by remember(appContext) {
+            dagger.hilt.android.EntryPointAccessors.fromApplication(appContext, com.gitdailer.feature.assistant.AssistantEntryPoint::class.java)
+                .assistantRepository().settings
+        }.collectAsStateWithLifecycle(null)
+        val askAssistant: ((String, String?) -> Unit)? = if (assistantOn?.enabled == true) { to, name -> nav.navigate(Routes.askAssistant(to, name)) } else null
         val historyLocked by vm.historyLock.collectAsStateWithLifecycle()
         val pro by vm.isPro.collectAsStateWithLifecycle()
         NavHost(nav, startDestination = Routes.HOME) {
             composable(Routes.HOME) {
-                Home(tab, onTab = { tab = it }, prefill = prefill, onPrefillConsumed = { prefill = null }, nav = nav, historyLocked = historyLocked)
+                Home(tab, onTab = { tab = it }, prefill = prefill, onPrefillConsumed = { prefill = null }, nav = nav, historyLocked = historyLocked,
+                    onAskAssistant = askAssistant)
             }
             composable(Routes.CONTACT, arguments = listOf(navArgument("lookupKey") { type = NavType.StringType })) {
                 ContactDetailScreen(
                     onBack = { nav.popBackStack() }, onEdit = { nav.navigate(Routes.editor(lookupKey = it)) },
                     onCallingCard = { nav.navigate(Routes.card(it)) },
                     onConversations = { key, name -> MemoryRoutes.contact(key, null, name)?.let(nav::navigate) },
+                    onAskAssistant = askAssistant?.let { a -> { n, name -> a(n, name) } },
                 )
             }
             composable(Routes.CARD, arguments = listOf(navArgument("lookupKey") { type = NavType.StringType })) {
@@ -282,6 +293,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                         onAddContact = { nav.navigate(Routes.editor(number = it)) },
                         onMinutes = { n, name, key, date, incoming -> nav.navigate(Routes.minutes(n, name, key, date, incoming)) },
                         onConversations = { n, name, key -> MemoryRoutes.contact(key, n, name)?.let(nav::navigate) },
+                        onAskAssistant = askAssistant?.let { a -> { n, name -> a(n, name) } },
                     )
                 }
             }
@@ -325,7 +337,16 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
                     onOpenAssistant = { nav.navigate(Routes.ASSISTANT) })
             }
             composable(Routes.ASSISTANT) {
-                com.gitdailer.feature.assistant.CallAssistantScreen(onBack = { nav.popBackStack() }, onOpenMessages = { nav.navigate(Routes.ASSISTANT_MESSAGES) })
+                com.gitdailer.feature.assistant.CallAssistantScreen(onBack = { nav.popBackStack() }, onOpenMessages = { nav.navigate(Routes.ASSISTANT_MESSAGES) },
+                    onOpenPlans = { nav.navigate(Routes.ASSISTANT_PLANS) })
+            }
+            composable(Routes.ASSISTANT_PLANS) {
+                com.gitdailer.feature.assistant.AssistantPlansScreen(onBack = { nav.popBackStack() })
+            }
+            composable(Routes.ASK_ASSISTANT, arguments = listOf("to", "name").map { n ->
+                navArgument(n) { type = NavType.StringType; nullable = true; defaultValue = null }
+            }) {
+                com.gitdailer.feature.assistant.AskAssistantCallScreen(onBack = { nav.popBackStack() })
             }
             composable(Routes.ASSISTANT_MESSAGES) {
                 com.gitdailer.feature.assistant.AssistantMessagesScreen(onBack = { nav.popBackStack() })
@@ -337,7 +358,8 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
 }
 
 @Composable
-private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillConsumed: () -> Unit, nav: NavHostController, historyLocked: Boolean) {
+private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillConsumed: () -> Unit, nav: NavHostController, historyLocked: Boolean,
+                 onAskAssistant: ((String, String?) -> Unit)? = null) {
     val navBarHeight = 74.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val padding = PaddingValues(bottom = navBarHeight)
     val openContact: (String) -> Unit = { nav.navigate(Routes.contact(it)) }
@@ -366,7 +388,8 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
                             assistantUnread = assistantUnread, onOpenAssistantMessages = { nav.navigate(Routes.ASSISTANT_MESSAGES) })
                     }
                     Tab.CONTACTS -> ContactsListScreen(padding, onOpenContact = openContact, onNewContact = { nav.navigate(Routes.editor()) }, onOpenSettings = openSettings)
-                    Tab.KEYPAD -> KeypadScreen(prefill, onPrefillConsumed, onAddContact = addContact, onOpenContact = openContact, contentPadding = padding)
+                    Tab.KEYPAD -> KeypadScreen(prefill, onPrefillConsumed, onAddContact = addContact, onOpenContact = openContact, contentPadding = padding,
+                        onAskAssistant = onAskAssistant?.let { a -> { n -> a(n, null) } })
                 }
             }
         },

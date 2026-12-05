@@ -227,4 +227,5 @@
     <string name="minutes_open">Notes from a recording</string>
     <string name="conversations_open">Conversations</string>
     <string name="assistant_unread">AI messages: %1$d</string>
+    <string name="calls_ask_assistant">Ask my assistant to call</string>
 </resources>

@@ -79,6 +79,8 @@ fun ContactDetailScreen(
     onEdit: (String) -> Unit,
     onCallingCard: (String) -> Unit = {},
     onConversations: ((lookupKey: String, name: String) -> Unit)? = null,
+    /** Shown only when the call assistant is on. */
+    onAskAssistant: ((number: String, name: String) -> Unit)? = null,
     vm: ContactDetailViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
@@ -324,6 +326,10 @@ fun ContactDetailScreen(
                 GroupedSection {
                     if (onConversations != null) {
                         SettingsNavRow(stringResource(R.string.contact_conversations), { onConversations(vm.lookupKey, c.displayName) }, icon = DialerIcons.Mic)
+                        RowSeparator(inset = 64.dp)
+                    }
+                    if (onAskAssistant != null && c.phones.isNotEmpty()) {
+                        SettingsNavRow(stringResource(R.string.contact_ask_assistant), { onAskAssistant(c.phones.first().number, c.displayName) }, icon = DialerIcons.Sparkle)
                         RowSeparator(inset = 64.dp)
                     }
                     if (c.phones.isNotEmpty()) {

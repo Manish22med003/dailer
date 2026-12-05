@@ -9,6 +9,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gitdailer.core.common.AccountProvider
+import com.gitdailer.core.common.AssistantRoutingSource
+import com.gitdailer.core.common.RoutingSwitches
+import com.gitdailer.data.contacts.ContactsRepository
+import com.gitdailer.data.local.NotesRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +32,14 @@ data class AssistantSettings(
     val number: String = "",
     /** "<simKey>|<type>" for each forwarding the operator confirmed. */
     val confirmed: Set<String> = emptySet(),
+    val routeWaiting: Boolean = false,
+    val routeFirstTime: Boolean = false,
+    val routeUnknown: Boolean = false,
+    val routeAssistantNumber: Boolean = false,
+    val autoSaveNotes: Boolean = false,
 ) {
+    fun busySims(): Set<String> = confirmed.filter { it.endsWith("|" + ForwardType.BUSY.name) }.map { it.substringBefore('|') }.toSet()
+
     fun isOn(simKey: String, type: ForwardType) = "$simKey|${type.name}" in confirmed
 }
 
@@ -48,7 +59,9 @@ sealed interface MessagesState {
 class AssistantRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val accounts: AccountProvider,
-) {
+    private val notes: NotesRepository,
+    private val contacts: ContactsRepository,
+) : AssistantRoutingSource {
     private object K {
         val enabled = booleanPreferencesKey("enabled")
         val number = stringPreferencesKey("number")
@@ -56,12 +69,72 @@ class AssistantRepository @Inject constructor(
         val lastSeenId = stringPreferencesKey("last_seen_id")
         val hidden = stringSetPreferencesKey("hidden")
         val unread = stringSetPreferencesKey("unread")
+        val waiting = booleanPreferencesKey("route_waiting")
+        val firstTime = booleanPreferencesKey("route_first_time")
+        val unknown = booleanPreferencesKey("route_unknown")
+        val assistantNumber = booleanPreferencesKey("route_assistant_number")
+        val autoSave = booleanPreferencesKey("auto_save_notes")
+        val saved = stringSetPreferencesKey("saved_to_contacts")
     }
 
     private val store get() = context.assistantStore
 
     val settings: Flow<AssistantSettings> = store.data.map { p ->
-        AssistantSettings(p[K.enabled] ?: false, p[K.number].orEmpty(), p[K.confirmed].orEmpty())
+        AssistantSettings(
+            p[K.enabled] ?: false, p[K.number].orEmpty(), p[K.confirmed].orEmpty(),
+            p[K.waiting] ?: false, p[K.firstTime] ?: false, p[K.unknown] ?: false, p[K.assistantNumber] ?: false, p[K.autoSave] ?: false,
+        )
+    }
+
+    /** For call screening. All off unless the user turned the feature and a switch on. */
+    override suspend fun switchesNow(): RoutingSwitches = settings.first().let {
+        RoutingSwitches(it.enabled, it.routeWaiting, it.routeFirstTime, it.routeUnknown, it.busySims())
+    }
+
+    private val _config = MutableStateFlow<AssistantConfig?>(null)
+    /** What the server says about this user's assistant (number, status, minutes). Null = not known. */
+    val config: StateFlow<AssistantConfig?> = _config.asStateFlow()
+
+    suspend fun loadConfig(): AssistantConfig? = withContext(Dispatchers.IO) {
+        AssistantClient.config(token())?.also { c ->
+            _config.value = c
+            c.number?.let { n -> store.edit { it[K.number] = n } }
+        }
+    }
+
+    private suspend fun token(): String? = runCatching { accounts.idToken() }.getOrNull()
+
+    enum class Route { WAITING, FIRST_TIME, UNKNOWN, ASSISTANT_NUMBER }
+
+    suspend fun setRoute(route: Route, on: Boolean) {
+        store.edit {
+            it[when (route) { Route.WAITING -> K.waiting; Route.FIRST_TIME -> K.firstTime; Route.UNKNOWN -> K.unknown; Route.ASSISTANT_NUMBER -> K.assistantNumber }] = on
+        }
+        pushSettings()
+    }
+
+    suspend fun setAutoSave(on: Boolean) = store.edit { it[K.autoSave] = on }
+
+    /** Best effort: tells the server which callers to expect. 404 is ignored. */
+    private suspend fun pushSettings() = withContext(Dispatchers.IO) {
+        val s = settings.first()
+        AssistantClient.putSettings(token(), org.json.JSONObject()
+            .put("waiting", s.routeWaiting).put("first_time", s.routeFirstTime).put("unknown", s.routeUnknown)
+            .put("assistant_number", s.routeAssistantNumber))
+    }
+
+    suspend fun askToCall(req: OutboundRequest): CallResult = withContext(Dispatchers.IO) {
+        AssistantClient.call(token(), req.toJson())
+    }
+
+    /** Adds the note's summary as a private note on the caller's contact. False if the number isn't a contact. */
+    suspend fun saveToContact(m: AssistantMessage): Boolean = withContext(Dispatchers.IO) {
+        val key = runCatching { contacts.lookupNumber(m.caller)?.lookupKey }.getOrNull() ?: return@withContext false
+        val text = listOfNotNull(m.summary ?: m.reason, m.reply, m.callbackTime?.let { "Call back: $it" }).joinToString("\n")
+            .ifBlank { return@withContext false }
+        notes.save(key, context.getString(R.string.assistant_note_prefix) + " " + text)
+        store.edit { it[K.saved] = it[K.saved].orEmpty() + m.id }
+        true
     }
 
     /** Messages not opened yet (drives the Recents chip). */
@@ -85,7 +158,7 @@ class AssistantRepository @Inject constructor(
      * and updates [messages] for the screen. Never throws.
      */
     suspend fun refresh(): List<AssistantMessage> = withContext(Dispatchers.IO) {
-        val result = AssistantClient.fetch(runCatching { accounts.idToken() }.getOrNull(), since = null)
+        val result = AssistantClient.fetch(token(), since = null)
         val prefs: Preferences = store.data.first()
         when (result) {
             FetchResult.NotSetUp -> { _messages.value = MessagesState.NotSetUp; emptyList() }
@@ -100,6 +173,10 @@ class AssistantRepository @Inject constructor(
                 store.edit { p ->
                     list.firstOrNull()?.let { p[K.lastSeenId] = it.id }
                     p[K.unread] = (p[K.unread].orEmpty() + fresh.map { it.id }) - hidden
+                }
+                if (prefs[K.autoSave] == true) {
+                    val saved = prefs[K.saved].orEmpty()
+                    fresh.filter { it.id !in saved }.forEach { saveToContact(it) }
                 }
                 fresh
             }
@@ -118,4 +195,29 @@ class AssistantRepository @Inject constructor(
         val s = _messages.value
         if (s is MessagesState.Shown) _messages.value = MessagesState.Shown(s.messages.filter { it.id != id })
     }
+}
+
+/** "Ask my assistant to call": what the owner wants said. One number, one call; never bulk. */
+data class OutboundRequest(
+    val to: String,
+    val contactName: String?,
+    val purpose: Purpose,
+    val message: String,
+    val replyNeeded: Boolean,
+    val hindi: Boolean,
+) {
+    enum class Purpose(val wire: String) {
+        DELIVER_MESSAGE("deliver_message"), ASK_QUESTION("ask_question"), CONFIRM_APPOINTMENT("confirm_appointment"),
+        RESCHEDULE("reschedule"), RUNNING_LATE("running_late"), CUSTOM("custom"),
+    }
+
+    fun toJson(): org.json.JSONObject = org.json.JSONObject()
+        .put("to", to).put("contact_name", contactName ?: org.json.JSONObject.NULL).put("purpose", purpose.wire)
+        .put("message", message).put("reply_needed", replyNeeded).put("language", if (hindi) "hi" else "en")
+}
+
+@dagger.Module
+@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+abstract class AssistantModule {
+    @dagger.Binds abstract fun routing(repo: AssistantRepository): AssistantRoutingSource
 }
