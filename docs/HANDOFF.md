@@ -1,4 +1,15 @@
-# ▶ NEXT FOR THE CLOUD SESSION: BUILD ONLY → 1.1.1 (versionCode 6), ONE build with everything below
+# ✅ READY: 1.1.1 (6), built by the cloud session (2026-12-05)
+
+- Includes everything up to `52d6883`: guided setup, instant notes (FCM), callback reminders, VIP / Spam / Not spam,
+  put-through switches + my number, "Next:" line.
+- Compile, `testDebugUnitTest` and `lintDebug`: green on the first run, **no fixes needed**. **247 tests, 0 failures**.
+- Checked: phone versionCode 6 / versionName 1.1.1, watch 100006.
+- **Permission diff vs 1.1.0 (5)** (`aapt2 dump permissions`): one added, `com.google.android.c2dm.permission.RECEIVE`
+  (from firebase-messaging, owner-approved). Nothing else. Foreground-service types unchanged.
+- Files in `release/1.1.1-6/` (unsigned): `git-dailer-1.1.1-6-unsigned.aab`, `git-dailer-1.1.1-6-unsigned.apk`,
+  `git-dailer-wear-1.1.1-100006-unsigned.aab`, `mapping.zip`, `mapping-wear.txt`. Sign on the PC. Not tested on a device.
+
+# (DONE, see READY above) BUILD ONLY → 1.1.1 (versionCode 6), ONE build with everything below
 
 Owner: "complete all work, build one time". The PC session wrote all the code (it can't compile here). Your job: `./gradlew testDebugUnitTest lintDebug`,
 fix only compile/lint errors minimally (don't redesign), then build **versionCode 6, versionName 1.1.1** (wear 100006) into `release/1.1.1-6/`:
@@ -22,7 +33,7 @@ Added since 1.1.0 (5), all in `feature/assistant` (+ two module deps):
 Tests to add if quick: `remindFor` parsing ("after one hour" → ~1 h; urgent + no time → 10 min; same id twice → once).
 
 The server (`server/`) is NOT part of the app build; the PDF Office session deploys it.
-# ▶ NEXT FOR THE CLOUD SESSION: BUILD ONLY → 1.1.1 (versionCode 6)
+# (DONE, see READY above) BUILD ONLY → 1.1.1 (versionCode 6)
 
 The owner found the Call assistant setup too hard ("Apple-level onboarding, no secondary text"). The PC session wrote a
 **full-screen guided setup** (feature/assistant only). Your job: compile, run tests and lint, fix only compile/lint errors
