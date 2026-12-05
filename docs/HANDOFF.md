@@ -1,4 +1,14 @@
-# ▶ NEXT FOR THE CLOUD SESSION (short, to save your limit): BUILD ONLY
+# ✅ READY: 1.1.0 (5), rebuilt by the cloud session (2026-12-05) with the PC's assistant code
+
+- Includes everything up to `e173490` (assistant profile, gender + voice, one-tap on/off, availability / back-on).
+- Compile: no errors. Only fix: `AssistantProfileTest` now runs under Robolectric (plain JVM tests get the
+  stub `org.json`, whose `put()` returns null). Test-only, no app code changed.
+- `testDebugUnitTest lintDebug` green: **244 tests, 0 failures**.
+- Checked: phone versionCode 5 / versionName 1.1.0, watch 100005. **Permissions identical** to the previous
+  1.1.0 (5) APK (`aapt2 dump permissions`).
+- Files overwritten in `release/1.1.0-5/` (same 5 names, unsigned). Sign on the PC. Not tested on a device.
+
+# (DONE, see READY above) BUILD ONLY
 
 The PC session already WROTE the code for the two items below (it could not compile; the PC has too little RAM). Your job is only:
 1. `./gradlew testDebugUnitTest lintDebug`. Fix only compile or lint errors in these files, minimally. Don't redesign.
