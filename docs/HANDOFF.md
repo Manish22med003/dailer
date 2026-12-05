@@ -118,6 +118,7 @@ The owner signs on the PC (`sign-dailer-5.cmd`) and replaces vc4 in the same rel
 
 1. **Settings → Call assistant** (new row, Pro feature; `isPro()` is true in 1.x). Off by default.
    - "Assistant number" field (E.164, validated; the owner types their own Sarvam number; **never hard-code a number**).
+   - **Customer-ready (so no rework later):** on opening the page, if signed in, call `GET https://dailer.giantrock.org/api/assistant/config` (Bearer Firebase ID token). Response `{"number":"+91…","status":"active|trial|expired","minutes_left":60}` → fill the number field read-only and show status and minutes. On 404/503/network error, fall back silently to the typed number. Test both paths.
    - Per SIM, three switches: **No answer** (after 20 s), **Busy**, **Unreachable**.
    - Turning a switch on dials the operator code through the chosen SIM with `TelecomManager.placeCall(Uri.fromParts("tel", code, null), extras with PhoneAccountHandle)`:
      on `**61*<num>*11*20#`, `**67*<num>#`, `**62*<num>#`; off `##61#`, `##67#`, `##62#`. **Never `##002#`.**
