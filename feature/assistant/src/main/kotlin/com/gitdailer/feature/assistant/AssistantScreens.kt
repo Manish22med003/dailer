@@ -330,7 +330,7 @@ fun AssistantPlansScreen(onBack: () -> Unit, vm: AssistantPlansViewModel = hiltV
     val items by vm.items.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    val activity = androidx.activity.compose.LocalActivity.current
     val colors = DialerTheme.colors
     Frame(stringResource(R.string.assistant_plans), onBack) {
         config?.let { c ->
