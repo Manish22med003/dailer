@@ -1,4 +1,19 @@
-# ▶ NEXT (owner, limited cloud time): ONLY these two, then rebuild 1.1.0 (5)
+# ▶ NEXT FOR THE CLOUD SESSION (short, to save your limit): BUILD ONLY
+
+The PC session already WROTE the code for the two items below (it could not compile; the PC has too little RAM). Your job is only:
+1. `./gradlew testDebugUnitTest lintDebug`. Fix only compile or lint errors in these files, minimally. Don't redesign.
+2. Rebuild 1.1.0 (5) exactly as before into `release/1.1.0-5/` (same 5 file names), compare the permissions (no change allowed), mark READY at the top of this file, and push.
+
+What the PC wrote (feature/assistant only):
+- `AssistantProfile.kt` (new): name, business, note, voice (female/male), validation, JSON for `PUT /api/assistant/profile`.
+- `AssistantCodes.kt`: `allOn()`/`allOff()` for one tap (never `##002#`).
+- `AssistantMessages.kt`: `AssistantClient.putProfile`.
+- `AssistantRepository.kt`: profile in DataStore (`AssistantSettings.profile`), `saveProfile`, `setAllConfirmed`.
+- `AssistantViewModels.kt`: `saveProfile`, `runOneTap` (dials the 3 codes 6 s apart with progress), `confirmOneTap`.
+- `AssistantScreens.kt`: a 'Your assistant' section (name, business, note chips, Female/Male), and 'Turn on my assistant' / 'Turn off' buttons per SIM with a progress dialog.
+- `strings.xml`: the new strings. Test: `AssistantProfileTest.kt`.
+
+# (done by the PC session; see above) ONLY these two, then rebuild 1.1.0 (5)
 
 1. **B6.4 one-tap:** the 'Turn on my assistant' / 'Turn off my assistant' buttons that run the operator codes for the user, plus the Female/Male voice choice (no audio samples).
 2. **B6.3 wizard, short version:** 3 screens only: your name, business name (optional), and note for callers (optional). Then the voice screen, then 'Turn on my assistant'. Save and PUT /api/assistant/profile as specified.

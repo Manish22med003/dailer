@@ -77,6 +77,44 @@ class CallAssistantViewModel @Inject constructor(
     fun confirm(change: PendingChange) = viewModelScope.launch { repo.setConfirmed(change.simKey, change.type, change.on) }
 
     fun checkStatus(simKey: String, type: ForwardType) { placeThrough(context, sims, simKey, AssistantCodes.status(type)) }
+
+    /** Saves the user's details. False when the name is missing (the screen shows a hint). */
+    fun saveProfile(profile: AssistantProfile, onDone: (Boolean) -> Unit) = viewModelScope.launch { onDone(repo.saveProfile(profile)) }
+
+    /** Progress of a one-tap run: step (1-based) of total, on or off; null when idle. */
+    data class OneTap(val simKey: String, val on: Boolean, val step: Int, val total: Int, val failed: Boolean = false, val done: Boolean = false)
+
+    private val _oneTap = kotlinx.coroutines.flow.MutableStateFlow<OneTap?>(null)
+    val oneTap: StateFlow<OneTap?> = _oneTap
+
+    /**
+     * "Turn on / off my assistant": dials the three operator codes on [simKey] one after another, so the user never
+     * sees a code. The operator's replies appear on screen; at the end the user confirms once ([confirmOneTap]).
+     * Returns false at once when turning on without a valid number.
+     */
+    fun runOneTap(simKey: String, on: Boolean): Boolean {
+        if (_oneTap.value?.done == false) return true // already running; ignore double taps
+        val codes = if (on) settings.value.number.takeIf { AssistantCodes.normalise(it) != null }?.let(AssistantCodes::allOn) ?: return false
+            else AssistantCodes.allOff()
+        viewModelScope.launch {
+            codes.forEachIndexed { i, code ->
+                _oneTap.value = OneTap(simKey, on, i + 1, codes.size)
+                if (!placeThrough(context, sims, simKey, code)) { _oneTap.value = OneTap(simKey, on, i + 1, codes.size, failed = true, done = true); return@launch }
+                delay(ONE_TAP_GAP_MS)
+            }
+            _oneTap.value = OneTap(simKey, on, codes.size, codes.size, done = true)
+        }
+        return true
+    }
+
+    /** The user says the operator accepted every step (true) or not (false). */
+    fun confirmOneTap(accepted: Boolean) = viewModelScope.launch {
+        val run = _oneTap.value ?: return@launch
+        if (accepted && !run.failed) repo.setAllConfirmed(run.simKey, run.on)
+        _oneTap.value = null
+    }
+
+    private companion object { const val ONE_TAP_GAP_MS = 6_000L }
 }
 
 @HiltViewModel

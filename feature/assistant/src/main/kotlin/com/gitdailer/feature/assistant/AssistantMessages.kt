@@ -152,6 +152,9 @@ object AssistantClient {
     /** Best effort: 404 or no network is ignored. */
     fun putSettings(token: String?, json: JSONObject) { token?.let { request("PUT", "settings", it, json) } }
 
+    /** Best effort: the user's name, business, note and voice for the agent. 404 or no network is ignored. */
+    fun putProfile(token: String?, json: JSONObject) { token?.let { request("PUT", "profile", it, json) } }
+
     fun call(token: String?, json: JSONObject): CallResult {
         token ?: return CallResult.SIGN_IN_NEEDED
         return AssistantJson.callResult(request("POST", "call", token, json).first)

@@ -1,0 +1,40 @@
+package com.gitdailer.feature.assistant
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class AssistantProfileTest {
+    @Test fun nameIsRequiredAndCleaned() {
+        assertThat(AssistantProfile(ownerName = "").isValid).isFalse()
+        assertThat(AssistantProfile(ownerName = "   ").isValid).isFalse()
+        assertThat(AssistantProfile(ownerName = "x".repeat(31)).isValid).isFalse()
+        assertThat(AssistantProfile(ownerName = "  Rahul   Sharma ").cleaned().ownerName).isEqualTo("Rahul Sharma")
+    }
+
+    @Test fun optionalFieldsAreTrimmedAndCapped() {
+        val p = AssistantProfile("Asha", "  Sharma Traders ", "n".repeat(200)).cleaned()
+        assertThat(p.businessName).isEqualTo("Sharma Traders")
+        assertThat(p.ownerNote).hasLength(AssistantProfile.MAX_NOTE)
+    }
+
+    @Test fun jsonUsesTheAgentVariableNames() {
+        val j = AssistantProfile("Asha", "", "In meetings until 6 pm", AssistantVoice.MALE).toJson()
+        assertThat(j.getString("owner_name")).isEqualTo("Asha")
+        assertThat(j.getString("business_name")).isEmpty()
+        assertThat(j.getString("owner_note")).isEqualTo("In meetings until 6 pm")
+        assertThat(j.getString("voice")).isEqualTo("male")
+    }
+
+    @Test fun unknownVoiceFallsBackToFemale() {
+        assertThat(AssistantVoice.from(null)).isEqualTo(AssistantVoice.FEMALE)
+        assertThat(AssistantVoice.from("robot")).isEqualTo(AssistantVoice.FEMALE)
+        assertThat(AssistantVoice.from("male")).isEqualTo(AssistantVoice.MALE)
+    }
+
+    @Test fun oneTapRunsEveryTypeInOrder() {
+        val n = "+917965862152"
+        assertThat(AssistantCodes.allOn(n)).containsExactly("**61*+917965862152*11*20#", "**67*+917965862152#", "**62*+917965862152#").inOrder()
+        assertThat(AssistantCodes.allOff()).containsExactly("##61#", "##67#", "##62#").inOrder()
+        assertThat(AssistantCodes.allOff()).doesNotContain("##002#")
+    }
+}

@@ -1,0 +1,46 @@
+package com.gitdailer.feature.assistant
+
+import org.json.JSONObject
+
+/** Which voice the user's AI assistant speaks with. The server binds the user's number to the matching agent. */
+enum class AssistantVoice(val wire: String) { FEMALE("female"), MALE("male");
+    companion object { fun from(wire: String?): AssistantVoice = entries.firstOrNull { it.wire == wire } ?: FEMALE }
+}
+
+/**
+ * What the user tells their assistant about themselves (B6.3 short wizard). Pure, so it is tested.
+ * Sent to `PUT /api/assistant/profile`; the server passes the same names to the Sarvam agent per call.
+ */
+data class AssistantProfile(
+    val ownerName: String = "",
+    val businessName: String = "",
+    val ownerNote: String = "",
+    val voice: AssistantVoice = AssistantVoice.FEMALE,
+) {
+    /** A first name is required; the others are optional. */
+    val isValid: Boolean get() = cleanName(ownerName) != null
+
+    fun cleaned(): AssistantProfile = copy(
+        ownerName = cleanName(ownerName).orEmpty(),
+        businessName = businessName.trim().take(MAX_BUSINESS),
+        ownerNote = ownerNote.trim().take(MAX_NOTE),
+    )
+
+    fun toJson(): JSONObject = cleaned().let { p ->
+        JSONObject()
+            .put("owner_name", p.ownerName)
+            .put("business_name", p.businessName)
+            .put("owner_note", p.ownerNote)
+            .put("voice", p.voice.wire)
+    }
+
+    companion object {
+        const val MAX_NAME = 30
+        const val MAX_BUSINESS = 60
+        const val MAX_NOTE = 120
+
+        /** Trims and collapses spaces; null when empty or too long. */
+        fun cleanName(input: String): String? =
+            input.trim().replace(Regex("\\s+"), " ").takeIf { it.isNotEmpty() && it.length <= MAX_NAME }
+    }
+}

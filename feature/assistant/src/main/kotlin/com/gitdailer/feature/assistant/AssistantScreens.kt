@@ -88,6 +88,7 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
     var statusFor by remember { mutableStateOf<String?>(null) }
     var howItWorks by remember { mutableStateOf(false) }
     var needNumber by remember { mutableStateOf(false) }
+    val oneTap by vm.oneTap.collectAsStateWithLifecycle()
     val colors = DialerTheme.colors
 
     Frame(stringResource(R.string.assistant_title), onBack) {
@@ -121,6 +122,8 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
                     }
                 }
             }
+            item { SectionHeader(stringResource(R.string.assistant_you)) }
+            item { ProfileCard(s.profile, vm) }
             item { SectionHeader(stringResource(R.string.assistant_send_to)) }
             item {
                 val busy = s.busySims().isNotEmpty()
@@ -142,6 +145,15 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
             simList.ifEmpty { listOf(null) }.forEach { sim ->
                 val key = sim?.key ?: ""
                 item { SectionHeader(sim?.shortLabel() ?: stringResource(R.string.assistant_this_phone)) }
+                item {
+                    val allOn = ForwardType.entries.all { s.isOn(key, it) }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PillButton(stringResource(R.string.assistant_turn_on), { if (!vm.runOneTap(key, true)) needNumber = true },
+                            style = if (allOn) PillStyle.Soft else PillStyle.Filled, icon = DialerIcons.Sparkle, enabled = oneTap == null)
+                        PillButton(stringResource(R.string.assistant_turn_off), { vm.runOneTap(key, false) },
+                            style = PillStyle.Plain, enabled = oneTap == null)
+                    }
+                }
                 item {
                     GroupedSection {
                         ForwardType.entries.forEachIndexed { i, t ->
@@ -204,6 +216,70 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
             text = { Text(stringResource(R.string.assistant_number_first)) },
             confirmButton = { TextButton(onClick = { needNumber = false }) { Text(stringResource(R.string.assistant_close)) } },
         )
+    }
+    oneTap?.let { run ->
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(if (run.on) R.string.assistant_turn_on else R.string.assistant_turn_off)) },
+            text = {
+                Text(when {
+                    run.failed -> stringResource(R.string.assistant_one_tap_failed)
+                    run.done -> stringResource(R.string.assistant_one_tap_done)
+                    else -> stringResource(R.string.assistant_one_tap_progress, run.step, run.total)
+                })
+            },
+            confirmButton = {
+                if (run.done) TextButton(onClick = { vm.confirmOneTap(!run.failed) }) {
+                    Text(stringResource(if (run.failed) R.string.assistant_close else R.string.assistant_confirm_yes))
+                }
+            },
+            dismissButton = {
+                if (run.done && !run.failed) TextButton(onClick = { vm.confirmOneTap(false) }) { Text(stringResource(R.string.assistant_confirm_no)) }
+            },
+        )
+    }
+}
+
+/** "Your assistant": name, business, a note for callers and the voice (B6.3 short wizard, inline). */
+@Composable
+private fun ProfileCard(saved: AssistantProfile, vm: CallAssistantViewModel) {
+    val colors = DialerTheme.colors
+    var name by rememberSaveable(saved.ownerName) { mutableStateOf(saved.ownerName) }
+    var business by rememberSaveable(saved.businessName) { mutableStateOf(saved.businessName) }
+    var note by rememberSaveable(saved.ownerNote) { mutableStateOf(saved.ownerNote) }
+    var voice by rememberSaveable(saved.voice) { mutableStateOf(saved.voice) }
+    var nameError by remember { mutableStateOf(false) }
+    var savedOk by remember { mutableStateOf(false) }
+    val notes = listOf(R.string.assistant_note_meeting, R.string.assistant_note_driving, R.string.assistant_note_busy)
+    val noteTexts = notes.map { stringResource(it) }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        OutlinedTextField(name, { name = it.take(AssistantProfile.MAX_NAME); nameError = false; savedOk = false }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.assistant_your_name)) }, isError = nameError)
+        if (nameError) Text(stringResource(R.string.assistant_name_needed), color = colors.danger, style = DialerTheme.typography.footnote)
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(business, { business = it.take(AssistantProfile.MAX_BUSINESS); savedOk = false }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.assistant_business_name)) })
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(note, { note = it.take(AssistantProfile.MAX_NOTE); savedOk = false }, Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.assistant_caller_note)) })
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            noteTexts.forEach { t ->
+                PillButton(t, { note = t; savedOk = false }, style = PillStyle.Plain, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp))
+            }
+        }
+        Text(stringResource(R.string.assistant_voice), style = DialerTheme.typography.footnote, color = colors.textSecondary)
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AssistantVoice.entries.forEach { v ->
+                PillButton(stringResource(if (v == AssistantVoice.FEMALE) R.string.assistant_voice_female else R.string.assistant_voice_male),
+                    { voice = v; savedOk = false }, style = if (voice == v) PillStyle.Filled else PillStyle.Soft)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        PillButton(stringResource(R.string.assistant_save), {
+            vm.saveProfile(AssistantProfile(name, business, note, voice)) { ok -> nameError = !ok; savedOk = ok }
+        }, style = PillStyle.Soft)
+        if (savedOk) Text(stringResource(R.string.assistant_profile_saved, AssistantProfile.cleanName(name).orEmpty()),
+            style = DialerTheme.typography.footnote, color = colors.textSecondary)
     }
 }
 

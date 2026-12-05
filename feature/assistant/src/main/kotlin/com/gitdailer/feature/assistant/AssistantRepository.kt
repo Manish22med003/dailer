@@ -37,6 +37,8 @@ data class AssistantSettings(
     val routeUnknown: Boolean = false,
     val routeAssistantNumber: Boolean = false,
     val autoSaveNotes: Boolean = false,
+    /** The user's details for the agent (B6.3 short wizard). */
+    val profile: AssistantProfile = AssistantProfile(),
 ) {
     fun busySims(): Set<String> = confirmed.filter { it.endsWith("|" + ForwardType.BUSY.name) }.map { it.substringBefore('|') }.toSet()
 
@@ -75,6 +77,10 @@ class AssistantRepository @Inject constructor(
         val assistantNumber = booleanPreferencesKey("route_assistant_number")
         val autoSave = booleanPreferencesKey("auto_save_notes")
         val saved = stringSetPreferencesKey("saved_to_contacts")
+        val ownerName = stringPreferencesKey("owner_name")
+        val businessName = stringPreferencesKey("business_name")
+        val ownerNote = stringPreferencesKey("owner_note")
+        val voice = stringPreferencesKey("voice")
     }
 
     private val store get() = context.assistantStore
@@ -83,7 +89,26 @@ class AssistantRepository @Inject constructor(
         AssistantSettings(
             p[K.enabled] ?: false, p[K.number].orEmpty(), p[K.confirmed].orEmpty(),
             p[K.waiting] ?: false, p[K.firstTime] ?: false, p[K.unknown] ?: false, p[K.assistantNumber] ?: false, p[K.autoSave] ?: false,
+            AssistantProfile(p[K.ownerName].orEmpty(), p[K.businessName].orEmpty(), p[K.ownerNote].orEmpty(), AssistantVoice.from(p[K.voice])),
         )
+    }
+
+    /** Saves the user's details on the phone, then tells the server (best effort; 404 is ignored). False if the name is missing. */
+    suspend fun saveProfile(profile: AssistantProfile): Boolean {
+        if (!profile.isValid) return false
+        val p = profile.cleaned()
+        store.edit {
+            it[K.ownerName] = p.ownerName; it[K.businessName] = p.businessName
+            it[K.ownerNote] = p.ownerNote; it[K.voice] = p.voice.wire
+        }
+        withContext(Dispatchers.IO) { AssistantClient.putProfile(token(), p.toJson()) }
+        return true
+    }
+
+    /** Marks every conditional forward on [simKey] as on or off after the user confirms the operator's replies. */
+    suspend fun setAllConfirmed(simKey: String, on: Boolean) = store.edit { p ->
+        val keys = ForwardType.entries.map { "$simKey|${it.name}" }
+        p[K.confirmed] = if (on) p[K.confirmed].orEmpty() + keys else p[K.confirmed].orEmpty() - keys.toSet()
     }
 
     /** For call screening. All off unless the user turned the feature and a switch on. */

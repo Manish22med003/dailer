@@ -28,4 +28,10 @@ object AssistantCodes {
     fun off(type: ForwardType): String = "##${type.code}#"
 
     fun status(type: ForwardType): String = "*#${type.code}#"
+
+    /** One-tap "Turn on my assistant": every conditional forward, in a fixed order. */
+    fun allOn(number: String): List<String> = ForwardType.entries.map { on(it, number) }
+
+    /** One-tap "Turn off my assistant": clears only the three conditional forwards. */
+    fun allOff(): List<String> = ForwardType.entries.map { off(it) }
 }

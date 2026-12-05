@@ -81,4 +81,22 @@
     <string name="assistant_p_reschedule">Reschedule</string>
     <string name="assistant_p_late">Running late</string>
     <string name="assistant_p_custom">Custom</string>
+    <!-- B6.3/B6.4: your assistant, voice and one-tap setup -->
+    <string name="assistant_you">Your assistant</string>
+    <string name="assistant_your_name">Your name (how your assistant introduces you)</string>
+    <string name="assistant_name_needed">Please enter your first name.</string>
+    <string name="assistant_business_name">Business name (optional)</string>
+    <string name="assistant_caller_note">What callers should hear (optional)</string>
+    <string name="assistant_note_meeting">I\'m in a meeting</string>
+    <string name="assistant_note_driving">I\'m driving</string>
+    <string name="assistant_note_busy">I\'ll call back soon</string>
+    <string name="assistant_voice">Assistant voice</string>
+    <string name="assistant_voice_female">Female</string>
+    <string name="assistant_voice_male">Male</string>
+    <string name="assistant_profile_saved">Saved. Callers will hear: \"This is %1$s\'s assistant.\"</string>
+    <string name="assistant_turn_on">Turn on my assistant</string>
+    <string name="assistant_turn_off">Turn off</string>
+    <string name="assistant_one_tap_progress">Setting up %1$d of %2$d… Your phone will show your operator\'s reply each time.</string>
+    <string name="assistant_one_tap_done">Done. Did your phone show \"successful\" each time?</string>
+    <string name="assistant_one_tap_failed">Your phone didn\'t allow this. Open your phone\'s Settings → Calls → Call forwarding, or try again.</string>
 </resources>
