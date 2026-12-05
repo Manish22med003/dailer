@@ -1,4 +1,40 @@
-# READY: 1.1.0 (5)
+# ▶ B6 FIRST (owner, 2026-12-05): finish these, then REBUILD 1.1.0 (5), the same versionCode, overwriting release/1.1.0-5
+
+The owner hasn't signed or uploaded vc5 yet, so it is still one build. The owner's no-regressions rule applies (see below):
+separate code, nothing that works today changes, all default-off, no new permissions.
+
+**B6.1:** the rest of the B5 spec added after you started: the routing switches (waiting / first-time / unknown callers
+via `ProtectionScreeningService` reject + busy forwarding; emergency, favourites and always-ring never redirected),
+**Ask my assistant to call** (outbound), **Assistant notes** (in/out, filters, Save to contact notes), and
+`GET /api/assistant/config` filling the number. All exact in the B5 spec section further down; agent designs are in
+`docs/SARVAM_AGENTS.md`.
+
+**B6.2: Google Play Billing for the AI Assistant (owner pricing, 2026-12-05):**
+- **One plan only:** subscription `ai_assistant_monthly`, **₹999/month**, includes the assistant number, **100 minutes per month**
+  and **Pro** (while it's active, `isPro()` is true, with no separate Pro purchase needed).
+- **Extra minutes:** consumable packs at ₹10/min: `minutes_30` ₹300, `minutes_60` ₹600, `minutes_120` ₹1,200. Prepaid; the
+  service pauses at 0 minutes.
+- Play Billing Library (latest stable). Purchase screens in Settings → Call assistant → **Plans**. Show the remaining
+  minutes and the renewal date from `GET /api/assistant/config` (`minutes_left`, `status`, `renews_at`).
+- **The server verifies every purchase:** send `{productId, purchaseToken}` to `POST /api/assistant/purchase`; acknowledge
+  (subscriptions) or consume (packs) **only after the server returns 200**.
+- **Sales gate:** show Plans only when `/api/assistant/config` returns `"sales_open": true`. Until the server and
+  Play products exist, Plans is hidden. Then nothing can be bought that can't be delivered, and Play doesn't
+  auto-refund unacknowledged purchases.
+- `status` handling: `active` → normal; `paused_unpaid` → banner "Payment failed: your assistant is paused. Fix payment in
+  Google Play" with a link to Play's subscription page; `paused_no_minutes` → "Out of minutes" with Buy minutes;
+  `released` → "Your assistant number was released. Subscribe to get a new one."
+- The app permission `com.android.vending.BILLING` (added by the Billing Library) is the **only** permission change
+  allowed. List it in the build notes.
+- Tests: the product list, the sales-gate hidden/shown states, ack-only-after-server-200, every status banner,
+  and that `isPro()` is true with an active `ai_assistant_monthly`.
+
+**Server side (later, not in this build), for reference:** customer numbers live in the GCC ERA Sarvam workspace (owner's
+decision for customers), with one number per customer and one shared agent that gets `owner_name` per call. Payment failure
+→ **pause immediately**; payment recovered → resume; after 30 days unpaid → release the number. Play real-time developer
+notifications drive this.
+
+# 1.1.0 (5) first pass (B1–B5): done and verified. B6 in progress; the rebuild will overwrite release/1.1.0-5
 
 Files are in `release/1.1.0-5/` (unsigned; the owner signs on the PC). Built with
 `-PappVersionCode=5 -PappVersionName=1.1.0 -Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true`, plus `:wear:bundleRelease` (wear 100005).
@@ -118,22 +154,49 @@ The owner signs on the PC (`sign-dailer-5.cmd`) and replaces vc4 in the same rel
 
 1. **Settings → Call assistant** (new row, Pro feature; `isPro()` is true in 1.x). Off by default.
    - "Assistant number" field (E.164, validated; the owner types their own Sarvam number; **never hard-code a number**).
+   - **Customer-ready (so no rework later):** on opening the page, if signed in, call `GET https://dailer.giantrock.org/api/assistant/config` (Bearer Firebase ID token). Response `{"number":"+91…","status":"active|trial|expired","minutes_left":60}` → fill the number field read-only and show status and minutes. On 404/503/network error, fall back silently to the typed number. Test both paths.
    - Per SIM, three switches: **No answer** (after 20 s), **Busy**, **Unreachable**.
    - Turning a switch on dials the operator code through the chosen SIM with `TelecomManager.placeCall(Uri.fromParts("tel", code, null), extras with PhoneAccountHandle)`:
      on `**61*<num>*11*20#`, `**67*<num>#`, `**62*<num>#`; off `##61#`, `##67#`, `##62#`. **Never `##002#`.**
      Show the operator's reply (the MMI result), and keep the switch state only after you confirm it.
    - A "Check status" button (`*#61#`, `*#67#`, `*#62#`). A short explainer: "Calls you miss go to your AI assistant. Your operator may charge for forwarded calls."
    - Turning the whole feature off clears all three per SIM.
-2. **Assistant messages** screen, reached from the Call assistant page and from a chip on Recents' missed-call strip when there are unread messages:
+   - **Routing switches (owner, 2026-12-05), each one on/off, all OFF by default.** Shown as "Send to my assistant":
+     | Switch | How it works |
+     |---|---|
+     | Unanswered calls | Operator `**61*` (above) |
+     | When I'm busy / I decline | Operator `**67*` (above) |
+     | Phone off / no signal | Operator `**62*` (above) |
+     | **Waiting calls** (a 2nd call while on a call) | The app rejects the waiting call, so the operator's busy forwarding sends it to the assistant. Needs "busy" on; the switch is disabled with a hint otherwise |
+     | **First-time callers** (number never seen in the call log or contacts) | `ProtectionScreeningService` rejects the call (`setRejectCall(true)`, no notification, logged in Recents as "Sent to assistant"), so busy forwarding takes it. Needs "busy" on |
+     | **Unknown numbers** (not in contacts) | Same mechanism. Needs "busy" on |
+     | **Calls to my assistant number** (direct and callbacks) | Server/agent side only. The app sends the flag in `PUT /api/assistant/settings`; nothing local |
+     The screening change must be **one isolated check at the start of the existing decision**, behind these switches. With
+     the switches off, screening behaves **exactly** as in vc4: add a test proving the default path is unchanged. Emergency
+     numbers, favourites and contacts marked "always ring" are never redirected.
+   - The app sends the switch state to `PUT https://dailer.giantrock.org/api/assistant/settings` (best effort; 404 is ignored).
+2. **Ask my assistant to call** (outbound): a button on the contact page and call details, and in the keypad's ⋮ menu.
+   A sheet asks for: purpose (Deliver a message / Ask a question / Confirm appointment / Reschedule / Running late /
+   Custom), the message in the owner's own words, "Need a reply?" (switch), language (Hindi/English). **Confirm**, then
+   `POST https://dailer.giantrock.org/api/assistant/call` with `{to, contact_name, purpose, message, reply_needed, language}`
+   (Bearer Firebase ID token). Show "Your assistant is calling <name>…"; the result shows up as an Assistant note.
+   On 404/503: "Assistant calling isn't set up yet." Outbound only to the number picked, one call at a time; never bulk.
+   Agent definitions: `docs/SARVAM_AGENTS.md`.
+3. **Assistant notes** (the review screen; this replaces "Assistant messages" below and keeps the same endpoint and
+   contract, plus fields `direction` (inbound|outbound), `kind` (forwarded|callback|direct|outbound), `category`,
+   `summary`, `reply`, `reached`, `callback_number`). Filters: All / Inbound / Outbound / Urgent. Extra button
+   **Save to contact notes** (adds the summary as a private note on that contact; the switch "Save assistant notes to
+   contacts automatically" is off by default).
+4. **Assistant messages** screen, reached from the Call assistant page and from a chip on Recents' missed-call strip when there are unread messages:
    - Gets `GET https://dailer.giantrock.org/api/assistant/messages?since=<iso>` with `Authorization: Bearer <Firebase ID token>`. It needs Google sign-in; when not signed in, show "Sign in to see messages".
    - Response contract (the server will match it exactly):
      `{"messages":[{"id":"…","caller":"+91…","agent_number":"+91…","started_at":"ISO","duration_s":42,"caller_name":"…","reason":"…","callback_time":"…","urgent":false,"transcript":[{"role":"agent|user","text":"…"}]}]}`.
      A 404/503 or network error shows "Assistant messages aren't set up yet". It must never crash or block anything.
    - Each item: caller name (or contact name looked up by `caller` locally) and number, reason, callback time, an urgent badge, time and a transcript (expandable). Buttons **Call back**, **Message**, **Delete** (local hide).
    - Fetch on screen open, plus a WorkManager periodic job every 30 min (unmetered or any network, battery not low) that posts a **local** notification "AI took a message from <name>" for new items. Store the last-seen id in DataStore.
-3. The privacy policy text change is done on the website by the PC session. Add one line to `docs/PRIVACY.md`: "Call assistant (optional): forwarded callers speak to a Sarvam AI agent; their message is stored on GIANT ROCK's server for 30 days and shown in the app."
-4. Tests: operator-code builder (per type, on/off, E.164, never `##002#`), JSON parsing of the contract (including missing fields), and the 404 → "not set up" state.
-5. The server side (`/api/assistant/messages` and the Sarvam webhook) is **not** in this build. Don't write server code here.
+5. The privacy policy text change is done on the website by the PC session. Add one line to `docs/PRIVACY.md`: "Call assistant (optional): forwarded callers speak to a Sarvam AI agent; their message is stored on GIANT ROCK's server for 30 days and shown in the app."
+6. Tests: operator-code builder (per type, on/off, E.164, never `##002#`), JSON parsing of the contract (including missing fields), the 404 → "not set up" state, the routing rules (first-time/unknown/waiting; emergency, favourites and always-ring never redirected), and that the default screening path is unchanged.
+7. The server side (`/api/assistant/*`, the on-start hook and the Sarvam webhook) is **not** in this build. Don't write server code here.
 
 Then: `testDebugUnitTest lintDebug`, build vc5, push. Exact file names (the PC script expects them): `release/1.1.0-5/git-dailer-1.1.0-5-unsigned.aab`, `git-dailer-1.1.0-5-unsigned.apk`, `git-dailer-wear-1.1.0-100005-unsigned.aab`, `mapping.zip`, `mapping-wear.txt`. Write in this section exactly what was fixed.
 

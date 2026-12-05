@@ -75,3 +75,12 @@ the summary. The webhook is signed with `Sarvam-Signature` (HMAC-SHA256 of `time
 - Next: the owner creates a personal Sarvam workspace, rents a personal number and connects MCP with the personal
   login. Then the agent is rebuilt there (same greeting, prompt and variables), and the paused GCC ERA copy is
   deleted with the owner's OK. Forwarding codes are set only after that.
+## Customer business decisions (owner, 2026-12-05)
+
+- **Customers** go in the existing **GCC ERA Sarvam workspace**, as new Git Dailer resources only; GCC ERA's own
+  agents, deployments and numbers are never touched. The owner's **personal** assistant stays separate (a personal workspace).
+- **One number per customer** and **one shared agent**; the server passes owner_name per call ("This is Rahul's assistant").
+- **Price:** one plan, **AI Assistant ₹999/month** = number + 100 minutes/month + Pro included (no ₹299/year Pro while active).
+  Extra minutes are prepaid packs at **₹10/min** (30/60/120 minutes). Google Play Billing in the app.
+- **Non-payment:** service **paused immediately**, resumed as soon as payment succeeds; the number is kept 30 days, then released.
+- Our cost per active customer ≈ ₹59 number + 100 min × ≈₹4.60 = **≈₹519/month**, against ₹999 minus Play's 15% and GST.
