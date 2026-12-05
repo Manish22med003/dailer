@@ -173,6 +173,11 @@ internal fun AboutPage(onBack: () -> Unit, appVersion: String, onLicences: () ->
                 DialerRow(stringResource(R.string.version), trailing = { Text(appVersion, color = DialerTheme.colors.textSecondary, style = DialerTheme.typography.callout) })
                 RowSeparator(inset = 16.dp)
                 SettingsNavRow(stringResource(R.string.licences), onLicences)
+                RowSeparator(inset = 16.dp)
+                val context = androidx.compose.ui.platform.LocalContext.current
+                SettingsNavRow(stringResource(R.string.privacy_policy), { com.gitdailer.core.common.Links.open(context, com.gitdailer.core.common.Links.PRIVACY) })
+                RowSeparator(inset = 16.dp)
+                SettingsNavRow(stringResource(R.string.delete_account_data), { com.gitdailer.core.common.Links.open(context, com.gitdailer.core.common.Links.DELETE_ACCOUNT) })
             }
         }
         item { Spacer(Modifier.height(12.dp)) }

@@ -142,7 +142,7 @@ internal fun stageLabel(c: Conversation): String? = when (c.stage) {
     Stage.DECODING -> stringResource(R.string.memory_stage_decoding)
     Stage.TRANSCRIBING -> stringResource(R.string.memory_stage_transcribing, c.stageDetail.orEmpty())
     Stage.SUMMARISING -> stringResource(R.string.memory_stage_summarising)
-    Stage.FAILED -> stringResource(if (c.stageDetail == "unreadable") R.string.memory_stage_unreadable else R.string.memory_stage_failed)
+    Stage.FAILED -> stringResource(when (c.stageDetail) { "unreadable" -> R.string.memory_stage_unreadable; com.gitdailer.feature.memory.pipeline.MemoryProcessor.TRANSCRIBE_FAILED -> R.string.memory_stage_transcribe_failed; else -> R.string.memory_stage_failed })
     Stage.UNSUPPORTED -> stringResource(if (c.stageDetail == "language") R.string.memory_stage_language else R.string.memory_stage_unsupported)
     Stage.NO_SPEECH -> stringResource(R.string.memory_stage_nospeech)
     Stage.NONE, Stage.DONE -> null

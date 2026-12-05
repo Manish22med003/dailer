@@ -15,6 +15,8 @@ import com.gitdailer.domain.memory.summaryFromJson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,14 +59,15 @@ class ConversationRepository @Inject constructor(
         f.state == "CONFIRMED", f.pinned)
 
     // ---- Reading
-    fun observeConversations(): Flow<List<Conversation>> = dao.observeAll().map { l -> l.map(::toModel) }
-    fun observeConversation(id: Long): Flow<Conversation?> = dao.observeConversation(id).map { it?.let(::toModel) }
-    fun observeForContact(key: String): Flow<List<Conversation>> = dao.observeForContact(key).map { l -> l.map(::toModel) }
+    // Decryption runs off the main thread (.flowOn): these re-emit after every processing step.
+    fun observeConversations(): Flow<List<Conversation>> = dao.observeAll().map { l -> l.map(::toModel) }.flowOn(Dispatchers.Default)
+    fun observeConversation(id: Long): Flow<Conversation?> = dao.observeConversation(id).map { it?.let(::toModel) }.flowOn(Dispatchers.Default)
+    fun observeForContact(key: String): Flow<List<Conversation>> = dao.observeForContact(key).map { l -> l.map(::toModel) }.flowOn(Dispatchers.Default)
     suspend fun conversation(id: Long): Conversation? = dao.conversation(id)?.let(::toModel)
     suspend fun entity(id: Long): ConversationEntity? = dao.conversation(id)
-    fun observeTranscript(id: Long): Flow<List<TranscriptLine>> = dao.observeSegments(id).map { l -> l.map(::line) }
+    fun observeTranscript(id: Long): Flow<List<TranscriptLine>> = dao.observeSegments(id).map { l -> l.map(::line) }.flowOn(Dispatchers.Default)
     suspend fun transcript(id: Long): List<TranscriptLine> = dao.segments(id).map(::line)
-    fun observeSummary(id: Long): Flow<ConversationSummary?> = dao.observeSummary(id).map { s -> s?.let { dec(it.jsonEnc) }?.let(::summaryFromJson) }
+    fun observeSummary(id: Long): Flow<ConversationSummary?> = dao.observeSummary(id).map { s -> s?.let { dec(it.jsonEnc) }?.let(::summaryFromJson) }.flowOn(Dispatchers.Default)
     suspend fun summary(id: Long): ConversationSummary? = dao.summary(id)?.let { dec(it.jsonEnc) }?.let(::summaryFromJson)
     fun observeActions(id: Long): Flow<List<ActionItem>> =
         combine(dao.observeActions(id), dao.observeConversation(id)) { a, c -> a.map { action(it, c) } }

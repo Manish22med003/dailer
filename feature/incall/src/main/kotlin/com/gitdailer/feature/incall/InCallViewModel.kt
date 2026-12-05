@@ -118,8 +118,24 @@ class InCallViewModel @Inject constructor(
         viewModelScope.launch { placer.place(c.number, c.simKey, c.lookupKey) }
     }
 
+    /**
+     * Declines with a text. Telecom sends it itself when the phone's SMS app supports "respond via
+     * message"; otherwise (common on OnePlus and others) the call is declined and the SMS app opens
+     * with the text filled in, so the user only taps Send. No SMS permission is needed either way.
+     */
+    fun declineWithMessage(c: CallSnapshot, text: String) {
+        if (c.canRespondViaText) { controller.reject(c.id, text); return }
+        controller.reject(c.id)
+        runCatching {
+            context.startActivity(
+                android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + android.net.Uri.encode(c.number)))
+                    .putExtra("sms_body", text).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onFailure { com.gitdailer.core.common.AppLog.w("no sms app for reply", it) }
+    }
+
     fun replyWith(c: CallSnapshot, r: SmartReply) {
-        controller.reject(c.id, r.text)
+        declineWithMessage(c, r.text)
         val at = r.remindAt ?: return
         viewModelScope.launch {
             reminders.remindToCallBack(c.number, c.displayName, c.lookupKey, (at - System.currentTimeMillis()).coerceAtLeast(60_000), note = r.text)

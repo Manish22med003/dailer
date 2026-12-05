@@ -39,6 +39,8 @@
     <string name="keypad_circle">Circles</string>
     <string name="keypad_squircle">Rounded squares</string>
     <string name="haptics">Haptic feedback</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="delete_account_data">Delete account and data</string>
     <string name="voice_answer">Answer by voice</string>
     <string name="one_handed">One-handed keypad</string>
     <string name="one_handed_off">Off</string>

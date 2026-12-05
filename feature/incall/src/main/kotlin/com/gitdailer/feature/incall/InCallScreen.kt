@@ -144,7 +144,8 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
                     )
                 } else if (controls.showIncoming) {
                     IncomingActions(
-                        canReply = controls.canRespondViaText,
+                        // Shown for every real number: without Telecom's text support the SMS app finishes the reply.
+                        canReply = !primary.isHidden && primary.number.isNotBlank() && !primary.isEmergency,
                         canRemind = !primary.isHidden && primary.number.isNotBlank(),
                         onReply = { replySheet = true },
                         onRemind = { remindSheet = true },
@@ -475,7 +476,7 @@ private fun QuickReplySheet(vm: InCallViewModel, c: CallSnapshot, onDismiss: () 
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.quick_reply_title)) },
             text = { OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth(), minLines = 2) },
-            confirmButton = { TextButton(onClick = { vm.controller.reject(c.id, text.trim()); onDismiss() }, enabled = text.isNotBlank()) { Text(stringResource(R.string.send)) } },
+            confirmButton = { TextButton(onClick = { vm.declineWithMessage(c, text.trim()); onDismiss() }, enabled = text.isNotBlank()) { Text(stringResource(R.string.send)) } },
             dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
         )
         return
@@ -489,7 +490,7 @@ private fun QuickReplySheet(vm: InCallViewModel, c: CallSnapshot, onDismiss: () 
                 vm.replyWith(c, r)
             }
         } +
-            texts.map { t -> SheetAction(t, DialerIcons.Message) { vm.controller.reject(c.id, t) } } +
+            texts.map { t -> SheetAction(t, DialerIcons.Message) { vm.declineWithMessage(c, t) } } +
             SheetAction(stringResource(R.string.custom_message), DialerIcons.Edit) { custom = true },
     ) { if (!custom) onDismiss() }
 }

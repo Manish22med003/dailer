@@ -476,7 +476,7 @@ private fun androidx.navigation.NavGraphBuilder.memoryGraph(nav: NavHostControll
         )
     }
     composable(MemoryRoutes.CONVERSATION, arguments = listOf(navArgument("id") { type = NavType.LongType }, navArgument("at") { type = NavType.LongType; defaultValue = 0L })) {
-        ConversationScreen(onBack = { nav.popBackStack() })
+        ConversationScreen(onBack = { nav.popBackStack() }, onSettings = { nav.navigate(MemoryRoutes.SETTINGS) })
     }
     composable(MemoryRoutes.RECORDER, arguments = listOf("source", "key", "name", "number").map(str)) {
         RecorderScreen(onClose = { nav.popBackStack() }, onOpen = { id -> nav.popBackStack(); nav.navigate(MemoryRoutes.conversation(id)) })

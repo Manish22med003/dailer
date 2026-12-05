@@ -64,6 +64,7 @@ class RecordingManager @Inject constructor(
     private val storage: AudioStorageManager,
     private val repo: ConversationRepository,
     private val capability: RecordingCapabilityDetector,
+    private val processing: dagger.Lazy<ProcessingScheduler>,
 ) {
     private val _state = MutableStateFlow<RecState>(RecState.Idle)
     val state: StateFlow<RecState> = _state.asStateFlow()
@@ -171,9 +172,14 @@ class RecordingManager @Inject constructor(
                     } else if (isCall) capability.record(InCallCapability.MIC_ALLOWED)
                 }
                 if (stopping) {
-                    val i = codec.dequeueInputBuffer(10_000)
-                    if (i >= 0) codec.queueInputBuffer(i, 0, 0, samples * 1_000_000 / rate, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                    drain(codec, info, out, untilEos = true)
+                    // Keep trying until end-of-stream is queued (draining frees input buffers), or drain never ends.
+                    var queued = false
+                    for (attempt in 0 until 200) {
+                        val i = codec.dequeueInputBuffer(10_000)
+                        if (i >= 0) { codec.queueInputBuffer(i, 0, 0, samples * 1_000_000 / rate, MediaCodec.BUFFER_FLAG_END_OF_STREAM); queued = true; break }
+                        drain(codec, info, out, untilEos = false)
+                    }
+                    if (queued) drain(codec, info, out, untilEos = true)
                     outcome = RecState.Finished(id)
                     break
                 }
@@ -194,6 +200,8 @@ class RecordingManager @Inject constructor(
                 outcome is RecState.Finished && durationMs >= 500 -> {
                     runCatching { out.writer.close() }
                     repo.finishRecording(id, durationMs, out.file.length(), analyzer.finish().waveform(), interrupted = false)
+                    // Queue it here too: the service may already be gone (stopped by Android) when this lands.
+                    runCatching { processing.get().enqueue(id) }
                 }
                 else -> {
                     // Silenced, failed or too short: delete it rather than keep an empty or fake recording.

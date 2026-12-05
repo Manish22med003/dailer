@@ -26,6 +26,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.time.Instant
 import javax.inject.Inject
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Singleton
 
 /**
@@ -53,7 +54,12 @@ class MemoryProcessor @Inject constructor(
         return try { context.getSystemService(TelecomManager::class.java)?.isInCall == true } catch (_: SecurityException) { false }
     }
 
-    suspend fun process(id: Long, isStopped: () -> Boolean = { false }): Outcome {
+    /** One conversation at a time: the speech engines are shared, and two workers would fight over them. */
+    private val processing = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun process(id: Long, isStopped: () -> Boolean = { false }): Outcome = processing.withLock { processOne(id, isStopped) }
+
+    private suspend fun processOne(id: Long, isStopped: () -> Boolean): Outcome {
         val e = repo.entity(id) ?: return Outcome.DONE
         if (e.recording) return Outcome.RETRY_LATER
         if (inCall()) return Outcome.RETRY_LATER
@@ -94,34 +100,45 @@ class MemoryProcessor @Inject constructor(
             var engineIdx = 0
             var next = job.nextUtterance
             var languageMissing = false
+            val misses = mutableMapOf<String, Int>()
+            AppLog.i("memory asr: engines=${engines.joinToString { it.name }} lang=$lang utterances=${plan.size}")
             while (next < plan.size) {
                 if (isStopped()) { asr.closeAll(); return Outcome.RETRY_LATER }
                 if (inCall()) { asr.closeAll(); return Outcome.RETRY_LATER }
-                val engine = engines[engineIdx]
                 repo.setStage(id, Stage.TRANSCRIBING, "${next + 1}/${plan.size}")
                 val u = plan[next]
-                val r = engine.recognise(lang) { out ->
+                val feed: (java.io.OutputStream) -> Unit = { out ->
                     EncryptedMediaDataSource(storage.openReader(path, key)).use { src ->
                         PcmDecoder.decode(src, u.span.startMs, u.span.endMs) { mono, _, n ->
                             val bb = ByteBuffer.allocate(n * 2).order(ByteOrder.LITTLE_ENDIAN); bb.asShortBuffer().put(mono, 0, n); out.write(bb.array())
                         }
                     }
                 }
+                // The utterance has speech energy (it is a voice span), so an empty answer means the engine
+                // failed, not silence: try the other engines on the same utterance and keep the one that works.
+                var r = engines[engineIdx].recognise(lang, feed)
+                if (r !is UtteranceResult.Text) {
+                    AppLog.w("memory asr: ${engines[engineIdx].name} gave $r on ${next + 1}/${plan.size}")
+                    for (j in engines.indices) {
+                        if (j == engineIdx) continue
+                        val r2 = engines[j].recognise(lang, feed)
+                        if (r2 is UtteranceResult.Text) { engines[engineIdx].close(); engineIdx = j; r = r2; break }
+                        if (r is UtteranceResult.LanguageUnavailable) r = r2
+                    }
+                }
                 when (r) {
                     is UtteranceResult.Text -> repo.appendLines(id, listOf(TranscriptLine(0, next, u.span.startMs, u.span.endMs, u.speaker, u.confidence, r.r.text, r.r.confidence, false)))
-                    UtteranceResult.LanguageUnavailable -> {
-                        // This engine lacks the language: try the next one on the same utterance.
-                        if (engineIdx + 1 < engines.size) { engines[engineIdx].close(); engineIdx++; continue }
-                        languageMissing = true; break
-                    }
-                    else -> Unit
+                    UtteranceResult.LanguageUnavailable -> { languageMissing = true; break }
+                    else -> misses.merge(engines[engineIdx].name, 1, Int::plus)
                 }
                 next++
                 repo.saveJob(job.copy(nextUtterance = next, updatedAt = System.currentTimeMillis()))
             }
             asr.closeAll()
+            AppLog.i("memory asr: done lines=${repo.transcript(id).size} misses=$misses")
             if (languageMissing) { repo.setStage(id, Stage.UNSUPPORTED, "language"); repo.clearJob(id); return Outcome.DONE }
-            if (repo.transcript(id).isEmpty()) { repo.setStage(id, Stage.NO_SPEECH); repo.clearJob(id); return Outcome.DONE }
+            // Voice was detected, so nothing transcribed means the engines couldn't read it, not "no speech".
+            if (repo.transcript(id).isEmpty()) { repo.setStage(id, Stage.FAILED, TRANSCRIBE_FAILED); repo.clearJob(id); return Outcome.DONE }
             summarise(id)
             repo.clearJob(id)
             return Outcome.DONE
@@ -176,6 +193,9 @@ class MemoryProcessor @Inject constructor(
     data class Planned(val span: Span, val speaker: Int, val confidence: Float)
 
     companion object {
+        /** stageDetail when voice was found but no engine could transcribe it. */
+        const val TRANSCRIBE_FAILED = "transcribe"
+
         fun parsePlan(plan: String): List<Planned> = plan.split(';').filter { it.isNotBlank() }.map { p ->
             val f = p.split(',')
             Planned(Span(f[0].toLong(), f[1].toLong()), f[2].toInt(), f[3].toFloat())

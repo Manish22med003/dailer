@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -97,6 +98,11 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
             textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.onboarding_body), style = DialerTheme.typography.body, color = colors.textSecondary, textAlign = TextAlign.Center)
+        val linkContext = androidx.compose.ui.platform.LocalContext.current
+        Text(stringResource(R.string.onboarding_privacy), style = DialerTheme.typography.footnote, color = colors.accent,
+            modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) { com.gitdailer.core.common.Links.open(linkContext, com.gitdailer.core.common.Links.PRIVACY) }
+                .padding(8.dp))
         Spacer(Modifier.height(32.dp))
 
         val roleAvailable = vm.roleAvailable()

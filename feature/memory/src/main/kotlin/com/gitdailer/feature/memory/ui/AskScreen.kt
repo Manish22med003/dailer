@@ -71,7 +71,8 @@ class AskViewModel @Inject constructor(
     fun ask() {
         val q = question.value.trim().takeIf { it.length >= 2 } ?: return
         job?.cancel()
-        job = viewModelScope.launch {
+        lateinit var mine: Job
+        mine = viewModelScope.launch {
             busy.value = true
             try {
                 val base = withContext(Dispatchers.Default) {
@@ -83,8 +84,9 @@ class AskViewModel @Inject constructor(
                     val out = runCatching { ai.complete(Answerer.aiPrompt(q, base.citations), timeoutMs = 20_000) }.getOrNull()
                     Answerer.acceptAi(out, base.citations)?.let { answer.value = base.copy(headline = it, aiWritten = true) }
                 }
-            } finally { busy.value = false }
+            } finally { if (job === mine) busy.value = false }
         }
+        job = mine
     }
 }
 
@@ -108,7 +110,7 @@ fun AskScreen(onBack: () -> Unit, onOpen: (conversationId: Long, atMs: Long) -> 
             val ans = a ?: return@LazyColumn
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(18.dp)).background(colors.surface).padding(16.dp)) {
-                    Text(if (ans.found) ans.headline else stringResource(R.string.memory_ask_none), style = DialerTheme.typography.body, color = colors.textPrimary)
+                    Text(ans.headline.ifBlank { stringResource(R.string.memory_ask_none) }, style = DialerTheme.typography.body, color = colors.textPrimary)
                     if (ans.aiWritten) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(DialerIcons.Sparkle, null, tint = colors.accent, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))

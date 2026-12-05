@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -57,9 +58,12 @@ class RecordingService : Service() {
     }
 
     private fun observe() = scope.launch {
-        manager.state.collectLatest { s ->
+        // Only re-post the notification when what it shows changes (not on every level update).
+        manager.state.distinctUntilChanged { a, b -> a is RecState.Recording && b is RecState.Recording && a.source == b.source && a.paused == b.paused }
+            .collectLatest { s ->
             when (s) {
-                is RecState.Recording -> getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification(s.source, s.paused))
+                is RecState.Recording -> getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID,
+                    notification(s.source, s.paused, System.currentTimeMillis() - s.elapsedMs))
                 is RecState.Finished -> { processing.enqueue(s.conversationId); finish() }
                 RecState.Silenced, is RecState.Failed -> finish()
                 RecState.Idle -> Unit
@@ -91,7 +95,7 @@ class RecordingService : Service() {
     private fun action(a: String, req: Int) = PendingIntent.getService(this, req, Intent(this, RecordingService::class.java).setAction(a),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-    private fun notification(source: Source, paused: Boolean): Notification {
+    private fun notification(source: Source, paused: Boolean, since: Long = System.currentTimeMillis()): Notification {
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
             PendingIntent.getActivity(this, 0, it.putExtra(EXTRA_OPEN_RECORDER, true), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
@@ -105,6 +109,8 @@ class RecordingService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setUsesChronometer(!paused)
+            .setWhen(since)
+            .setShowWhen(!paused)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(open)

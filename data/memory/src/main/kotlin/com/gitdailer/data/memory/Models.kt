@@ -40,7 +40,8 @@ data class Conversation(
     override fun equals(other: Any?) = other is Conversation && other.id == id && other.title == title && other.stage == stage &&
         other.favourite == favourite && other.pinned == pinned && other.archived == archived && other.important == important &&
         other.note == note && other.meSpeaker == meSpeaker && other.contactKey == contactKey && other.hasAudio == hasAudio &&
-        other.stageDetail == stageDetail && other.retention == retention && other.durationMs == durationMs && other.contactName == contactName
+        other.stageDetail == stageDetail && other.retention == retention && other.durationMs == durationMs && other.contactName == contactName &&
+        other.language == language && other.speakers == speakers && other.interrupted == interrupted && other.waveform.contentEquals(waveform)
     override fun hashCode() = id.hashCode()
 }
 

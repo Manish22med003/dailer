@@ -48,7 +48,8 @@ object PcmDecoder {
         val ex = MediaExtractor()
         var codec: MediaCodec? = null
         try {
-            ex.setDataSource(source)
+            // Only a file with no readable audio is "unreadable"; codec or I/O hiccups are retried.
+            try { ex.setDataSource(source) } catch (e: Exception) { throw Unreadable(e.message ?: "no audio") }
             val track = audioTrack(ex)
             ex.selectTrack(track)
             val format = ex.getTrackFormat(track)
@@ -101,9 +102,7 @@ object PcmDecoder {
                 }
             }
             return delivered
-        } catch (e: InterruptedException) { throw e } catch (e: Unreadable) { throw e }
-        catch (e: Exception) { throw Unreadable(e.message ?: "decode failed") }
-        finally {
+        } finally {
             runCatching { codec?.stop() }; runCatching { codec?.release() }; ex.release()
         }
     }

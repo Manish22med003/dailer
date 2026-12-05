@@ -73,7 +73,7 @@ class MemoryScheduler @Inject constructor(@ApplicationContext private val contex
         val req = OneTimeWorkRequestBuilder<ProcessConversationWorker>()
             .setInputData(workDataOf(ProcessConversationWorker.KEY_ID to conversationId))
             .setConstraints(Constraints.Builder().setRequiresStorageNotLow(true).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
             .addTag(TAG)
             .build()
         wm.enqueueUniqueWork("memory-process-$conversationId", ExistingWorkPolicy.KEEP, req)
@@ -83,7 +83,7 @@ class MemoryScheduler @Inject constructor(@ApplicationContext private val contex
     fun restart(conversationId: Long) {
         val req = OneTimeWorkRequestBuilder<ProcessConversationWorker>()
             .setInputData(workDataOf(ProcessConversationWorker.KEY_ID to conversationId))
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).addTag(TAG).build()
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS).addTag(TAG).build()
         wm.enqueueUniqueWork("memory-process-$conversationId", ExistingWorkPolicy.REPLACE, req)
     }
 

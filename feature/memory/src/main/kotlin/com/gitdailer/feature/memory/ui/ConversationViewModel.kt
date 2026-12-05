@@ -79,7 +79,10 @@ class ConversationViewModel @Inject constructor(
                 val e = repo.entity(id)
                 val path = e?.audioPath
                 if (has && path != null && e.audioKey != null && !e.recording && path != loadedPath) {
-                    loadedPath = path; player.load(path, e.audioKey!!)
+                    loadedPath = path
+                    val k = e.audioKey!!
+                    // prepare() reads and decrypts the file: keep it off the main thread.
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { player.load(path, k) }
                     if (startAt > 0) { player.seekTo(startAt); startAt = 0 }
                 } else if (!has && loadedPath != null) { loadedPath = null; player.release() }
             }
@@ -88,6 +91,7 @@ class ConversationViewModel @Inject constructor(
 
     // Playback
     fun toggle() = player.toggle()
+    fun pause() = player.pause()
     fun seekTo(ms: Long) = player.seekTo(ms)
     fun skip(ms: Long) = player.skip(ms)
     fun setSpeed(s: Float) = player.setSpeed(s)

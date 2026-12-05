@@ -78,6 +78,7 @@ import com.gitdailer.domain.memory.Party
 import com.gitdailer.domain.memory.RetentionMode
 import com.gitdailer.domain.memory.SummaryOrigin
 import com.gitdailer.domain.memory.UNCERTAIN_BELOW
+import com.gitdailer.feature.memory.pipeline.MemoryProcessor
 import com.gitdailer.feature.memory.R
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -87,16 +88,30 @@ import java.time.ZoneOffset
 
 /** One conversation: player, summary A–K, transcript, actions, notes. */
 @Composable
-fun ConversationScreen(onBack: () -> Unit, vm: ConversationViewModel = hiltViewModel()) {
+fun ConversationScreen(onBack: () -> Unit, onSettings: () -> Unit = {}, vm: ConversationViewModel = hiltViewModel()) {
+    // Deleting closes the screen from two places (the delete callback and the vanished row): leave only once.
+    val leave = androidx.compose.runtime.remember(onBack) { var left = false; { if (!left) { left = true; onBack() } } }
+    ConversationScreenBody(leave, onSettings, vm)
+}
+
+@Composable
+private fun ConversationScreenBody(onBack: () -> Unit, onSettings: () -> Unit, vm: ConversationViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(s.loaded, s.conversation) { if (s.loaded && s.conversation == null) onBack() }
-    MemoryGate(s.locked) { s.conversation?.let { ConversationContent(s, it, vm, onBack) } }
+    // Stop playback when the screen is left (another screen, Home, or the phone locks).
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) vm.pause() }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
+    MemoryGate(s.locked) { s.conversation?.let { ConversationContent(s, it, vm, onBack, onSettings) } }
 }
 
 private enum class Sheet { NONE, MORE, RETENTION, LANGUAGE }
 
 @Composable
-private fun ConversationContent(s: ConversationState, c: Conversation, vm: ConversationViewModel, onBack: () -> Unit) {
+private fun ConversationContent(s: ConversationState, c: Conversation, vm: ConversationViewModel, onBack: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     val colors = DialerTheme.colors
     val scope = rememberCoroutineScope()
@@ -140,7 +155,7 @@ private fun ConversationContent(s: ConversationState, c: Conversation, vm: Conve
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             }
             if (c.interrupted) item { Banner(DialerIcons.Warning, stringResource(R.string.memory_interrupted), tone = BannerTone.Warning) }
-            item { StageCard(c, vm::processAgain) }
+            item { StageCard(c, vm::processAgain, onSettings) }
             if (c.speakers >= 2 && c.meSpeaker == null && s.transcript.isNotEmpty()) item { WhichVoice(c, names, vm::setMeSpeaker) }
             item {
                 Spacer(Modifier.height(8.dp))
@@ -219,13 +234,13 @@ private fun speakerNames(c: Conversation): (Int) -> String {
 }
 
 @Composable
-private fun StageCard(c: Conversation, onRetry: () -> Unit) {
+private fun StageCard(c: Conversation, onRetry: () -> Unit, onSettings: () -> Unit) {
     val colors = DialerTheme.colors
     val label = stageLabel(c) ?: return
     val body = when (c.stage) {
         Stage.UNSUPPORTED -> stringResource(if (c.stageDetail == "language") R.string.memory_language_body else R.string.memory_unsupported_body)
         Stage.NO_SPEECH -> stringResource(R.string.memory_nospeech_body)
-        Stage.FAILED -> stringResource(R.string.memory_failed_body)
+        Stage.FAILED -> stringResource(if (c.stageDetail == MemoryProcessor.TRANSCRIBE_FAILED) R.string.memory_transcribe_failed_body else R.string.memory_failed_body)
         else -> stringResource(R.string.memory_processing_body)
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp))
@@ -237,9 +252,13 @@ private fun StageCard(c: Conversation, onRetry: () -> Unit) {
         }
         Spacer(Modifier.height(4.dp))
         Text(body, style = DialerTheme.typography.footnote, color = colors.textSecondary)
-        if (!c.processing && c.hasAudio && c.stage != Stage.NO_SPEECH) {
+        if (!c.processing && c.hasAudio) {
             Spacer(Modifier.height(10.dp))
             PillButton(stringResource(R.string.memory_process_again), onRetry, style = PillStyle.Soft)
+        }
+        if (!c.processing && c.stageDetail == MemoryProcessor.TRANSCRIBE_FAILED) {
+            Spacer(Modifier.height(8.dp))
+            PillButton(stringResource(R.string.memory_get_speech_model), onSettings, style = PillStyle.Soft, icon = DialerIcons.Download)
         }
     }
 }

@@ -286,7 +286,7 @@ private fun AccountSection(onPro: () -> Unit) {
                     DialerIcons.Delete, DialerTheme.colors.danger)
                 RowSeparator(inset = 16.dp)
                 SettingsNavRow(stringResource(R.string.account_delete_giantrock), {
-                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://giantrock.org/delete-account"))) }
+                    com.gitdailer.core.common.Links.open(context, com.gitdailer.core.common.Links.DELETE_ACCOUNT)
                 }, DialerIcons.Info, SettingsBlue)
             }
         }
