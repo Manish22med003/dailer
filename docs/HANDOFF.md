@@ -117,6 +117,38 @@ The server passes these per call to the Sarvam agent's start variables of the **
 Git Dailer Sarvam workspace: `owner_name`, `business_name`, `owner_note`, `callback_hours`, `ask_fields`). Tests: validation,
 the ask_fields string, the profile JSON, and the wizard resuming at the right step.
 
+**B6.4: Make it effortless (owner: "no user will pay for something complex; the wizard must be very easy").**
+- **One-tap forwarding:** in the wizard's "When to send calls" step and on the Call assistant page, ONE button **"Turn on my assistant"**
+  runs the chosen operator codes one after another on the chosen SIM (wait for each MMI result, then the next), with a
+  progress line ("Setting up 1 of 3…") and a final ✓ or a plain-language fix ("Your operator didn't accept this; tap to set it in phone settings"
+  → opens `android.settings.CALL_FORWARDING`/the SIM call settings intent where available). ONE button **"Turn off my assistant"** clears them.
+  The user never sees or types a `**61*` code.
+- **Wizard step 1b: Assistant voice:** "Female" or "Male" with a 3-second **sample** each (bundle two short MP3s in assets, 60 KB each max; the
+  PC session supplies them). Saved as `voice: "female"|"male"` in the profile. The server binds the user's number to the matching Sarvam agent.
+- Wizard copy: very short, friendly, one decision per screen, large buttons, a progress dots bar. Default answers are pre-selected so
+  the user can tap **Next** all the way through.
+
+**B6.5: Follow-up list and Spam/Real (owner).**
+- **Follow-ups** tab in Assistant notes: every inbound note with a non-empty `needs` or `follow_up_action` (new contract fields, plus
+  `caller_language`) shows as a to-do: caller, what they need, suggested next step, and buttons **Call back**, **Message**, **Done** (ticks it off),
+  **Remind me** (uses the existing reminder scheduler).
+- On every note: **Mark as Spam** / **Mark as Real**. Spam → add the number to the app's existing **block list**, so the existing protection
+  engine **declines it automatically next time** (no new blocking code; reuse what exists). Real → add to an "always ring" allow-list so
+  the assistant routing never takes it. Notes with category `sales_spam`/`scam_suspected` show a **"Looks like spam: block?"** chip (one tap).
+- Sync the marks to `PUT /api/assistant/marks` (best effort) so the server agent can greet "real" callers by name next time.
+
+**B6.6: AI where it helps (owner: "use AI wherever").** Using the existing on-device AI only (no new network calls), and only when AI is on:
+a one-line **daily digest** at the top of Assistant notes ("3 calls: 1 urgent from Asha about the quote"), **suggested reply text** for
+Message ("Hi Asha, I'll send the quote by 6"), and **auto-sorting** of follow-ups (urgent first). Label every AI output "on-device AI" as
+the app already does. If AI is off, those parts are simply hidden.
+
+**Sarvam agents (already live in the Git Dailer workspace; for the server):**
+- inbound female `Git-Dailer--e62cee15-8dc0`, inbound male `Git-Dailer--ae1baec1-f8b9`
+- outbound female `Git-Dailer--ddfbea85-906a`, outbound male `Git-Dailer--bbb58d32-5ce2`
+- start variables: `owner_name`, `business_name`, `owner_note`, `callback_hours`, `ask_fields`, `caller_known`, `caller_first_name`, `call_kind`, `last_outbound_purpose`
+- after-call fields: `caller_name`, `reason`, `needs`, `follow_up_action`, `callback_time`, `callback_number`, `urgent`, `category`, `summary`, `caller_language`, `answer_to_purpose`
+- Sarvam detects and switches the caller's language itself (11 Indian languages + English)
+
 **Server side (later, not in this build), for reference:** customer numbers live in the GCC ERA Sarvam workspace (owner's
 decision for customers), with one number per customer and one shared agent that gets `owner_name` per call. Payment failure
 → **pause immediately**; payment recovered → resume; after 30 days unpaid → release the number. Play real-time developer
