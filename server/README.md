@@ -30,14 +30,14 @@ A daily cron deletes notes older than 30 days, pauses unpaid users and releases 
   "SARVAM_ORG_ID": "019fae95-2ed3-7421-8a47-170795e3cdcb",
   "SARVAM_WORKSPACE_ID": "01a24662-1f30-720b-8372-e2498c41008b",
   "SARVAM_CONNECTION_ID": "e3f631e9-e6-99681fa1-80d0",
-  "AGENT_INBOUND_FEMALE": "Git-Dailer--e62cee15-8dc0",  "AGENT_VERSION_INBOUND_FEMALE": "<latest committed>",
-  "AGENT_INBOUND_MALE": "Git-Dailer--ae1baec1-f8b9",    "AGENT_VERSION_INBOUND_MALE": "<latest committed>",
-  "AGENT_OUTBOUND_FEMALE": "Git-Dailer--ddfbea85-906a", "AGENT_VERSION_OUTBOUND_FEMALE": "<latest committed>",
-  "AGENT_OUTBOUND_MALE": "Git-Dailer--bbb58d32-5ce2",   "AGENT_VERSION_OUTBOUND_MALE": "<latest committed>",
+  "AGENT_INBOUND_FEMALE": "Git-Dailer--e62cee15-8dc0",  "AGENT_VERSION_INBOUND_FEMALE": "8",
+  "AGENT_INBOUND_MALE": "Git-Dailer--ae1baec1-f8b9",    "AGENT_VERSION_INBOUND_MALE": "5",
+  "AGENT_OUTBOUND_FEMALE": "Git-Dailer--ddfbea85-906a", "AGENT_VERSION_OUTBOUND_FEMALE": "4",
+  "AGENT_OUTBOUND_MALE": "Git-Dailer--bbb58d32-5ce2",   "AGENT_VERSION_OUTBOUND_MALE": "2",
   "SARVAM_WEBHOOK_ID": "<from step 5>"
 }
 ```
-   The PC session fills the agent versions when it hands over.
+   Agent versions as of 2026-12-05 21:02 (the PC session updates them if the agents change).
 3. `wrangler d1 create dailer-assistant`, put the id in the config, then `wrangler d1 execute dailer-assistant --remote --file=server/schema.sql`.
 4. Secrets: **the owner types them**, never in chat or git:
    - `wrangler secret put SARVAM_API_KEY`: Sarvam dashboard (Git Dailer workspace) → Settings → API Key.
