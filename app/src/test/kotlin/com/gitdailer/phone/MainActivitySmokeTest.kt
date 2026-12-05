@@ -61,9 +61,9 @@ class MainActivitySmokeTest {
 
         fun back() { compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle() }
         fun visit(page: String, home: String) {
-            if (compose.onAllNodesWithText(page).fetchSemanticsNodes().isEmpty()) error("missing $page:\n" + compose.onRoot(useUnmergedTree = false).printToString(maxDepth = 30))
             if (compose.onAllNodesWithText(page).fetchSemanticsNodes().isEmpty())
-                compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText(page))
+                runCatching { compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText(page)) }
+            if (compose.onAllNodesWithText(page).fetchSemanticsNodes().isEmpty()) error("missing $page:\n" + compose.onRoot(useUnmergedTree = false).printToString(maxDepth = 30))
             compose.onAllNodesWithText(page)[0].performScrollTo().performClick()
             compose.waitForIdle()
             compose.onAllNodesWithText(page)[0].assertExists()

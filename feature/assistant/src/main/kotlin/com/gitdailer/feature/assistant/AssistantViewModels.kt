@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** Dials an operator code (or a number) through one SIM. Returns false if the phone refused. */
+// CALL_PHONE is declared in the app manifest and checked on the first line.
+@android.annotation.SuppressLint("MissingPermission")
 internal fun placeThrough(context: Context, sims: SimRepository, simKey: String?, number: String): Boolean {
     if (ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) return false
     val extras = Bundle().apply { simKey?.let(sims::handleFor)?.let { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) } }
