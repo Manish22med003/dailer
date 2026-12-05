@@ -1,3 +1,83 @@
+# IN PROGRESS: 1.1.0 (5) (release build running; becomes READY once the files are in release/1.1.0-5)
+
+Files are in `release/1.1.0-5/` (unsigned; the owner signs on the PC). Built with
+`-PappVersionCode=5 -PappVersionName=1.1.0 -Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true`, plus `:wear:bundleRelease` (wear 100005).
+**Checks:** `testDebugUnitTest lintDebug` green: 221 tests, 0 failures, none deleted or weakened.
+The release APK's permissions are the same as 1.0.0 (4)'s (`aapt2 dump permissions` compared): **no new permission.**
+
+## Fixes
+- **B1 "No speech found" on clear audio.** The phone's own recogniser (OnePlus) returns "no speech" or an error for recorded audio, and the app gave up.
+  - Each utterance now falls back to the next engine (e.g. the offline model).
+  - If every engine fails on audio that has voice in it, the stage is now "Couldn't transcribe" with a **Download speech model** button and **Process again**, instead of "No speech found".
+  - Test: `EngineFallbackTest`.
+  - A real-WAV test isn't possible: Robolectric has no MediaCodec. The fallback helper is tested instead.
+- **B2 Conversations pass.** Found and fixed:
+  - Two processing runs could overlap; there is now a process-wide lock.
+  - A finished recording wasn't queued for processing.
+  - The recording notification timer restarted on every update.
+  - A decoder error was misread as "unreadable file".
+  - Retry backoff was too aggressive; it is now linear.
+  - The audio player loaded on the main thread.
+  - Playback kept going after leaving the screen; it now pauses.
+  - Repository flows ran on the main thread.
+  - The list didn't refresh on language, speaker or waveform changes (`equals`).
+  - Ask showed a blank answer, and an old answer could cancel a new one.
+- **B3 Quick/smart replies not showing.** The Message button was hidden unless Telecom reported "respond via text", which OnePlus doesn't.
+  - Now: decline and open the SMS app with the reply filled in.
+  - Hidden, emergency and blank numbers still get no button.
+  - Test: `ReplyRulesTest`.
+- **B4 Privacy link.** Settings → About has "Privacy policy" and "Delete account and data", and onboarding has a "Privacy policy" link.
+  - Test: `LinksTest`.
+- **B5 Call assistant (app side only, no server code, no FCM).**
+  - **Settings → Call assistant:**
+    - Off by default.
+    - E.164 number field.
+    - Per SIM, three switches dialled via `TelecomManager.placeCall` with the SIM's PhoneAccountHandle: `**61*n*11*20#`, `**67*n#`, `**62*n#` to turn on; `##61#`, `##67#`, `##62#` to turn off. **Never `##002#`.**
+    - A switch is kept only after the user confirms the operator's reply.
+    - "Check status" dials `*#61#`, `*#67#`, `*#62#`.
+    - The explainer is in a "How it works" dialog.
+    - Turning the feature off clears all three on each SIM.
+  - **Messages screen:**
+    - `GET /api/assistant/messages` with the Firebase ID token.
+    - Not signed in shows "Sign in to see messages".
+    - 404, 503 or no network shows "Assistant messages aren't set up yet". It never crashes.
+    - Each message shows the name (or local contact name), number, reason, callback time, an urgent badge and an expandable transcript.
+    - Buttons: Call back, Message, Delete (hides it locally).
+    - Reached from Call assistant, and from a Recents chip when there are unread messages.
+  - **Background:** WorkManager every 30 min with battery not low. There is no network constraint because ACCESS_NETWORK_STATE is removed on purpose. It posts "AI took a message from <name>"; tapping it opens the messages screen. The last-seen id is stored in DataStore.
+  - `docs/PRIVACY.md` has the Sarvam line.
+  - Tests: `AssistantCodesTest`, `AssistantJsonTest` (parsing, missing fields, 404/503/no network → not set up), and a `LaunchIntentParserTest` case.
+
+## Every changed file since 1.0.0 (4)
+- `app/build.gradle.kts`: adds `:feature:assistant`. The `.rec` lines only affect the separate callrec sideload build, not Play.
+- `app/src/callrec/res/values/strings.xml`: the callrec build's name, "Git Dailer rec" (not in Play builds).
+- `app/.../LaunchIntent.kt`: the notification extra opens the assistant messages screen.
+- `app/.../MainActivity.kt`: B1 settings route from Conversation; B5 routes, the Settings row callback, and the Recents unread chip.
+- `app/.../Onboarding.kt` and `app/src/main/res/values/strings.xml`: B4 privacy link.
+- `app/src/test/.../LaunchIntentParserTest.kt`: B5 launch test.
+- `app/src/test/.../MainActivitySmokeTest.kt`: scrolls to a settings row before failing. The new row pushed "Duplicate contacts" off-screen, and the test errored before reaching its own scroll. Same assertions.
+- `core/common/.../AccountProvider.kt`: `idToken()`, default null. B5 auth.
+- `core/common/.../Links.kt` and `LinksTest.kt`: B4 URLs.
+- `core/recording/PcmDecoder.kt`, `RecordingManager.kt`, `RecordingService.kt`: B2 (decoder errors, queue after recording, notification timer).
+- `data/account/.../GoogleAccountProvider.kt`: Firebase ID token for B5.
+- `data/memory/.../ConversationRepository.kt`, `Models.kt`: B2 (off-main-thread flows, list refresh).
+- `feature/assistant/**` (new module): B5 codes, client, repository, sync worker, screens, strings and tests. Empty `consumer-rules.pro` (needed by the module conventions).
+- `feature/calls/.../RecentsScreen.kt` and strings: B5 unread chip.
+- `feature/incall/InCallScreen.kt`, `InCallViewModel.kt`, `ReplyRules.kt`, `ReplyRulesTest.kt`: B3.
+- `feature/memory/.../MemoryProcessor.kt`, `EngineFallbackTest.kt`: B1 fallback and B2 lock.
+- `feature/memory/.../MemoryWork.kt`: B2 linear backoff.
+- `feature/memory/.../AskScreen.kt`: B2 Ask fixes.
+- `feature/memory/.../ConversationScreen.kt`, `ConversationViewModel.kt`, `MemoryCommon.kt` and strings: B1 stage and button; B2 pause and IO load.
+- `feature/settings/.../SettingsScreen.kt`, `SupportPages.kt` and strings: B4 rows and the B5 Call assistant row.
+- `settings.gradle.kts`: includes `:feature:assistant`.
+- `docs/PRIVACY.md`: Call assistant line.
+
+**Notes for the owner:**
+- B2 needed small edits in `core/recording` and `data/memory`, listed above. Nothing else in them changed.
+- The Messages screen shows "not set up yet" until the server endpoint is live.
+
+---
+
 # Handoff: where the work stands
 
 Branch: `ccr-4a762fe2-ff3o1j` (everything pushed, 2026-12-05). **199 unit tests and lint pass.**
