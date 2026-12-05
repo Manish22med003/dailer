@@ -81,6 +81,9 @@ class AssistantRepository @Inject constructor(
         val businessName = stringPreferencesKey("business_name")
         val ownerNote = stringPreferencesKey("owner_note")
         val voice = stringPreferencesKey("voice")
+        val availability = stringPreferencesKey("availability")
+        val backOn = stringPreferencesKey("back_on")
+        val shareable = stringPreferencesKey("shareable_info")
     }
 
     private val store get() = context.assistantStore
@@ -89,7 +92,8 @@ class AssistantRepository @Inject constructor(
         AssistantSettings(
             p[K.enabled] ?: false, p[K.number].orEmpty(), p[K.confirmed].orEmpty(),
             p[K.waiting] ?: false, p[K.firstTime] ?: false, p[K.unknown] ?: false, p[K.assistantNumber] ?: false, p[K.autoSave] ?: false,
-            AssistantProfile(p[K.ownerName].orEmpty(), p[K.businessName].orEmpty(), p[K.ownerNote].orEmpty(), AssistantVoice.from(p[K.voice])),
+            AssistantProfile(p[K.ownerName].orEmpty(), p[K.businessName].orEmpty(), p[K.ownerNote].orEmpty(), AssistantVoice.from(p[K.voice]),
+                Availability.from(p[K.availability]), p[K.backOn].orEmpty(), p[K.shareable].orEmpty()),
         )
     }
 
@@ -100,6 +104,7 @@ class AssistantRepository @Inject constructor(
         store.edit {
             it[K.ownerName] = p.ownerName; it[K.businessName] = p.businessName
             it[K.ownerNote] = p.ownerNote; it[K.voice] = p.voice.wire
+            it[K.availability] = p.availability.wire; it[K.backOn] = p.backOn; it[K.shareable] = p.shareableInfo
         }
         withContext(Dispatchers.IO) { AssistantClient.putProfile(token(), p.toJson()) }
         return true

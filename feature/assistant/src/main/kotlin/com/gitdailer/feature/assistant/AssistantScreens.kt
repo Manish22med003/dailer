@@ -241,6 +241,7 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
 }
 
 /** "Your assistant": name, business, a note for callers and the voice (B6.3 short wizard, inline). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileCard(saved: AssistantProfile, vm: CallAssistantViewModel) {
     val colors = DialerTheme.colors
@@ -248,6 +249,9 @@ private fun ProfileCard(saved: AssistantProfile, vm: CallAssistantViewModel) {
     var business by rememberSaveable(saved.businessName) { mutableStateOf(saved.businessName) }
     var note by rememberSaveable(saved.ownerNote) { mutableStateOf(saved.ownerNote) }
     var voice by rememberSaveable(saved.voice) { mutableStateOf(saved.voice) }
+    var availability by rememberSaveable(saved.availability) { mutableStateOf(saved.availability) }
+    var backOn by rememberSaveable(saved.backOn) { mutableStateOf(saved.backOn) }
+    var shareable by rememberSaveable(saved.shareableInfo) { mutableStateOf(saved.shareableInfo) }
     var nameError by remember { mutableStateOf(false) }
     var savedOk by remember { mutableStateOf(false) }
     val notes = listOf(R.string.assistant_note_meeting, R.string.assistant_note_driving, R.string.assistant_note_busy)
@@ -275,8 +279,26 @@ private fun ProfileCard(saved: AssistantProfile, vm: CallAssistantViewModel) {
             }
         }
         Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.assistant_right_now), style = DialerTheme.typography.footnote, color = colors.textSecondary)
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Availability.entries.forEach { a ->
+                PillButton(stringResource(availabilityLabel(a)), { availability = a; savedOk = false },
+                    style = if (availability == a) PillStyle.Filled else PillStyle.Soft, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp))
+            }
+        }
+        OutlinedTextField(backOn, { backOn = it.take(AssistantProfile.MAX_BACK_ON); savedOk = false }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.assistant_back_on)) })
+        val backChips = listOf(R.string.assistant_back_today, R.string.assistant_back_tomorrow, R.string.assistant_back_monday).map { stringResource(it) }
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            backChips.forEach { t -> PillButton(t, { backOn = t; savedOk = false }, style = PillStyle.Plain, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) }
+        }
+        OutlinedTextField(shareable, { shareable = it.take(AssistantProfile.MAX_SHAREABLE); savedOk = false }, Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.assistant_shareable)) }, minLines = 2)
+        Text(stringResource(R.string.assistant_shareable_hint), style = DialerTheme.typography.footnote, color = colors.textTertiary)
+        Spacer(Modifier.height(8.dp))
         PillButton(stringResource(R.string.assistant_save), {
-            vm.saveProfile(AssistantProfile(name, business, note, voice)) { ok -> nameError = !ok; savedOk = ok }
+            vm.saveProfile(AssistantProfile(name, business, note, voice, availability, backOn, shareable)) { ok -> nameError = !ok; savedOk = ok }
         }, style = PillStyle.Soft)
         if (savedOk) Text(stringResource(R.string.assistant_profile_saved, AssistantProfile.cleanName(name).orEmpty()),
             style = DialerTheme.typography.footnote, color = colors.textSecondary)
@@ -500,6 +522,18 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.assistant_confirm_no)) } },
         )
     }
+}
+
+private fun availabilityLabel(a: Availability): Int = when (a) {
+    Availability.UNAVAILABLE -> R.string.assistant_av_unavailable
+    Availability.BUSY -> R.string.assistant_av_busy
+    Availability.IN_MEETING -> R.string.assistant_av_meeting
+    Availability.DRIVING -> R.string.assistant_av_driving
+    Availability.OUT_OF_OFFICE -> R.string.assistant_av_ooo
+    Availability.ON_HOLIDAY -> R.string.assistant_av_holiday
+    Availability.TRAVELLING -> R.string.assistant_av_travelling
+    Availability.UNWELL -> R.string.assistant_av_unwell
+    Availability.SLEEPING -> R.string.assistant_av_sleeping
 }
 
 private fun purposeLabel(p: OutboundRequest.Purpose): Int = when (p) {

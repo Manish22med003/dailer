@@ -12,6 +12,7 @@ What the PC wrote (feature/assistant only):
 - `AssistantViewModels.kt`: `saveProfile`, `runOneTap` (dials the 3 codes 6 s apart with progress), `confirmOneTap`.
 - `AssistantScreens.kt`: a 'Your assistant' section (name, business, note chips, Female/Male), and 'Turn on my assistant' / 'Turn off' buttons per SIM with a progress dialog.
 - `strings.xml`: the new strings. Test: `AssistantProfileTest.kt`.
+- Also written on PC: `Availability` (Right now I'm…: not available, busy, in a meeting, driving, out of office, on holiday, travelling, unwell, sleeping), `backOn` ('Monday'), `shareableInfo` (office hours etc.), all in `AssistantProfile` + the Your assistant card (uses `FlowRow`; keep the opt-in if your Compose needs it) and sent in the profile JSON as `availability`, `back_on`, `shareable_info` (the Sarvam agent's variable names).
 - Owner rule: the user picks their OWN gender (Male/Female); a male user gets the male-voice agent, a female user the female-voice agent. The wire field stays `voice`. Every user's own name is used; there is never a default name.
 
 # (done by the PC session; see above) ONLY these two, then rebuild 1.1.0 (5)

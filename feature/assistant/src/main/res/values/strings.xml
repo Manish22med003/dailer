@@ -98,5 +98,21 @@
     <string name="assistant_turn_off">Turn off</string>
     <string name="assistant_one_tap_progress">Setting up %1$d of %2$d… Your phone will show your operator\'s reply each time.</string>
     <string name="assistant_one_tap_done">Done. Did your phone show \"successful\" each time?</string>
+    <string name="assistant_right_now">Right now I\'m…</string>
+    <string name="assistant_av_unavailable">Not available</string>
+    <string name="assistant_av_busy">Busy</string>
+    <string name="assistant_av_meeting">In a meeting</string>
+    <string name="assistant_av_driving">Driving</string>
+    <string name="assistant_av_ooo">Out of office</string>
+    <string name="assistant_av_holiday">On holiday</string>
+    <string name="assistant_av_travelling">Travelling</string>
+    <string name="assistant_av_unwell">Unwell</string>
+    <string name="assistant_av_sleeping">Sleeping</string>
+    <string name="assistant_back_on">Back or free on (optional)</string>
+    <string name="assistant_back_today">This evening</string>
+    <string name="assistant_back_tomorrow">Tomorrow</string>
+    <string name="assistant_back_monday">Monday</string>
+    <string name="assistant_shareable">What your assistant may share (optional)</string>
+    <string name="assistant_shareable_hint">For example office hours, website or shop address. Your assistant never shares anything else about you.</string>
     <string name="assistant_one_tap_failed">Your phone didn\'t allow this. Open your phone\'s Settings → Calls → Call forwarding, or try again.</string>
 </resources>

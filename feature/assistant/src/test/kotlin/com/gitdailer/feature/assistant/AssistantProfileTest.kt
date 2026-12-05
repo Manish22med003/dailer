@@ -25,6 +25,14 @@ class AssistantProfileTest {
         assertThat(j.getString("voice")).isEqualTo("male")
     }
 
+    @Test fun availabilityAndBackOnGoToTheAgent() {
+        val j = AssistantProfile("Asha", availability = Availability.ON_HOLIDAY, backOn = " Monday ", shareableInfo = "Office hours 10-6").toJson()
+        assertThat(j.getString("availability")).isEqualTo("on_holiday")
+        assertThat(j.getString("back_on")).isEqualTo("Monday")
+        assertThat(j.getString("shareable_info")).isEqualTo("Office hours 10-6")
+        assertThat(Availability.from("nonsense")).isEqualTo(Availability.UNAVAILABLE)
+    }
+
     @Test fun unknownVoiceFallsBackToFemale() {
         assertThat(AssistantVoice.from(null)).isEqualTo(AssistantVoice.FEMALE)
         assertThat(AssistantVoice.from("robot")).isEqualTo(AssistantVoice.FEMALE)
