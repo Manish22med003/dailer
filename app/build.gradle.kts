@@ -52,6 +52,12 @@ android {
         sourceSets.getByName("debug").manifest.srcFile("src/drive/AndroidManifest.xml")
         sourceSets.getByName("release").manifest.srcFile("src/drive/AndroidManifest.xml")
     }
+    // Personal call recording (-Pgitdailer.callrec=true) declares its Accessibility service. Never for Play.
+    if (providers.gradleProperty("gitdailer.callrec").orNull == "true") {
+        check(providers.gradleProperty("gitdailer.drive").orNull != "true") { "callrec and drive builds can't be combined yet" }
+        sourceSets.getByName("debug").manifest.srcFile("src/callrec/AndroidManifest.xml")
+        sourceSets.getByName("release").manifest.srcFile("src/callrec/AndroidManifest.xml")
+    }
     // Sideload APKs per CPU type: the on-device AI runtime (LiteRT) ships ~20 MB of native code per ABI.
     // App bundles ignore this and let the store deliver the right slice automatically.
     splits {

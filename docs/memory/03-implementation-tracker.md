@@ -43,7 +43,7 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | Source | Status | Notes |
 |---|---|---|
 | Two-sided native call recording | **BLOCKED BY PLATFORM** | `VOICE_CALL` capture needs `CAPTURE_AUDIO_OUTPUT`, which is a system permission. The Accessibility workaround is banned by Play policy and the brief. Not attempted. |
-| Your side of a call (microphone during a call) | **REMOVED FROM THE APP** | Built earlier, then removed at the owner's request: most Android 10+ phones give apps silence during calls, so the in-call Record button usually could not work. No in-call button, no call mode in the recorder, no capability row in settings. Full calls come from the phone's own recorder (folder link) or import. |
+| Personal call recording (both sides where the phone allows) | IMPLEMENTED (sideload build only) | Built with `-Pgitdailer.callrec=true`: an Accessibility service that reads nothing lets Android give Git Dailer call audio. User switches it on in Accessibility settings (Conversation settings → Call recording). In-call Record button and optional auto-record; visible notification; recordings are encrypted and transcribed into notes. Quality and whether the other side is captured depend on the phone. Never in the Play build (Play policy); `CallRecordingBuildTest` guards that. Needs a device. |
 | Spoken "this call is recorded" announcement | **BLOCKED BY PLATFORM** | Apps cannot inject audio into the call uplink. The recorder instead tells the user to inform the other person. |
 | Phone's built-in call recorder (OEM) | IMPLEMENTED | Link its folder (SAF tree). New files are imported daily or on demand and matched to calls. Category D in the feasibility report. |
 | Import a file | IMPLEMENTED | Library → Import. |

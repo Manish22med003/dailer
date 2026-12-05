@@ -107,7 +107,8 @@ class RecordingManager @Inject constructor(
     private fun loop(id: Long, source: Source, out: AudioStorageManager.NewAudio, contactName: String?, startedAt: Long) {
         val rate = 16_000
         val minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(4096)
-        val audioSource = if (source == Source.CALL_MIC) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.MIC
+        // Calls use the unprocessed recognition input: VOICE_COMMUNICATION's echo cancellation would remove the other person.
+        val audioSource = if (source == Source.CALL_MIC) MediaRecorder.AudioSource.VOICE_RECOGNITION else MediaRecorder.AudioSource.MIC
         var record: AudioRecord? = null
         var codec: MediaCodec? = null
         val am = context.getSystemService(AudioManager::class.java)

@@ -36,6 +36,8 @@ class InCallViewModel @Inject constructor(
     private val calendar: com.gitdailer.data.local.replies.CalendarBusyReader,
     private val callLog: com.gitdailer.data.calllog.CallLogRepository,
     private val placer: com.gitdailer.telecom.CallPlacer,
+    private val recorder: com.gitdailer.core.recording.RecordingManager,
+    private val memorySettings: com.gitdailer.data.memory.MemorySettings,
     private val ai: com.gitdailer.core.ai.OnDeviceAi,
     private val notes: com.gitdailer.data.local.NotesRepository,
     private val posters: com.gitdailer.data.local.CallerPosterRepository,
@@ -96,6 +98,18 @@ class InCallViewModel @Inject constructor(
     }
 
     /** Declines with the message and, if it promised a call-back time, schedules a reminder to keep it. */
+    /** Personal call recording: offered only when the user switched on the recording service (and accepted the notice). */
+    val recording: StateFlow<com.gitdailer.core.recording.RecState> = recorder.state
+    fun canRecordCalls(): Boolean = memorySettings.get().consentAccepted && com.gitdailer.core.recording.CallRecordingAccess.isEnabled(context)
+    fun toggleRecording(c: CallSnapshot) {
+        val r = recorder.state.value
+        if (r is com.gitdailer.core.recording.RecState.Recording) {
+            com.gitdailer.core.recording.RecordingService.send(context, com.gitdailer.core.recording.RecordingService.ACTION_STOP)
+        } else {
+            com.gitdailer.core.recording.RecordingService.start(context, com.gitdailer.data.memory.Source.CALL_MIC, c.lookupKey, c.displayName, c.number.takeUnless { c.isHidden })
+        }
+    }
+
     /** Auto-redial attempts per number while this screen is open. */
     private val redials = HashMap<String, Int>()
     fun redialAttempts(number: String) = redials[number] ?: 0

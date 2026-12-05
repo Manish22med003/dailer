@@ -152,6 +152,16 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
                 } else if (com.gitdailer.telecom.core.RedialPolicy.offer(primary)) {
                     RedialBar(primary, vm, onClose = onFinished)
                 } else if (primary.state != CallState.DISCONNECTED) {
+                    if (primary.state == CallState.ACTIVE && !primary.isEmergency && vm.canRecordCalls()) {
+                        val rec by vm.recording.collectAsStateWithLifecycle()
+                        val on = rec is com.gitdailer.core.recording.RecState.Recording
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                            SmallAction(if (on) DialerIcons.Stop else DialerIcons.Mic,
+                                if (on) stringResource(R.string.record_stop, CallDuration.format((rec as com.gitdailer.core.recording.RecState.Recording).elapsedMs / 1000))
+                                else stringResource(R.string.record_call)) { vm.toggleRecording(primary) }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                     ControlTray(ui, vm, onKeypad = { keypad = true }, onAddCall = onAddCall, onAudio = {
                         if (s.audio.needsPicker) routeSheet = true else vm.controller.toggleSpeaker()
                     })

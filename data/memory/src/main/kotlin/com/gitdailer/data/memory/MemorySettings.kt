@@ -25,6 +25,8 @@ data class MemoryPrefs(
     val autoProcess: Boolean,
     /** Which speech-to-text engine transcribes conversations. */
     val engine: AsrEngine = AsrEngine.AUTO,
+    /** Personal call recording builds: record every answered call automatically. */
+    val autoRecordCalls: Boolean = false,
 )
 
 enum class AsrEngine {
@@ -53,6 +55,7 @@ class MemorySettings @Inject constructor(@ApplicationContext context: Context) {
         recorderFolder = prefs.getString(FOLDER, null),
         recorderFolderLastScan = prefs.getLong(FOLDER_SCAN, 0L),
         autoProcess = prefs.getBoolean(AUTO, true),
+        autoRecordCalls = prefs.getBoolean(AUTO_REC, false),
         engine = runCatching { AsrEngine.valueOf(prefs.getString(ENGINE, null) ?: "") }.getOrDefault(AsrEngine.AUTO),
     )
 
@@ -72,12 +75,13 @@ class MemorySettings @Inject constructor(@ApplicationContext context: Context) {
     fun setRecorderFolder(uri: String?) = prefs.edit().putString(FOLDER, uri).putLong(FOLDER_SCAN, System.currentTimeMillis()).apply()
     fun setFolderScanned(at: Long) = prefs.edit().putLong(FOLDER_SCAN, at).apply()
     fun setAutoProcess(on: Boolean) = prefs.edit().putBoolean(AUTO, on).apply()
+    fun setAutoRecordCalls(on: Boolean) = prefs.edit().putBoolean(AUTO_REC, on).apply()
     fun setEngine(e: AsrEngine) = prefs.edit().putString(ENGINE, e.name).apply()
     fun clear() = prefs.edit().clear().apply()
 
     private companion object {
         const val CONSENT = "consent"; const val LOCK = "lock"; const val RET_MODE = "ret_mode"; const val RET_DAYS = "ret_days"
         const val DETAILED = "detailed"; const val USE_AI = "use_ai"; const val LANGUAGE = "language"; const val FOLDER = "folder"
-        const val FOLDER_SCAN = "folder_scan"; const val AUTO = "auto"; const val ENGINE = "engine"
+        const val FOLDER_SCAN = "folder_scan"; const val AUTO = "auto"; const val ENGINE = "engine"; const val AUTO_REC = "auto_record_calls"
     }
 }

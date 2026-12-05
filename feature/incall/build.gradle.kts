@@ -8,5 +8,6 @@ dependencies {
     implementation(project(":data:preferences"))
     implementation(project(":data:calllog"))
     implementation(project(":core:ai"))
+    implementation(project(":core:recording"))
     implementation(libs.androidx.activity.compose)
 }

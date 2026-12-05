@@ -90,4 +90,6 @@
     <string name="redial">Redial</string>
     <string name="close">Close</string>
     <string name="redial_in">Redial in %1$d</string>
+    <string name="record_call">Record</string>
+    <string name="record_stop">Stop · %1$s</string>
 </resources>

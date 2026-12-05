@@ -15,6 +15,7 @@ class GitDailerApp : Application() {
     @Inject lateinit var googleBackup: com.gitdailer.feature.settings.backup.GoogleAutoBackup
     @Inject lateinit var memoryScheduler: com.gitdailer.feature.memory.pipeline.MemoryScheduler
     @Inject lateinit var callIsland: CallIsland
+    @Inject lateinit var callRecorder: CallAutoRecorder
 
     override fun onCreate() {
         super.onCreate()
@@ -31,6 +32,8 @@ class GitDailerApp : Application() {
         // recovers a recording interrupted by a crash or reboot and resumes unfinished transcription.
         // Floating call pill over other apps while a call is live (only with the user's overlay permission).
         runCatching { callIsland.start(this) }.onFailure { AppLog.w("call pill", it) }
+        // Personal call recording (only in builds with the recording service, and only once the user turns it on).
+        runCatching { callRecorder.start() }.onFailure { AppLog.w("call recording", it) }
         runCatching { memoryScheduler.scheduleMaintenance(); memoryScheduler.runMaintenanceNow() }.onFailure { AppLog.w("memory work", it) }
     }
 

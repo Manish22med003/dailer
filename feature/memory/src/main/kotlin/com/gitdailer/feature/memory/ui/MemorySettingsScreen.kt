@@ -100,6 +100,11 @@ class MemorySettingsViewModel @Inject constructor(
     fun cancelModel(id: String) = models.cancel(id)
     fun deleteModel(id: String) = models.delete(id)
     fun setEngine(e: AsrEngine) = settings.setEngine(e)
+    val callRecAvailable = com.gitdailer.core.recording.CallRecordingAccess.isAvailable(context)
+    fun callRecEnabled() = com.gitdailer.core.recording.CallRecordingAccess.isEnabled(context)
+    /** Opening Android's Accessibility settings from the notice counts as accepting it. */
+    fun openCallRecSettings() { settings.setConsent(true); runCatching { context.startActivity(com.gitdailer.core.recording.CallRecordingAccess.settingsIntent()) } }
+    fun setAutoRecord(on: Boolean) = settings.setAutoRecordCalls(on)
     /** Installed on-device languages, when Android reports them (Android 13+). */
     val installed = MutableStateFlow<List<String>?>(null)
 
@@ -149,7 +154,7 @@ class MemorySettingsViewModel @Inject constructor(
     fun deleteAll(done: () -> Unit) = viewModelScope.launch { privacy.deleteEverything(); done() }
 }
 
-private enum class Dialog { NONE, RETENTION, LANGUAGE, EXPORT, RESTORE, DELETE_ALL, ENGINE }
+private enum class Dialog { NONE, RETENTION, LANGUAGE, EXPORT, RESTORE, DELETE_ALL, ENGINE, CALL_REC }
 
 @Composable
 fun MemorySettingsScreen(onBack: () -> Unit, vm: MemorySettingsViewModel = hiltViewModel()) {
@@ -186,6 +191,12 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
             item { SectionHeader(stringResource(R.string.memory_set_section_record)) }
             item {
                 GroupedSection {
+                    if (vm.callRecAvailable) {
+                        val on = remember(dialog) { vm.callRecEnabled() }
+                        SettingsNavRow(stringResource(R.string.memory_callrec), { dialog = Dialog.CALL_REC }, DialerIcons.Call, colors.call,
+                            value = stringResource(when { !on -> R.string.memory_callrec_off; p.autoRecordCalls -> R.string.memory_callrec_auto; else -> R.string.memory_callrec_manual }))
+                        RowSeparator(inset = 60.dp)
+                    }
                     SettingsNavRow(stringResource(R.string.memory_set_folder), { folderPicker.launch(null) },
                         DialerIcons.Download, colors.accent, value = if (p.recorderFolder == null) stringResource(R.string.memory_set_folder_none) else folderName(p.recorderFolder!!))
                     if (p.recorderFolder != null) {
@@ -267,6 +278,14 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
         Dialog.ENGINE -> ActionSheet(stringResource(R.string.memory_set_engine_choice), actions = AsrEngine.entries.map { e ->
             SheetAction(engineLabel(e), if (p.engine == e) DialerIcons.Check else DialerIcons.Mic) { vm.setEngine(e) }
         }, onDismiss = { if (dialog == Dialog.ENGINE) dialog = Dialog.NONE })
+        Dialog.CALL_REC -> {
+            val on = vm.callRecEnabled()
+            ActionSheet(stringResource(R.string.memory_callrec), stringResource(R.string.memory_callrec_explain), listOfNotNull(
+                SheetAction(stringResource(if (on) R.string.memory_callrec_manage else R.string.memory_callrec_turn_on), DialerIcons.Settings) { vm.openCallRecSettings() },
+                if (on) SheetAction(stringResource(if (p.autoRecordCalls) R.string.memory_callrec_auto_off else R.string.memory_callrec_auto_on),
+                    if (p.autoRecordCalls) DialerIcons.Check else DialerIcons.Mic) { vm.setAutoRecord(!p.autoRecordCalls) } else null,
+            ), onDismiss = { if (dialog == Dialog.CALL_REC) dialog = Dialog.NONE })
+        }
         Dialog.NONE -> Unit
     }
     model?.let { m ->

@@ -204,6 +204,15 @@
     <string name="memory_set_engine">On-device transcription</string>
     <string name="memory_engine_yes">Available</string>
     <string name="memory_engine_no">Not on this phone</string>
+    <string name="memory_callrec">Call recording</string>
+    <string name="memory_callrec_off">Off</string>
+    <string name="memory_callrec_manual">Record button</string>
+    <string name="memory_callrec_auto">Every call</string>
+    <string name="memory_callrec_explain">For your own notes. Android only lets an app hear calls while you switch on its Accessibility service: find "Git Dailer call recording" and turn it on. It reads nothing on your screen. Recordings show a notification, stay encrypted on this phone and are transcribed into notes here. Tell the other person when you record; some phones still capture only your side.</string>
+    <string name="memory_callrec_turn_on">Turn on in Accessibility settings</string>
+    <string name="memory_callrec_manage">Accessibility settings</string>
+    <string name="memory_callrec_auto_on">Record every call automatically</string>
+    <string name="memory_callrec_auto_off">Stop recording every call</string>
     <string name="memory_set_engine_choice">Speech engine</string>
     <string name="memory_engine_auto">Automatic</string>
     <string name="memory_engine_phone">Phone\'s recogniser</string>
