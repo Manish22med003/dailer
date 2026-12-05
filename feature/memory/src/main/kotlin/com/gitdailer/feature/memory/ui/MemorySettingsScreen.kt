@@ -49,14 +49,12 @@ import com.gitdailer.core.designsystem.component.SettingsToggleRow
 import com.gitdailer.core.designsystem.icon.DialerIcons
 import com.gitdailer.core.designsystem.theme.DialerTheme
 import com.gitdailer.core.recording.AudioImportManager
-import com.gitdailer.core.recording.InCallCapability
 import com.gitdailer.core.recording.ModelState
 import com.gitdailer.core.recording.OfflineModelManager
 import com.gitdailer.core.recording.OnDeviceSpeechEngine
 import com.gitdailer.data.memory.AsrEngine
 import com.gitdailer.domain.memory.OfflineModel
 import com.gitdailer.domain.memory.OfflineModelCatalog
-import com.gitdailer.core.recording.RecordingCapabilityDetector
 import com.gitdailer.core.ui.ActionSheet
 import com.gitdailer.core.ui.SheetAction
 import com.gitdailer.data.memory.ConversationRepository
@@ -86,7 +84,6 @@ class MemorySettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: MemorySettings,
     private val repo: ConversationRepository,
-    private val capability: RecordingCapabilityDetector,
     private val engine: OnDeviceSpeechEngine,
     private val models: OfflineModelManager,
     private val importer: AudioImportManager,
@@ -95,7 +92,6 @@ class MemorySettingsViewModel @Inject constructor(
     private val scheduler: MemoryScheduler,
 ) : ViewModel() {
     val prefs: StateFlow<MemoryPrefs> = settings.flow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), settings.get())
-    val cap: StateFlow<InCallCapability> = capability.state
     val bytes = repo.observeAudioBytes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
     val count = repo.observeCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
     val engineAvailable = engine.available()
@@ -118,7 +114,6 @@ class MemorySettingsViewModel @Inject constructor(
     fun setDetailed(on: Boolean) = settings.setDetailed(on)
     fun setLanguage(tag: String?) { settings.setLanguage(tag); refreshLanguages() }
     fun download(tag: String) = viewModelScope.launch { if (Build.VERSION.SDK_INT >= 33) engine.downloadLanguage(tag) }
-    fun retestCapability() = capability.reset()
     fun setRetention(r: RetentionRule) = viewModelScope.launch { settings.setRetention(r); privacy.applyRetention() }
 
     fun linkFolder(uri: Uri) {
@@ -154,7 +149,7 @@ class MemorySettingsViewModel @Inject constructor(
     fun deleteAll(done: () -> Unit) = viewModelScope.launch { privacy.deleteEverything(); done() }
 }
 
-private enum class Dialog { NONE, CAPABILITY, RETENTION, LANGUAGE, EXPORT, RESTORE, DELETE_ALL, ENGINE }
+private enum class Dialog { NONE, RETENTION, LANGUAGE, EXPORT, RESTORE, DELETE_ALL, ENGINE }
 
 @Composable
 fun MemorySettingsScreen(onBack: () -> Unit, vm: MemorySettingsViewModel = hiltViewModel()) {
@@ -166,7 +161,6 @@ fun MemorySettingsScreen(onBack: () -> Unit, vm: MemorySettingsViewModel = hiltV
 private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack: () -> Unit) {
     val context = LocalContext.current
     val colors = DialerTheme.colors
-    val cap by vm.cap.collectAsStateWithLifecycle()
     val bytes by vm.bytes.collectAsStateWithLifecycle()
     val installed by vm.installed.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf(Dialog.NONE) }
@@ -192,13 +186,6 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
             item { SectionHeader(stringResource(R.string.memory_set_section_record)) }
             item {
                 GroupedSection {
-                    SettingsNavRow(stringResource(R.string.memory_set_capability), { dialog = Dialog.CAPABILITY }, DialerIcons.Call, colors.call,
-                        value = stringResource(when (cap) {
-                            InCallCapability.UNKNOWN -> R.string.memory_cap_unknown
-                            InCallCapability.MIC_ALLOWED -> R.string.memory_cap_mic
-                            InCallCapability.SILENCED -> R.string.memory_cap_silenced
-                        }))
-                    RowSeparator(inset = 60.dp)
                     SettingsNavRow(stringResource(R.string.memory_set_folder), { folderPicker.launch(null) },
                         DialerIcons.Download, colors.accent, value = if (p.recorderFolder == null) stringResource(R.string.memory_set_folder_none) else folderName(p.recorderFolder!!))
                     if (p.recorderFolder != null) {
@@ -263,17 +250,6 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
     }
 
     when (dialog) {
-        Dialog.CAPABILITY -> AlertDialog(
-            onDismissRequest = { dialog = Dialog.NONE },
-            title = { Text(stringResource(R.string.memory_cap_title)) },
-            text = { Text(stringResource(when (cap) {
-                InCallCapability.UNKNOWN -> R.string.memory_cap_body_unknown
-                InCallCapability.MIC_ALLOWED -> R.string.memory_cap_body_mic
-                InCallCapability.SILENCED -> R.string.memory_cap_body_silenced
-            })) },
-            confirmButton = { TextButton(onClick = { dialog = Dialog.NONE }) { Text(stringResource(R.string.memory_ok)) } },
-            dismissButton = if (cap != InCallCapability.UNKNOWN) ({ TextButton(onClick = { vm.retestCapability(); dialog = Dialog.NONE }) { Text(stringResource(R.string.memory_cap_retest)) } }) else null,
-        )
         Dialog.RETENTION -> ActionSheet(stringResource(R.string.memory_set_retention), stringResource(R.string.memory_ret_explain), RetentionPolicy.PRESETS.map { r ->
             SheetAction(retentionLabel(r), if (r == p.retention) DialerIcons.Check else DialerIcons.Privacy, destructive = r.mode == RetentionMode.DELETE_ALL) { vm.setRetention(r) }
         }, onDismiss = { if (dialog == Dialog.RETENTION) dialog = Dialog.NONE })

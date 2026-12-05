@@ -151,27 +151,22 @@
     <string name="memory_free_space">%1$s used · %2$s free</string>
 
     <string name="memory_rec_title">Voice note</string>
-    <string name="memory_rec_call_title">Record your side</string>
     <string name="memory_rec_start">Start recording</string>
     <string name="memory_rec_pause">Pause</string>
     <string name="memory_rec_resume">Resume</string>
     <string name="memory_rec_stop">Stop and save</string>
     <string name="memory_rec_paused">Paused</string>
-    <string name="memory_rec_tell">Tell %1$s you are recording.</string>
-    <string name="memory_rec_tell_unknown">Tell the other person you are recording.</string>
-    <string name="memory_rec_silenced_title">Android blocked call audio</string>
-    <string name="memory_rec_silenced_body">This phone silences other apps\' microphones during calls, so Git Dailer can\'t record calls here. Nothing was saved. Use your phone\'s built-in call recorder and link its folder in Conversation settings, or record a voice note after the call.</string>
+    <string name="memory_rec_silenced_title">Microphone in use</string>
+    <string name="memory_rec_silenced_body">Android gave Git Dailer silence, usually because a call or another app is using the microphone. Nothing was saved. Try again when it\'s free.</string>
     <string name="memory_rec_failed">Recording couldn\'t start</string>
     <string name="memory_rec_saved">Saved. Transcription will start shortly.</string>
     <string name="memory_rec_open">Open</string>
-    <string name="memory_rec_never">You chose never to record this contact</string>
     <string name="memory_mic_needed">Microphone access is needed to record</string>
     <string name="memory_allow">Allow</string>
 
     <string name="memory_consent_title">Before you record</string>
     <string name="memory_consent_body">Recording people without telling them can be illegal and is unkind. Git Dailer never records silently: recording only starts when you tap, a notification shows the whole time, and audio stays encrypted on this phone. You are responsible for getting consent.</string>
     <string name="memory_consent_all_party">Where you are, everyone in a conversation usually has to agree to be recorded.</string>
-    <string name="memory_consent_call">On most phones Android blocks apps from hearing calls. Git Dailer checks honestly and tells you if it can\'t.</string>
     <string name="memory_consent_accept">I will tell people</string>
 
     <string name="memory_ask_title">Ask your conversations</string>
@@ -195,19 +190,9 @@
     <string name="memory_timeline">Conversations</string>
     <string name="memory_lock_contact">Lock behind fingerprint</string>
     <string name="memory_exclude_ai">Keep out of AI and Ask</string>
-    <string name="memory_never_record">Never record</string>
     <string name="memory_contact_empty">No conversations with this person yet</string>
     <string name="memory_privacy">Privacy</string>
 
-    <string name="memory_set_capability">Recording calls on this phone</string>
-    <string name="memory_cap_unknown">Not tested</string>
-    <string name="memory_cap_mic">Your side only</string>
-    <string name="memory_cap_silenced">Blocked by Android</string>
-    <string name="memory_cap_title">Call recording on this phone</string>
-    <string name="memory_cap_body_unknown">Android doesn\'t let apps ask in advance. The first time you record during a call, Git Dailer checks whether Android silences it and remembers the answer for this Android version. Two-sided call audio needs a system permission that ordinary apps can\'t get.</string>
-    <string name="memory_cap_body_mic">During calls Android lets Git Dailer hear the microphone. That usually captures only your voice, not the other person.</string>
-    <string name="memory_cap_body_silenced">Android silences other apps during calls on this phone. Use your phone\'s own call recorder and link its folder below; new recordings will be imported and matched to calls.</string>
-    <string name="memory_cap_retest">Test again on the next call</string>
     <string name="memory_set_folder">Phone recorder folder</string>
     <string name="memory_set_folder_none">Not linked</string>
     <string name="memory_set_folder_scan">Import new recordings now</string>

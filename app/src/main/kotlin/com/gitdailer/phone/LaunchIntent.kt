@@ -11,8 +11,6 @@ sealed interface LaunchRequest {
     data class OpenContact(val lookupKey: String) : LaunchRequest
     /** A call recording shared from the phone's recorder or a file app. */
     data class Minutes(val uri: String) : LaunchRequest
-    /** "Record" on the call screen: open the recorder for this call (consent and capability checks happen there). */
-    data class RecordCall(val number: String?, val name: String?, val lookupKey: String?) : LaunchRequest
     data object None : LaunchRequest
 }
 
@@ -39,10 +37,6 @@ object LaunchIntentParser {
                     intent.getLongExtra(MainActivity.EXTRA_ENDED_AT, System.currentTimeMillis()), intent.getBooleanExtra(MainActivity.EXTRA_VOICE, false),
                 )
             }
-            MainActivity.ACTION_RECORD_CALL -> LaunchRequest.RecordCall(
-                sanitize(intent.getStringExtra(MainActivity.EXTRA_NUMBER)), intent.getStringExtra(MainActivity.EXTRA_NAME)?.take(120),
-                intent.getStringExtra(MainActivity.EXTRA_LOOKUP_KEY)?.takeIf { it.isNotBlank() && it.length <= 512 },
-            )
             Intent.ACTION_SEND -> {
                 @Suppress("DEPRECATION")
                 val uri = (intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: intent.data)

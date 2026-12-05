@@ -47,7 +47,6 @@ import com.gitdailer.core.designsystem.component.PillButton
 import com.gitdailer.core.designsystem.component.PillStyle
 import com.gitdailer.core.designsystem.icon.DialerIcons
 import com.gitdailer.core.designsystem.theme.DialerTheme
-import com.gitdailer.core.recording.InCallCapability
 import com.gitdailer.core.recording.RecState
 import com.gitdailer.core.recording.RecordingService
 import com.gitdailer.core.ui.rememberPermissionAction
@@ -57,18 +56,15 @@ import com.gitdailer.feature.memory.R
 /**
  * The recorder. Recording starts only from the button here, after consent and microphone permission,
  * runs as a visible foreground service with a notification, and stops from here or the notification.
- * For calls it reports honestly when Android silences the microphone instead of saving silence.
+ * If Android mutes the microphone (for example during a call), it says so instead of saving silence.
  */
 @Composable
 fun RecorderScreen(onClose: () -> Unit, onOpen: (Long) -> Unit, vm: RecorderViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val colors = DialerTheme.colors
     val rec by vm.rec.collectAsStateWithLifecycle()
-    val capability by vm.capability.collectAsStateWithLifecycle()
     val consent by vm.consentAccepted.collectAsStateWithLifecycle()
-    val allowed by vm.allowedForContact.collectAsStateWithLifecycle()
     var showConsent by remember { mutableStateOf(false) }
-    val isCall = vm.source == Source.CALL_MIC
     val perms = buildList { add(Manifest.permission.RECORD_AUDIO); if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS) }
     fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     var micGranted by remember { mutableStateOf(hasMic()) }
@@ -85,7 +81,7 @@ fun RecorderScreen(onClose: () -> Unit, onOpen: (Long) -> Unit, vm: RecorderView
     DisposableEffect(Unit) { onDispose { vm.acknowledge() } }
 
     Column(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
-        MemoryTopBar(stringResource(if (isCall) R.string.memory_rec_call_title else R.string.memory_rec_title), onClose, close = true)
+        MemoryTopBar(stringResource(R.string.memory_rec_title), onClose, close = true)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
             when (val r = rec) {
@@ -101,29 +97,18 @@ fun RecorderScreen(onClose: () -> Unit, onOpen: (Long) -> Unit, vm: RecorderView
                     Text(clock(r.elapsedMs), style = DialerTheme.typography.callTimer, color = colors.textPrimary)
                     Text(if (r.paused) stringResource(R.string.memory_rec_paused) else stringResource(R.string.memory_stage_recording),
                         style = DialerTheme.typography.footnote, color = if (r.paused) colors.textSecondary else colors.endCall)
-                    if (r.source == Source.CALL_MIC || vm.contactName != null) {
-                        Spacer(Modifier.height(16.dp))
-                        Text(r.contactName?.let { stringResource(R.string.memory_rec_tell, it) } ?: stringResource(R.string.memory_rec_tell_unknown),
-                            style = DialerTheme.typography.callout, color = colors.textSecondary, textAlign = TextAlign.Center)
-                    }
                 }
                 RecState.Silenced -> Message(DialerIcons.Warning, stringResource(R.string.memory_rec_silenced_title), stringResource(R.string.memory_rec_silenced_body), colors.warning)
                 is RecState.Failed -> Message(DialerIcons.Warning, stringResource(R.string.memory_rec_failed), r.reason, colors.danger)
                 is RecState.Finished -> Message(DialerIcons.Check, stringResource(R.string.memory_rec_saved), null, colors.accent)
-                RecState.Idle -> when {
-                    allowed == false -> Message(DialerIcons.Blocked, stringResource(R.string.memory_rec_never), null, colors.textSecondary)
-                    isCall && capability == InCallCapability.SILENCED ->
-                        Message(DialerIcons.Warning, stringResource(R.string.memory_rec_silenced_title), stringResource(R.string.memory_rec_silenced_body), colors.warning)
-                    else -> {
-                        Box(Modifier.size(120.dp).clip(CircleShape).background(colors.accentSoft), contentAlignment = Alignment.Center) {
-                            Icon(DialerIcons.Mic, null, tint = colors.accent, modifier = Modifier.size(48.dp))
-                        }
-                        Spacer(Modifier.height(20.dp))
-                        if (isCall) Text(stringResource(R.string.memory_consent_call), style = DialerTheme.typography.callout, color = colors.textSecondary, textAlign = TextAlign.Center)
-                        if (!micGranted && consent) {
-                            Spacer(Modifier.height(12.dp))
-                            Text(stringResource(R.string.memory_mic_needed), style = DialerTheme.typography.footnote, color = colors.textSecondary, textAlign = TextAlign.Center)
-                        }
+                RecState.Idle -> {
+                    Box(Modifier.size(120.dp).clip(CircleShape).background(colors.accentSoft), contentAlignment = Alignment.Center) {
+                        Icon(DialerIcons.Mic, null, tint = colors.accent, modifier = Modifier.size(48.dp))
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    if (!micGranted && consent) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(stringResource(R.string.memory_mic_needed), style = DialerTheme.typography.footnote, color = colors.textSecondary, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -140,7 +125,7 @@ fun RecorderScreen(onClose: () -> Unit, onOpen: (Long) -> Unit, vm: RecorderView
                 is RecState.Finished -> {
                     PillButton(stringResource(R.string.memory_rec_open), { val id = r.conversationId; vm.acknowledge(); onOpen(id) }, Modifier.weight(1f))
                 }
-                RecState.Idle -> if (allowed == true && !(isCall && capability == InCallCapability.SILENCED)) {
+                RecState.Idle -> {
                     PillButton(stringResource(R.string.memory_rec_start), begin, Modifier.weight(1f), icon = DialerIcons.Mic)
                 }
                 else -> PillButton(stringResource(R.string.memory_ok), { vm.acknowledge(); onClose() }, Modifier.weight(1f), style = PillStyle.Soft)
@@ -157,7 +142,6 @@ fun RecorderScreen(onClose: () -> Unit, onOpen: (Long) -> Unit, vm: RecorderView
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.memory_consent_body))
                     if (vm.allPartyLikely) Text(stringResource(R.string.memory_consent_all_party), color = colors.warning)
-                    if (isCall) Text(stringResource(R.string.memory_consent_call))
                 }
             },
             confirmButton = { TextButton(onClick = { showConsent = false; vm.acceptConsent(); if (hasMic()) start() else askPermission() }) { Text(stringResource(R.string.memory_consent_accept)) } },

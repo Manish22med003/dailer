@@ -139,7 +139,7 @@ class RecordingManager @Inject constructor(
             val pcm = ShortArray(minBuf / 2)
             val info = MediaCodec.BufferInfo()
             var lastFlush = System.currentTimeMillis()
-            var probed = source != Source.CALL_MIC
+            var probed = false
             while (true) {
                 val stopping = stopFlag.get()
                 if (pauseFlag.get() && !stopping) {
@@ -161,11 +161,13 @@ class RecordingManager @Inject constructor(
                 // In-call: after a few seconds, ask whether Android silenced us. If so, keep nothing.
                 if (!probed && samples * 1000 / rate >= RecordingCapabilityDetector.CHECK_AFTER_MS) {
                     probed = true
-                    if (silencedByPlatform.get() || probeSilent) {
-                        capability.record(InCallCapability.SILENCED)
+                    // A quiet room is fine for a voice note; only Android muting the app counts there.
+                    val isCall = source == Source.CALL_MIC
+                    if (silencedByPlatform.get() || (isCall && probeSilent)) {
+                        if (isCall) capability.record(InCallCapability.SILENCED)
                         outcome = RecState.Silenced
                         break
-                    } else capability.record(InCallCapability.MIC_ALLOWED)
+                    } else if (isCall) capability.record(InCallCapability.MIC_ALLOWED)
                 }
                 if (stopping) {
                     val i = codec.dequeueInputBuffer(10_000)

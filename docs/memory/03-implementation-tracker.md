@@ -20,7 +20,7 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | Required component | Where | Status |
 |---|---|---|
 | RecordingManager | `core/recording/RecordingManager.kt`: AudioRecord, AAC, ADTS, encrypted writer, pause/resume, 4 s flushes | IMPLEMENTED |
-| RecordingCapabilityDetector | `core/recording/RecordingCapabilityDetector.kt`: `isClientSilenced()` + digital-silence check, remembered per Android build | IMPLEMENTED (needs a device during a call) |
+| RecordingCapabilityDetector | `core/recording/RecordingCapabilityDetector.kt` | Kept internally; no screen uses it since in-call recording was removed from the app |
 | RecordingConsentManager | `core/recording/RecordingConsentManager.kt`: disclosure, all-party-consent regions, per-contact never-record | IMPLEMENTED (region list TESTED) |
 | AudioImportManager | `core/recording/AudioImportManager.kt`: SAF import, share import, call-log matching, recorder-folder scan | IMPLEMENTED |
 | AudioStorageManager | `data/memory/AudioStorageManager.kt`: chunked AES-GCM, per-file wrapped keys, crash recovery | TESTED |
@@ -43,7 +43,7 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | Source | Status | Notes |
 |---|---|---|
 | Two-sided native call recording | **BLOCKED BY PLATFORM** | `VOICE_CALL` capture needs `CAPTURE_AUDIO_OUTPUT`, which is a system permission. The Accessibility workaround is banned by Play policy and the brief. Not attempted. |
-| Your side of a call (microphone during a call) | IMPLEMENTED | Only if Android does not silence the app. The first try is checked at runtime. If silenced, nothing is saved and the screen says so honestly (acceptance #20). Stock Android 10+ normally silences. |
+| Your side of a call (microphone during a call) | **REMOVED FROM THE APP** | Built earlier, then removed at the owner's request: most Android 10+ phones give apps silence during calls, so the in-call Record button usually could not work. No in-call button, no call mode in the recorder, no capability row in settings. Full calls come from the phone's own recorder (folder link) or import. |
 | Spoken "this call is recorded" announcement | **BLOCKED BY PLATFORM** | Apps cannot inject audio into the call uplink. The recorder instead tells the user to inform the other person. |
 | Phone's built-in call recorder (OEM) | IMPLEMENTED | Link its folder (SAF tree). New files are imported daily or on demand and matched to calls. Category D in the feasibility report. |
 | Import a file | IMPLEMENTED | Library → Import. |
@@ -74,7 +74,7 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | 17 | Export authorised data | TESTED | Archive round trip; "Share as text" asks first |
 | 18 | Restore from backup | TESTED | `MemoryArchive` round trip, wrong passphrase rejected |
 | 19 | Encryption and access controls | TESTED (crypto) | AES-GCM tamper and wrong-key tests; biometric lock IMPLEMENTED (needs a device) |
-| 20 | Honest message when native recording is unsupported | IMPLEMENTED | Recorder shows "Android blocked call audio" and saves nothing; settings shows the detected capability |
+| 20 | Honest message when native recording is unsupported | IMPLEMENTED | Call recording is not offered at all, so nothing pretends to work. If Android mutes the microphone during a voice note, "Microphone in use" is shown and nothing is saved. |
 
 ## Spec features
 
@@ -98,7 +98,7 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | Calendar entry only through the calendar app (no permission) | IMPLEMENTED |
 | Contact memory: facts with source and confirmation | TESTED (suggest-only until the user picks their voice and confirms) |
 | Pre-call brief | IMPLEMENTED (contact memory screen) |
-| Per-contact lock, keep out of AI, never record | IMPLEMENTED |
+| Per-contact lock, keep out of AI | IMPLEMENTED (the "never record" switch was removed with in-call recording) |
 | Retention presets and per-conversation override | TESTED |
 | Secure delete (crypto-shred) and delete everything | TESTED |
 | Encrypted backup with a passphrase | TESTED |
@@ -110,5 +110,4 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | Offline ASR for phones without a recogniser | IMPLEMENTED (Vosk/Kaldi). Engine code ships in the app (about 10 MB native code per CPU type). Models are optional downloads from alphacephei.com (38–108 MB), size- and SHA-256-pinned, chosen in Conversation settings → Offline speech models. Speech engine: Automatic (phone first, then offline), Phone's recogniser, or Offline model. Never a cloud engine. |
 | Offline model download uses the network | By design, only when the user taps Download. The model file is the only thing fetched; no audio, transcript or contact data is sent. |
 | Share audio as a file | TESTED (`MemoryRepositoryTest.savedAudioIsTheOriginalBytes`): conversation menu → Save audio to Files. A warning comes first; the audio is decrypted straight into the file the user picks, so no plain copy stays in app storage. The file picker needs a device. |
-| Your side of a call while using a Bluetooth headset | IMPLEMENTED: same path and same silence check as any call (the Record button is in the same in-call screen). Not tested on a device; many headsets route the microphone away from apps during a call, and then the honest "blocked" message appears. |
 | Recording calls in VoIP apps (WhatsApp, Meet, etc.) | **BLOCKED BY PLATFORM**: playback capture excludes voice-communication audio, and Android silences other apps' microphone use during those calls. Import a recording those apps save, or a voice note, instead. |

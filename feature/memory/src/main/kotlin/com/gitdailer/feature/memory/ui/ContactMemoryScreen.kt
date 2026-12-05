@@ -153,8 +153,6 @@ private fun ContactMemoryContent(s: ContactMemoryState, vm: ContactMemoryViewMod
                         SettingsToggleRow(stringResource(R.string.memory_lock_contact), p.locked, { vm.setPolicy(p.copy(locked = it)) }, icon = DialerIcons.Lock, iconTint = colors.accent)
                         RowSeparator(inset = 60.dp)
                         SettingsToggleRow(stringResource(R.string.memory_exclude_ai), p.excludeFromAi, { vm.setPolicy(p.copy(excludeFromAi = it)) }, icon = DialerIcons.Sparkle, iconTint = colors.accent)
-                        RowSeparator(inset = 60.dp)
-                        SettingsToggleRow(stringResource(R.string.memory_never_record), p.neverRecord, { vm.setPolicy(p.copy(neverRecord = it)) }, icon = DialerIcons.Mic, iconTint = colors.danger)
                     }
                 }
             }

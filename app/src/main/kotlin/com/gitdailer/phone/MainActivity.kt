@@ -199,7 +199,6 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SHOW_RECENTS = "com.gitdailer.phone.action.SHOW_RECENTS"
         const val ACTION_AFTER_CALL_NOTE = "com.gitdailer.phone.action.AFTER_CALL_NOTE"
         const val ACTION_OPEN_CONTACT = "com.gitdailer.phone.action.OPEN_CONTACT"
-        const val ACTION_RECORD_CALL = com.gitdailer.feature.incall.ACTION_RECORD_CALL
         const val EXTRA_NUMBER = "number"
         const val EXTRA_NAME = "name"
         const val EXTRA_LOOKUP_KEY = "lookup_key"
@@ -249,7 +248,6 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             is LaunchRequest.AfterCallNote -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.note(launch)) }
             // Shared audio goes into the encrypted conversation library (transcribed on the phone, matched to a call).
             is LaunchRequest.Minutes -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(MemoryRoutes.import(launch.uri)) }
-            is LaunchRequest.RecordCall -> nav.navigate(MemoryRoutes.recorder(Source.CALL_MIC, launch.lookupKey, launch.name, launch.number))
             LaunchRequest.None -> return@LaunchedEffect
         }
         onLaunchHandled()
