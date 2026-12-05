@@ -60,6 +60,20 @@ async function grantFor(env: Env, email: string | null): Promise<Grant | null> {
   return email ? env.DB.prepare("SELECT * FROM grants WHERE email = ?").bind(email).first<Grant>() : null;
 }
 
+/** Remembers when something last happened (health page). Never throws. */
+async function touch(env: Env, key: string) {
+  try {
+    await env.DB.prepare("INSERT INTO config (key, value) VALUES (?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key).run();
+  } catch { /* health info only */ }
+}
+
+async function audit(env: Env, admin: string | null, action: string, target: string | null, detail?: unknown) {
+  try {
+    await env.DB.prepare("INSERT INTO audit (admin, action, target, detail) VALUES (?, ?, ?, ?)")
+      .bind(admin ?? "?", action, target, detail === undefined ? null : JSON.stringify(detail).slice(0, 500)).run();
+  } catch { /* audit table missing before migration */ }
+}
+
 async function configValue(env: Env, key: string): Promise<string | null> {
   return (await env.DB.prepare("SELECT value FROM config WHERE key = ?").bind(key).first<{ value: string }>())?.value ?? null;
 }
@@ -196,12 +210,24 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
   return nothing(404);
 }
 
+/**
+ * Sarvam sends UTC ("2026-12-05T16:11:00Z"); people read India time. Returns "2026-12-05T21:41:00+05:30", so the app
+ * (which shows the first 16 characters with T → space) and the web both display 21:41. SQLite's created_at has no zone: it's UTC too.
+ */
+function toIst(utc: string | null | undefined): string | null {
+  if (!utc) return null;
+  const s = /[zZ]|[+-]\d\d:?\d\d$/.test(utc) ? utc : utc.replace(" ", "T") + "Z";
+  const ms = Date.parse(s);
+  if (Number.isNaN(ms)) return utc;
+  return new Date(ms + 330 * 60_000).toISOString().slice(0, 19) + "+05:30";
+}
+
 function noteToApp(r: any) {
   const v = JSON.parse(r.vars_json || "{}");
   const t = JSON.parse(r.transcript_json || "[]");
   const truthy = (x: unknown) => x === true || String(x).toLowerCase() === "true";
   return {
-    id: r.id, caller: r.caller, agent_number: r.agent_number, started_at: r.started_at, duration_s: r.duration_s,
+    id: r.id, caller: r.caller, agent_number: r.agent_number, started_at: toIst(r.started_at ?? r.created_at), duration_s: r.duration_s,
     direction: r.direction, kind: r.direction === "outbound" ? "outbound" : (v.call_kind || "forwarded"),
     caller_name: v.caller_name || null, reason: v.reason || null, needs: v.needs || null, follow_up_action: v.follow_up_action || null,
     callback_time: v.agreed_callback || v.callback_time || null, callback_number: v.callback_number || null,
@@ -223,6 +249,7 @@ async function sarvamWebhook(req: Request, env: Env): Promise<Response> {
   const p = JSON.parse(new TextDecoder().decode(raw));
   const agentNumber = norm(p.agent_phone_number);
   const owner = agentNumber ? await env.DB.prepare("SELECT * FROM users WHERE number = ?").bind(agentNumber).first<UserRow>() : null;
+  await touch(env, "last_webhook_at");
   if (!owner) return nothing(200); // not one of ours (or released): accept and drop
   await storeNote(env, owner, "inbound", p);
   return nothing(200);
@@ -263,6 +290,7 @@ async function storeNote(env: Env, owner: UserRow, direction: string, p: any) {
  */
 async function onStart(req: Request, env: Env): Promise<Response> {
   if (!safeEqual(req.headers.get("x-gd-hook"), env.HOOK_SECRET ?? "")) return nothing(401);
+  await touch(env, "last_onstart_at");
   const b = (await req.json().catch(() => ({}))) as any;
   const input = b.on_start_input ?? b;
   const bot = norm(input.internal_variables?.bot_phone_number ?? input.agent_phone_number);
@@ -328,12 +356,14 @@ async function adminApi(req: Request, env: Env, path: string): Promise<Response>
       await env.DB.prepare(`INSERT INTO grants (email, is_admin, pro_until, assistant_until, note) VALUES (?, ?, ?, ?, ?)
         ON CONFLICT(email) DO UPDATE SET is_admin = excluded.is_admin, pro_until = excluded.pro_until, assistant_until = excluded.assistant_until, note = excluded.note`)
         .bind(email, body?.is_admin ? 1 : 0, str(body?.pro_until, 10) || null, str(body?.assistant_until, 10) || null, str(body?.note, 200)).run();
+      await audit(env, fu.email, "grant", email, { pro_until: body?.pro_until, assistant_until: body?.assistant_until, is_admin: !!body?.is_admin });
       return nothing(204);
     }
     case "DELETE grant": {
       const email = str(body?.email, 200).toLowerCase();
       if (email === fu.email) return nothing(400); // can't remove your own admin access
       await env.DB.prepare("DELETE FROM grants WHERE email = ?").bind(email).run();
+      await audit(env, fu.email, "grant_remove", email);
       return nothing(204);
     }
     case "GET numbers": return json({ numbers: (await env.DB.prepare(
@@ -342,6 +372,7 @@ async function adminApi(req: Request, env: Env, path: string): Promise<Response>
       const n = norm(body?.number);
       if (!n) return nothing(400);
       await env.DB.prepare("INSERT OR IGNORE INTO numbers (number) VALUES (?)").bind(n).run();
+      await audit(env, fu.email, "pool_add", n);
       return nothing(204);
     }
     case "POST assign": { // give a pool number (or an already-deployed one, e.g. the owner's) to a user by email
@@ -354,13 +385,119 @@ async function adminApi(req: Request, env: Env, path: string): Promise<Response>
       const existing = str(body?.deployment_id, 100) || null;
       const dep = existing ?? await createDeployment(env, n, user.voice, user.uid);
       await env.DB.prepare("UPDATE users SET number = ?, deployment_id = ? WHERE uid = ?").bind(n, dep, user.uid).run();
+      await audit(env, fu.email, "assign", email, { number: n, deployment_id: dep });
       return json({ deployment_id: dep });
+    }
+    case "GET stats": { // per-day calls and minutes, last N days (default 30)
+      const days = Math.min(90, Math.max(7, Number(new URL(req.url).searchParams.get("days") ?? "30")));
+      const r = await env.DB.prepare(`SELECT substr(created_at,1,10) d, COUNT(*) calls, SUM(CAST((duration_s + 59) / 60 AS INTEGER)) minutes,
+          SUM(CASE WHEN direction='outbound' THEN 1 ELSE 0 END) outbound,
+          SUM(CASE WHEN json_extract(vars_json,'$.urgent') IN (1,'true','True') THEN 1 ELSE 0 END) urgent
+        FROM notes WHERE created_at > datetime('now', ?) GROUP BY d ORDER BY d`).bind(`-${days} days`).all();
+      return json({ days, series: r.results });
+    }
+    case "GET user": {
+      const uid = new URL(req.url).searchParams.get("uid") ?? "";
+      const u = await getUser(env, uid);
+      if (!u) return nothing(404);
+      const g = await grantFor(env, u.email);
+      const recent = await env.DB.prepare(`SELECT id, direction, caller, started_at, duration_s, created_at,
+          json_extract(vars_json,'$.category') category, json_extract(vars_json,'$.urgent') urgent
+        FROM notes WHERE user_uid = ? ORDER BY created_at DESC LIMIT 20`).bind(uid).all();
+      const counts = await env.DB.prepare(`SELECT COUNT(*) total, SUM(CASE WHEN created_at > datetime('now','-30 days') THEN 1 ELSE 0 END) last30
+        FROM notes WHERE user_uid = ?`).bind(uid).first();
+      const p = JSON.parse(u.profile_json || "{}");
+      return json({
+        uid: u.uid, email: u.email, number: u.number, deployment_id: u.deployment_id, voice: u.voice,
+        status: effectiveStatus(env, u, g), raw_status: u.status, paid_until: u.paid_until, minutes_used: u.minutes_used,
+        grant: g, has_push: !!u.fcm_token,
+        profile: { owner_name: p.owner_name, business_name: p.business_name, availability: p.availability, back_on: p.back_on, has_my_number: !!p.my_number },
+        settings: JSON.parse(u.settings_json || "{}"),
+        vip_count: JSON.parse(u.vip_json || "[]").length, spam_count: JSON.parse(u.spam_json || "[]").length,
+        calls: counts, recent: recent.results, // caller + time only: call content stays private
+      });
+    }
+    case "POST user/voice": {
+      const u = await getUser(env, str(body?.uid, 128));
+      const voice = body?.voice === "male" ? "male" : "female";
+      if (!u) return nothing(404);
+      let dep = u.deployment_id;
+      if (u.number && voice !== u.voice) dep = await switchVoice(env, u.number, u.deployment_id, voice, u.uid);
+      if (u.number && !dep) return nothing(503);
+      await env.DB.prepare("UPDATE users SET voice = ?, deployment_id = ?, updated_at = datetime('now') WHERE uid = ?").bind(voice, dep, u.uid).run();
+      await audit(env, fu.email, "voice", u.email, { voice });
+      return json({ deployment_id: dep });
+    }
+    case "POST user/pause": {
+      const u = await getUser(env, str(body?.uid, 128));
+      if (!u?.deployment_id) return nothing(404);
+      const ok = await setDeploymentStatus(env, u.deployment_id, body?.paused ? "pause" : "resume");
+      if (!ok) return nothing(503);
+      await env.DB.prepare("UPDATE users SET status = ?, updated_at = datetime('now') WHERE uid = ?").bind(body?.paused ? "paused_admin" : "active", u.uid).run();
+      await audit(env, fu.email, body?.paused ? "pause" : "resume", u.email);
+      return nothing(204);
+    }
+    case "POST user/minutes": { // reset or set used minutes (support / goodwill)
+      const u = await getUser(env, str(body?.uid, 128));
+      if (!u) return nothing(404);
+      const m = Math.max(0, Math.floor(Number(body?.minutes_used ?? 0)));
+      await env.DB.prepare("UPDATE users SET minutes_used = ? WHERE uid = ?").bind(m, u.uid).run();
+      await audit(env, fu.email, "minutes", u.email, { minutes_used: m });
+      return nothing(204);
+    }
+    case "POST release": { // take a number back from a user into the pool
+      const n = norm(body?.number);
+      if (!n) return nothing(400);
+      const u = await env.DB.prepare("SELECT * FROM users WHERE number = ?").bind(n).first<UserRow>();
+      if (u?.deployment_id) await setDeploymentStatus(env, u.deployment_id, "pause");
+      await env.DB.batch([
+        env.DB.prepare("UPDATE numbers SET user_uid = NULL WHERE number = ?").bind(n),
+        env.DB.prepare("UPDATE users SET number = NULL, deployment_id = NULL WHERE number = ?").bind(n),
+      ]);
+      await audit(env, fu.email, "release", n, { from: u?.email ?? null, paused_deployment: u?.deployment_id ?? null });
+      return nothing(204);
+    }
+    case "DELETE number": { // remove a FREE number from the pool (e.g. cancelled in Sarvam)
+      const n = norm(body?.number);
+      const r = await env.DB.prepare("DELETE FROM numbers WHERE number = ? AND user_uid IS NULL").bind(n).run();
+      if (!r.meta.changes) return nothing(409);
+      await audit(env, fu.email, "pool_remove", n);
+      return nothing(204);
+    }
+    case "GET health": {
+      const keys = ["last_webhook_at", "last_onstart_at", "sales_open"];
+      const rows = await env.DB.prepare(`SELECT key, value FROM config WHERE key IN (${keys.map(() => "?").join(",")})`).bind(...keys).all<{ key: string; value: string }>();
+      const cfg = Object.fromEntries(rows.results.map((r) => [r.key, r.value]));
+      const last = await env.DB.prepare("SELECT MAX(created_at) at FROM notes").first<{ at: string | null }>();
+      return json({
+        secrets: { SARVAM_API_KEY: !!env.SARVAM_API_KEY, SARVAM_WEBHOOK_SECRET: !!env.SARVAM_WEBHOOK_SECRET, HOOK_SECRET: !!env.HOOK_SECRET, FCM_SERVICE_ACCOUNT: !!env.FCM_SERVICE_ACCOUNT },
+        vars: { SARVAM_WEBHOOK_ID: !!env.SARVAM_WEBHOOK_ID, FIREBASE_WEB_CONFIG: !!env.FIREBASE_WEB_CONFIG },
+        agents: { inbound_female: `${env.AGENT_INBOUND_FEMALE} v${env.AGENT_VERSION_INBOUND_FEMALE}`, inbound_male: `${env.AGENT_INBOUND_MALE} v${env.AGENT_VERSION_INBOUND_MALE}`,
+          outbound_female: `${env.AGENT_OUTBOUND_FEMALE} v${env.AGENT_VERSION_OUTBOUND_FEMALE}`, outbound_male: `${env.AGENT_OUTBOUND_MALE} v${env.AGENT_VERSION_OUTBOUND_MALE}` },
+        last_webhook_at: cfg.last_webhook_at ?? null, last_onstart_at: cfg.last_onstart_at ?? null, last_note_at: last?.at ?? null,
+        sales_open: cfg.sales_open === "true",
+      });
+    }
+    case "GET audit": {
+      const r = await env.DB.prepare("SELECT * FROM audit ORDER BY id DESC LIMIT 200").all();
+      return json({ audit: r.results });
+    }
+    case "GET export": { // users as CSV (no call content)
+      const r = await env.DB.prepare(`SELECT u.email, u.number, u.voice, u.status, u.paid_until, u.minutes_used, u.created_at,
+          json_extract(u.profile_json,'$.owner_name') name, g.assistant_until, g.pro_until
+        FROM users u LEFT JOIN grants g ON g.email = u.email ORDER BY u.created_at`).all<Record<string, unknown>>();
+      const cols = ["email", "name", "number", "voice", "status", "paid_until", "assistant_until", "pro_until", "minutes_used", "created_at"];
+      const cell = (v: unknown) => { const s = String(v ?? ""); return /[",\n]/.test(s) || /^[=+\-@]/.test(s) ? `"${s.replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"` : s; };
+      const csv = [cols.join(","), ...r.results.map((x) => cols.map((c) => cell(x[c])).join(","))].join("\n");
+      await audit(env, fu.email, "export_users", null, { rows: r.results.length });
+      return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="git-dailer-users-${today()}.csv"`, "cache-control": "no-store" } });
     }
     case "PUT config": {
       const key = str(body?.key, 40);
       if (key !== "sales_open") return nothing(400);
       await env.DB.prepare("INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .bind(key, body?.value ? "true" : "false").run();
+      await audit(env, fu.email, "config", key, { value: !!body?.value });
       return nothing(204);
     }
   }

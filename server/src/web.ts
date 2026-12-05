@@ -106,62 +106,160 @@ export function adminPage(cfg: string): Response {
 ${signInBlock("Admin", "Admins only.")}
 <div data-in class="hide">
   <h1>Admin</h1>
-  <div class="grid" id="stats"></div>
-  <div class="card row"><div><b>Sales</b><div class="muted">Show the AI Assistant plan in the app</div></div><span style="flex:1"></span>
-    <button class="soft" id="sales"></button></div>
+  <div class="row" id="tabs" style="margin-bottom:14px"></div>
+  <div id="alerts"></div>
 
-  <h2>Complimentary access</h2>
-  <div class="card">
-    <div class="row"><input id="gEmail" placeholder="email" style="flex:2"><input id="gPro" type="date" title="Pro until"><input id="gAsst" type="date" title="Assistant until">
-      <label class="muted"><input type="checkbox" id="gAdmin"> admin</label><button id="gSave">Save</button></div>
-    <table id="grants"></table>
-  </div>
+  <section data-tab="overview">
+    <div class="grid" id="stats"></div>
+    <div class="card"><div class="row"><b>Calls per day</b><span style="flex:1"></span>
+      <select id="days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+      <div id="chart" style="margin-top:12px"></div></div>
+    <div class="card row"><div><b>Sales</b><div class="muted">Show the AI Assistant plan in the app. Keep closed until Play payment checking is live.</div></div>
+      <span style="flex:1"></span><button class="soft" id="sales"></button></div>
+  </section>
 
-  <h2>Number pool</h2>
-  <div class="card">
-    <div class="row"><input id="nNum" placeholder="+91… bought in Sarvam" style="flex:1"><button id="nAdd">Add to pool</button></div>
-    <div class="row" style="margin-top:10px"><input id="aNum" placeholder="number" style="flex:1"><input id="aEmail" placeholder="give to user (email)" style="flex:1">
-      <input id="aDep" placeholder="existing deployment id (optional)" style="flex:1"><button class="soft" id="aGo">Assign</button></div>
-    <table id="numbers"></table>
-  </div>
+  <section data-tab="users" class="hide">
+    <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Search name, email or number" style="flex:1">
+      <a class="btn" id="csv" href="#">Export CSV</a></div>
+    <div class="card"><table id="users"></table></div>
+    <div class="card hide" id="detail"></div>
+  </section>
 
-  <h2>Users</h2>
-  <div class="card"><table id="users"></table></div>
+  <section data-tab="numbers" class="hide">
+    <div class="card"><b>Add a number to the pool</b><div class="muted">Buy it first in Sarvam → Git Dailer workspace → Phone numbers.</div>
+      <div class="row" style="margin-top:10px"><input id="nNum" placeholder="+91…" style="flex:1"><button id="nAdd">Add to pool</button></div></div>
+    <div class="card"><b>Assign a number</b>
+      <div class="row" style="margin-top:10px"><input id="aNum" placeholder="number" style="flex:1"><input id="aEmail" placeholder="user email" style="flex:1">
+      <input id="aDep" placeholder="existing deployment id (optional)" style="flex:1"><button class="soft" id="aGo">Assign</button></div></div>
+    <div class="card"><table id="numbers"></table></div>
+  </section>
+
+  <section data-tab="access" class="hide">
+    <div class="card"><b>Complimentary access</b>
+      <div class="row" style="margin-top:10px"><input id="gEmail" placeholder="email" style="flex:2"><label class="muted">Pro until <input id="gPro" type="date"></label>
+      <label class="muted">Assistant until <input id="gAsst" type="date"></label><label class="muted"><input type="checkbox" id="gAdmin"> admin</label><button id="gSave">Save</button></div>
+      <table id="grants" style="margin-top:10px"></table></div>
+  </section>
+
+  <section data-tab="health" class="hide"><div id="health"></div></section>
+  <section data-tab="audit" class="hide"><div class="card"><table id="audit"></table></div></section>
 </div>`, `
-async function start() { await Promise.all([overview(), grants(), numbers(), users()]); }
+const TABS = [["overview","Overview"],["users","Users"],["numbers","Numbers"],["access","Access"],["health","Health"],["audit","Audit log"]];
+const ist = (s) => { if (!s) return ""; const d = new Date(/[zZ]|[+-]\\d\\d:?\\d\\d$/.test(s) ? s : s.replace(" ", "T") + "Z"); return isNaN(d) ? s : d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); };
+let tab = "overview", users = [];
+$("#tabs").innerHTML = TABS.map(([k, v]) => '<button class="soft" data-t="' + k + '">' + v + '</button>').join("");
+document.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => show(b.dataset.t));
+function show(t) {
+  tab = t;
+  document.querySelectorAll("[data-tab]").forEach((s) => s.classList.toggle("hide", s.dataset.tab !== t));
+  document.querySelectorAll("[data-t]").forEach((b) => { b.className = b.dataset.t === t ? "" : "soft"; });
+  ({ overview, users: loadUsers, numbers, access: grants, health, audit: auditLog })[t]?.();
+}
+async function start() { show("overview"); }
+
 async function overview() {
   const o = await api("/api/admin/overview");
   $("#stats").innerHTML = [["Users", o.users], ["With a number", o.with_number], ["Numbers", o.numbers], ["Free numbers", o.free_numbers], ["Calls, 7 days", o.calls_7d]]
     .map(([k, v]) => '<div class="card stat"><b>' + (v ?? 0) + '</b><span class="muted">' + k + '</span></div>').join("");
+  $("#alerts").innerHTML = (o.free_numbers ?? 0) < 2 ? '<div class="card" style="background:#FFF4E5">⚠️ Only ' + (o.free_numbers ?? 0) + ' free number(s) left. Buy more in Sarvam (Git Dailer workspace) and add them under Numbers.</div>' : "";
   $("#sales").textContent = o.sales_open ? "Open: tap to close" : "Closed: tap to open";
-  $("#sales").onclick = async () => { await api("/api/admin/config", { method: "PUT", body: JSON.stringify({ key: "sales_open", value: !o.sales_open }) }); overview(); };
+  $("#sales").onclick = async () => { if (!o.sales_open && !confirm("Open sales? Only do this once Play payment checking is live.")) return; await api("/api/admin/config", { method: "PUT", body: JSON.stringify({ key: "sales_open", value: !o.sales_open }) }); overview(); };
+  chart();
 }
+$("#days").onchange = chart;
+async function chart() {
+  const s = (await api("/api/admin/stats?days=" + $("#days").value)).series;
+  if (!s.length) { $("#chart").innerHTML = '<div class="muted">No calls yet.</div>'; return; }
+  const max = Math.max(1, ...s.map((x) => x.calls)), w = 100 / s.length;
+  $("#chart").innerHTML = '<svg viewBox="0 0 100 42" preserveAspectRatio="none" style="width:100%;height:180px">'
+    + s.map((x, i) => { const h = 36 * x.calls / max; return '<rect x="' + (i * w + w * .15) + '" y="' + (38 - h) + '" width="' + (w * .7) + '" height="' + h + '" rx=".6" fill="#C4541F"><title>' + x.d + ': ' + x.calls + ' calls, ' + (x.minutes || 0) + ' min, ' + (x.urgent || 0) + ' urgent</title></rect>'; }).join("")
+    + '</svg><div class="row muted"><span>' + s[0].d + '</span><span style="flex:1"></span><span>' + s[s.length - 1].d + '</span></div>'
+    + '<div class="muted">Total: ' + s.reduce((a, x) => a + x.calls, 0) + ' calls, ' + s.reduce((a, x) => a + (x.minutes || 0), 0) + ' minutes</div>';
+}
+
+async function loadUsers() { users = (await api("/api/admin/users")).users; renderUsers(); }
+$("#q").oninput = renderUsers;
+function renderUsers() {
+  const q = $("#q").value.toLowerCase();
+  const list = users.filter((x) => !q || [x.name, x.email, x.number].some((v) => String(v || "").toLowerCase().includes(q)));
+  $("#users").innerHTML = '<tr><th>User</th><th>Number</th><th>Voice</th><th>Status</th><th>Minutes</th><th></th></tr>'
+    + list.map((x) => '<tr><td>' + esc(x.name || "") + '<div class="muted">' + esc(x.email || x.uid) + '</div></td><td>' + esc(x.number || "") + '</td><td>' + esc(x.voice)
+      + '</td><td>' + esc(x.assistant_until ? "free until " + x.assistant_until : x.status) + '</td><td>' + (x.minutes_used ?? 0)
+      + '</td><td><button class="plain" onclick="openUser(\\'' + esc(x.uid) + '\\')">Open</button></td></tr>').join("");
+}
+$("#csv").onclick = async (e) => {
+  e.preventDefault();
+  const t = await auth.currentUser.getIdToken();
+  const r = await fetch("/api/admin/export", { headers: { authorization: "Bearer " + t } });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = "git-dailer-users.csv"; a.click();
+};
+window.openUser = async (uid) => {
+  const u = await api("/api/admin/user?uid=" + encodeURIComponent(uid));
+  const d = $("#detail"); d.classList.remove("hide");
+  d.innerHTML = '<div class="row"><h2 style="margin:0">' + esc(u.profile.owner_name || u.email) + '</h2><span style="flex:1"></span><button class="plain" onclick="document.querySelector(\\'#detail\\').classList.add(\\'hide\\')">Close</button></div>'
+    + '<div class="muted">' + esc(u.email) + ' · ' + esc(u.number || "no number") + ' · deployment ' + esc(u.deployment_id || "—") + '</div>'
+    + '<div class="grid" style="margin-top:10px">'
+    + [["Status", u.status], ["Voice", u.voice], ["Minutes used", u.minutes_used], ["Calls (30 days)", u.calls?.last30 ?? 0], ["VIP", u.vip_count], ["Spam", u.spam_count], ["Push", u.has_push ? "on" : "off"], ["Status note", (u.profile.availability || "") + (u.profile.back_on ? ", back " + u.profile.back_on : "")]]
+      .map(([k, v]) => '<div class="card stat" style="margin:0"><b style="font-size:18px">' + esc(v ?? "") + '</b><span class="muted">' + k + '</span></div>').join("") + '</div>'
+    + '<div class="row" style="margin-top:12px">'
+    + '<button class="soft" onclick="act(\\'user/voice\\',{uid:\\'' + esc(u.uid) + '\\',voice:\\'' + (u.voice === "male" ? "female" : "male") + '\\'})">Switch to ' + (u.voice === "male" ? "female" : "male") + ' voice</button>'
+    + (u.deployment_id ? '<button class="soft" onclick="act(\\'user/pause\\',{uid:\\'' + esc(u.uid) + '\\',paused:' + (u.raw_status !== "paused_admin") + '})">' + (u.raw_status === "paused_admin" ? "Resume assistant" : "Pause assistant") + '</button>' : '')
+    + '<button class="soft" onclick="act(\\'user/minutes\\',{uid:\\'' + esc(u.uid) + '\\',minutes_used:0})">Reset minutes</button>'
+    + (u.number ? '<button class="plain" onclick="if(confirm(\\'Take ' + esc(u.number) + ' back into the pool?\\'))act(\\'release\\',{number:\\'' + esc(u.number) + '\\'})">Release number</button>' : '')
+    + '</div><h2>Recent calls</h2><table><tr><th>When</th><th>Caller</th><th>Type</th><th>Length</th></tr>'
+    + u.recent.map((c) => '<tr><td>' + esc(ist(c.started_at || c.created_at)) + '</td><td>' + esc(c.caller) + (String(c.urgent).toLowerCase() === "true" || c.urgent === 1 ? ' <span class="chip urgent">Urgent</span>' : '')
+      + '</td><td>' + esc(c.direction) + (c.category ? " · " + esc(c.category) : "") + '</td><td>' + Math.round(c.duration_s || 0) + 's</td></tr>').join("")
+    + '</table><div class="muted">Call content stays private: admins see who called and when, not what was said.</div>';
+  d.scrollIntoView({ behavior: "smooth" });
+};
+window.act = async (path, body) => {
+  try { await api("/api/admin/" + path, { method: "POST", body: JSON.stringify(body) }); }
+  catch (e) { alert(e.status === 503 ? "Sarvam refused. Check Health (API key)." : "Couldn't do that (" + e.status + ")."); return; }
+  await loadUsers(); if (body.uid) openUser(body.uid); else $("#detail").classList.add("hide");
+};
+
+async function numbers() {
+  const n = (await api("/api/admin/numbers")).numbers;
+  $("#numbers").innerHTML = '<tr><th>Number</th><th>User</th><th>Added</th><th></th></tr>'
+    + n.map((x) => '<tr><td>' + esc(x.number) + '</td><td>' + esc(x.email || (x.user_uid ? x.user_uid : "free")) + '</td><td>' + esc((x.added_at || "").slice(0, 10)) + '</td><td>'
+      + (x.user_uid ? '<button class="plain" onclick="if(confirm(\\'Release ' + esc(x.number) + '?\\'))act(\\'release\\',{number:\\'' + esc(x.number) + '\\'}).then(numbers)">Release</button>'
+        : '<button class="plain" onclick="rmNum(\\'' + esc(x.number) + '\\')">Remove</button>') + '</td></tr>').join("");
+}
+window.rmNum = async (num) => { if (!confirm("Remove " + num + " from the pool? (Cancel it in Sarvam too.)")) return; await api("/api/admin/number", { method: "DELETE", body: JSON.stringify({ number: num }) }); numbers(); };
+$("#nAdd").onclick = async () => { await api("/api/admin/number", { method: "POST", body: JSON.stringify({ number: $("#nNum").value }) }); $("#nNum").value = ""; numbers(); };
+$("#aGo").onclick = async () => {
+  try { await api("/api/admin/assign", { method: "POST", body: JSON.stringify({ number: $("#aNum").value, email: $("#aEmail").value, deployment_id: $("#aDep").value }) }); }
+  catch (e) { alert(e.status === 400 ? "That user hasn't signed in yet (they must open the app or /app once)." : "Couldn't assign (" + e.status + ")."); return; }
+  numbers();
+};
+
 async function grants() {
   const g = (await api("/api/admin/grants")).grants;
   $("#grants").innerHTML = '<tr><th>Email</th><th>Pro until</th><th>Assistant until</th><th>Admin</th><th></th></tr>'
     + g.map((x) => '<tr><td>' + esc(x.email) + '</td><td>' + esc(x.pro_until || "") + '</td><td>' + esc(x.assistant_until || "") + '</td><td>' + (x.is_admin ? "yes" : "")
       + '</td><td><button class="plain" onclick="rmGrant(\\'' + esc(x.email) + '\\')">Remove</button></td></tr>').join("");
 }
-window.rmGrant = async (email) => { if (confirm("Remove access for " + email + "?")) { await api("/api/admin/grant", { method: "DELETE", body: JSON.stringify({ email }) }); grants(); } };
+window.rmGrant = async (email) => { if (confirm("Remove access for " + email + "?")) { try { await api("/api/admin/grant", { method: "DELETE", body: JSON.stringify({ email }) }); } catch (e) { alert("You can't remove your own admin access."); } grants(); } };
 $("#gSave").onclick = async () => {
   await api("/api/admin/grant", { method: "PUT", body: JSON.stringify({ email: $("#gEmail").value, pro_until: $("#gPro").value, assistant_until: $("#gAsst").value, is_admin: $("#gAdmin").checked }) });
-  grants(); users();
+  grants();
 };
-async function numbers() {
-  const n = (await api("/api/admin/numbers")).numbers;
-  $("#numbers").innerHTML = '<tr><th>Number</th><th>User</th><th>Added</th></tr>'
-    + n.map((x) => '<tr><td>' + esc(x.number) + '</td><td>' + esc(x.email || (x.user_uid ? x.user_uid : "free")) + '</td><td>' + esc((x.added_at || "").slice(0, 10)) + '</td></tr>').join("");
+
+async function health() {
+  const h = await api("/api/admin/health");
+  const ok = (b) => b ? '<span class="chip" style="background:#E7F6EC;color:#16A34A">OK</span>' : '<span class="chip urgent">Missing</span>';
+  const ago = (s) => s ? ist(s) : "never";
+  $("#health").innerHTML = '<div class="card"><b>Secrets</b><table>' + Object.entries(h.secrets).map(([k, v]) => '<tr><td>' + k + '</td><td>' + ok(v) + '</td></tr>').join("")
+    + Object.entries(h.vars).map(([k, v]) => '<tr><td>' + k + '</td><td>' + ok(v) + '</td></tr>').join("") + '</table></div>'
+    + '<div class="card"><b>Activity</b><table><tr><td>Last note from Sarvam</td><td>' + ago(h.last_webhook_at) + '</td></tr><tr><td>Last call start (on-start hook)</td><td>' + ago(h.last_onstart_at)
+    + '</td></tr><tr><td>Last stored note</td><td>' + ago(h.last_note_at) + '</td></tr><tr><td>Sales</td><td>' + (h.sales_open ? "open" : "closed") + '</td></tr></table></div>'
+    + '<div class="card"><b>Agents in use</b><table>' + Object.entries(h.agents).map(([k, v]) => '<tr><td>' + k + '</td><td class="muted">' + esc(v) + '</td></tr>').join("") + '</table></div>';
 }
-$("#nAdd").onclick = async () => { await api("/api/admin/number", { method: "POST", body: JSON.stringify({ number: $("#nNum").value }) }); $("#nNum").value = ""; numbers(); overview(); };
-$("#aGo").onclick = async () => {
-  await api("/api/admin/assign", { method: "POST", body: JSON.stringify({ number: $("#aNum").value, email: $("#aEmail").value, deployment_id: $("#aDep").value }) });
-  numbers(); users(); overview();
-};
-async function users() {
-  const u = (await api("/api/admin/users")).users;
-  $("#users").innerHTML = '<tr><th>User</th><th>Number</th><th>Voice</th><th>Status</th><th>Minutes</th></tr>'
-    + u.map((x) => '<tr><td>' + esc(x.name || "") + '<div class="muted">' + esc(x.email || x.uid) + '</div></td><td>' + esc(x.number || "") + '</td><td>' + esc(x.voice)
-      + '</td><td>' + esc(x.assistant_until ? "free until " + x.assistant_until : x.status) + '</td><td>' + (x.minutes_used ?? 0) + '</td></tr>').join("");
+async function auditLog() {
+  const a = (await api("/api/admin/audit")).audit;
+  $("#audit").innerHTML = '<tr><th>When</th><th>Admin</th><th>Action</th><th>Target</th><th>Detail</th></tr>'
+    + (a.length ? a.map((x) => '<tr><td>' + esc(ist(x.at)) + '</td><td>' + esc(x.admin) + '</td><td>' + esc(x.action) + '</td><td>' + esc(x.target || "") + '</td><td class="muted">' + esc(x.detail || "") + '</td></tr>').join("")
+      : '<tr><td colspan="5" class="muted">Nothing yet.</td></tr>');
 }
 `);
 }

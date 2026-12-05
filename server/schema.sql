@@ -50,6 +50,17 @@ CREATE TABLE IF NOT EXISTS grants (
   note             TEXT
 );
 
+-- Admin v2: who did what, when (never call content).
+CREATE TABLE IF NOT EXISTS audit (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  at       TEXT NOT NULL DEFAULT (datetime('now')),
+  admin    TEXT NOT NULL,
+  action   TEXT NOT NULL,
+  target   TEXT,
+  detail   TEXT
+);
+CREATE INDEX IF NOT EXISTS audit_at ON audit(at DESC);
+
 -- Server switches the admin can change (e.g. sales_open = 'true').
 CREATE TABLE IF NOT EXISTS config (
   key   TEXT PRIMARY KEY,
