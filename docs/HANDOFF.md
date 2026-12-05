@@ -29,7 +29,7 @@ The owner signs on the PC (`sign-dailer-5.cmd`) and replaces vc4 in the same rel
 | B3 | **Smart replies / predefined quick replies not showing** | When declining a call, the reply options (the predefined "Can't talk now…" list and the AI smart replies) don't appear in the app. | The decline-with-message sheet and Settings → Quick responses. Check the defaults exist on a fresh install (DataStore seed), that the sheet opens from the incoming-call screen and the floating pill, and that AI suggestions show when AI is on (or are hidden cleanly when it's off). Also check the predefined list is editable in Settings |
 | B4 | **Privacy link in the app (item 25)** | Play may require it. Do it now, since a rebuild is needed anyway | Item 25 below, unchanged |
 
-Then: `testDebugUnitTest lintDebug`, build vc5, push. Write in this section exactly what was fixed.
+Then: `testDebugUnitTest lintDebug`, build vc5, push. Exact file names (the PC script expects them): `release/1.1.0-5/git-dailer-1.1.0-5-unsigned.aab`, `git-dailer-1.1.0-5-unsigned.apk`, `git-dailer-wear-1.1.0-100005-unsigned.aab`, `mapping.zip`, `mapping-wear.txt`. Write in this section exactly what was fixed.
 
 ## ▶ CURRENT STATE (2026-12-05, latest)
 
