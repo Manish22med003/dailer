@@ -157,11 +157,11 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
     val colors = DialerTheme.colors
     val cap by vm.cap.collectAsStateWithLifecycle()
     val bytes by vm.bytes.collectAsStateWithLifecycle()
-    val count by vm.count.collectAsStateWithLifecycle()
     val installed by vm.installed.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf(Dialog.NONE) }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
-    fun toast(res: Int, vararg args: Any) = Toast.makeText(context, context.getString(res, *args), Toast.LENGTH_SHORT).show()
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    fun toast(res: Int, vararg args: Any) = Toast.makeText(context, resources.getString(res, *args), Toast.LENGTH_SHORT).show()
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::linkFolder) }
     val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri -> if (uri != null) { pendingUri = uri; dialog = Dialog.EXPORT } }
@@ -222,7 +222,8 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
                     RowSeparator(inset = 60.dp)
                     SettingsNavRow(stringResource(R.string.memory_set_retention), { dialog = Dialog.RETENTION }, DialerIcons.Privacy, colors.accent, value = retentionLabel(p.retention))
                     RowSeparator(inset = 60.dp)
-                    ValueRow(stringResource(R.string.memory_set_storage), DialerIcons.Dashboard, "$count · ${bytesLabel(context, bytes)}")
+                    ValueRow(stringResource(R.string.memory_set_storage), DialerIcons.Dashboard,
+                        stringResource(R.string.memory_free_space, bytesLabel(context, bytes), bytesLabel(context, remember(bytes) { runCatching { context.noBackupFilesDir.usableSpace }.getOrDefault(0L) })))
                     RowSeparator(inset = 60.dp)
                     SettingsNavRow(stringResource(R.string.memory_set_export), { exportPicker.launch("conversations.gdmx") }, DialerIcons.Backup, colors.accent)
                     RowSeparator(inset = 60.dp)

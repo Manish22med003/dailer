@@ -1,5 +1,6 @@
 package com.gitdailer.phone
 
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -61,6 +62,8 @@ class MainActivitySmokeTest {
         fun back() { compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle() }
         fun visit(page: String, home: String) {
             if (compose.onAllNodesWithText(page).fetchSemanticsNodes().isEmpty()) error("missing $page:\n" + compose.onRoot(useUnmergedTree = false).printToString(maxDepth = 30))
+            if (compose.onAllNodesWithText(page).fetchSemanticsNodes().isEmpty())
+                compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText(page))
             compose.onAllNodesWithText(page)[0].performScrollTo().performClick()
             compose.waitForIdle()
             compose.onAllNodesWithText(page)[0].assertExists()
@@ -70,7 +73,9 @@ class MainActivitySmokeTest {
         listOf("Appearance", "Calling", "Quick responses", "Spam & protection", "Smart features", "Reminders", "Duplicate contacts", "Backup & restore")
             .forEach { visit(it, home = "Appearance") }
         // Support groups the help pages.
-        compose.onAllNodesWithText("Support")[0].performScrollTo().performClick()
+        // The settings list is lazy: scroll it until the row is composed.
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText("Support"))
+        compose.onAllNodesWithText("Support")[0].performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Diagnostics").fetchSemanticsNodes().isNotEmpty() }
         listOf("Permissions", "Diagnostics", "About", "Open-source licences").forEach { visit(it, home = "Diagnostics") }
     }

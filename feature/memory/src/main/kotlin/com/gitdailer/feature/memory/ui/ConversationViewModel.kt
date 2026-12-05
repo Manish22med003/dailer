@@ -52,6 +52,7 @@ class ConversationViewModel @Inject constructor(
     private val ops: MemoryOps,
     private val player: AudioPlaybackManager,
     settings: MemorySettings,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
     val id: Long = savedState.get<Long>("id") ?: savedState.get<String>("id")?.toLongOrNull() ?: 0L
     private val working = MutableStateFlow(false)
@@ -123,6 +124,38 @@ class ConversationViewModel @Inject constructor(
         working.value = true
         try { withContext(Dispatchers.Default + NonCancellable) { processor.summarise(id, detailed ?: state.value.summary?.detailed) } }
         finally { working.value = false }
+    }
+
+    /** Edits one summary line in place; the user's wording is kept until they regenerate. */
+    fun editSummaryItem(old: com.gitdailer.domain.memory.Cited, text: String) = viewModelScope.launch {
+        val s = repo.summary(id) ?: return@launch
+        fun List<com.gitdailer.domain.memory.Cited>.fix() = map { if (it == old) it.copy(text = text.trim()) else it }
+        repo.saveSummary(id, s.copy(executive = s.executive.fix(), important = s.important.fix(), decisions = s.decisions.fix(),
+            myCommitments = s.myCommitments.fix(), theirCommitments = s.theirCommitments.fix(), questions = s.questions.fix(),
+            unresolved = s.unresolved.fix(), datesAndNumbers = s.datesAndNumbers.fix(), nextSteps = s.nextSteps.fix()))
+    }
+    fun editFollowUp(text: String) = viewModelScope.launch { repo.summary(id)?.let { repo.saveSummary(id, it.copy(followUp = text.trim())) } }
+
+    /** Manual contact assignment from the system contact picker. */
+    fun linkContact(uri: android.net.Uri) = viewModelScope.launch {
+        val r = withContext(Dispatchers.IO) {
+            runCatching {
+                val cr = context.contentResolver
+                cr.query(uri, arrayOf(android.provider.ContactsContract.Contacts._ID, android.provider.ContactsContract.Contacts.LOOKUP_KEY,
+                    android.provider.ContactsContract.Contacts.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (!c.moveToFirst()) return@use null
+                    val cid = c.getLong(0); val key = c.getString(1); val name = c.getString(2)
+                    val number = cr.query(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER),
+                        "${android.provider.ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?", arrayOf(cid.toString()), null)?.use { p ->
+                        if (p.moveToFirst()) p.getString(0) else null
+                    }
+                    Triple(key, name, number)
+                }
+            }.getOrNull()
+        } ?: return@launch
+        repo.setContact(id, com.gitdailer.data.memory.ContactKeys.of(r.first, r.third), r.second, r.third)
+        resummarise(null)
     }
 
     // Actions (each needs a tap; nothing is scheduled automatically)

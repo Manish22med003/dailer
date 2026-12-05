@@ -45,7 +45,12 @@ class MemoryProcessor @Inject constructor(
     enum class Outcome { DONE, RETRY_LATER, FAILED }
 
     /** Calls are more important than transcripts: wait while the phone is in a call. */
-    fun inCall(): Boolean = runCatching { context.getSystemService(TelecomManager::class.java)?.isInCall == true }.getOrDefault(false)
+    fun inCall(): Boolean {
+        val mode = context.getSystemService(android.media.AudioManager::class.java)?.mode
+        if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) return true
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_PHONE_STATE) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+        return try { context.getSystemService(TelecomManager::class.java)?.isInCall == true } catch (_: SecurityException) { false }
+    }
 
     suspend fun process(id: Long, isStopped: () -> Boolean = { false }): Outcome {
         val e = repo.entity(id) ?: return Outcome.DONE

@@ -107,6 +107,7 @@ private fun ConversationContent(s: ConversationState, c: Conversation, vm: Conve
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmExport by remember { mutableStateOf(false) }
     val names = speakerNames(c)
+    val pickContact = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickContact()) { it?.let(vm::linkContact) }
 
     Column(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
         MemoryTopBar("", onBack) {
@@ -150,6 +151,7 @@ private fun ConversationContent(s: ConversationState, c: Conversation, vm: Conve
             SheetAction(stringResource(R.string.memory_rename), DialerIcons.Edit) { renaming = true },
             SheetAction(stringResource(if (c.pinned) R.string.memory_unpin else R.string.memory_pin), DialerIcons.Sort) { vm.setPinned(!c.pinned) },
             SheetAction(stringResource(if (c.archived) R.string.memory_unarchive else R.string.memory_archive), DialerIcons.Download) { vm.setArchived(!c.archived) },
+            SheetAction(stringResource(R.string.memory_link_contact), DialerIcons.Person) { runCatching { pickContact.launch(null) } },
             SheetAction(stringResource(R.string.memory_export_text), DialerIcons.Share) { confirmExport = true },
             SheetAction(stringResource(R.string.memory_language), DialerIcons.Globe) { sheet = Sheet.LANGUAGE },
             SheetAction(stringResource(R.string.memory_retention), DialerIcons.Privacy) { sheet = Sheet.RETENTION },
@@ -282,7 +284,11 @@ private fun LazyListScope.summaryTab(s: ConversationState, c: Conversation, name
     citedSection(R.string.memory_sec_j, null, sum.nextSteps, vm)
     sum.followUp?.let { f ->
         item { SectionHeader(stringResource(R.string.memory_sec_k)) }
-        item { GroupedSection { Text(f, style = DialerTheme.typography.body, color = DialerTheme.colors.textPrimary, modifier = Modifier.padding(16.dp)) } }
+        item {
+            var editing by remember { mutableStateOf(false) }
+            if (editing) TextInputDialog(stringResource(R.string.memory_edit_summary), f, { editing = false }, singleLine = false) { t -> vm.editFollowUp(t) }
+            GroupedSection { Text(f, style = DialerTheme.typography.body, color = DialerTheme.colors.textPrimary, modifier = Modifier.fillMaxWidth().clickable { editing = true }.padding(16.dp)) }
+        }
     }
 }
 
@@ -292,7 +298,10 @@ private fun LazyListScope.citedSection(title: Int, arg: String?, items: List<Cit
     item {
         GroupedSection {
             items.forEachIndexed { i, it ->
-                Row(Modifier.fillMaxWidth().clickable { vm.playFrom(it.startMs) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                var editing by remember { mutableStateOf(false) }
+                if (editing) TextInputDialog(stringResource(R.string.memory_edit_summary), it.text, { editing = false }, singleLine = false) { t -> vm.editSummaryItem(it, t) }
+                @OptIn(ExperimentalFoundationApi::class)
+                Row(Modifier.fillMaxWidth().combinedClickable(onClick = { vm.playFrom(it.startMs) }, onLongClick = { editing = true }).padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Text("•", style = DialerTheme.typography.body, color = DialerTheme.colors.accent)
                     Spacer(Modifier.width(10.dp))
                     Text(it.text, style = DialerTheme.typography.body, color = DialerTheme.colors.textPrimary, modifier = Modifier.weight(1f))
@@ -351,16 +360,18 @@ private fun LazyListScope.actionsTab(actions: List<ActionItem>, vm: Conversation
     items(actions, key = { it.id }) { a -> ActionCard(a, vm) }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun ActionCard(a: ActionItem, vm: ConversationViewModel) {
     val colors = DialerTheme.colors
     val context = LocalContext.current
     var pickDate by remember { mutableStateOf(false) }
     var snooze by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    if (editing) TextInputDialog(stringResource(R.string.memory_edit_action), a.text, { editing = false }, singleLine = false) { vm.editAction(a, it) }
     val obligation = a.kind == ActionKind.COMMITMENT || a.kind == ActionKind.REQUEST
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp).clip(RoundedCornerShape(18.dp)).background(colors.surface)
-        .clickable { vm.playFrom(a.startMs) }.padding(14.dp)) {
+        .combinedClickable(onClick = { vm.playFrom(a.startMs) }, onLongClick = { editing = true }).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Chip(stringResource(when (a.kind) {
                 ActionKind.COMMITMENT -> R.string.memory_kind_commitment
@@ -400,6 +411,7 @@ private fun ActionCard(a: ActionItem, vm: ConversationViewModel) {
                         style = DialerTheme.typography.footnote, color = colors.accent, modifier = Modifier.padding(vertical = 7.dp))
                     Chip(stringResource(R.string.memory_done), true) { vm.complete(a) }
                     Chip(stringResource(R.string.memory_snooze), false) { snooze = true }
+                    Chip(stringResource(R.string.memory_reschedule), false) { pickDate = true }
                     Chip(stringResource(R.string.memory_calendar), false) { runCatching { context.startActivity(vm.calendarIntent(a)) } }
                 }
                 ActionStatus.DONE -> Text(stringResource(R.string.memory_status_done), style = DialerTheme.typography.footnote, color = colors.textSecondary)

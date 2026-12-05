@@ -140,7 +140,11 @@
     <string name="memory_delete_audio">Delete audio only</string>
     <string name="memory_language">Transcription language</string>
     <string name="memory_language_auto">Phone default</string>
-    <string name="memory_link_contact">Link to the call</string>
+    <string name="memory_link_contact">Link to a contact</string>
+    <string name="memory_edit_summary">Edit summary line</string>
+    <string name="memory_edit_action">Edit action</string>
+    <string name="memory_reschedule">Reschedule</string>
+    <string name="memory_free_space">%1$s used · %2$s free</string>
 
     <string name="memory_rec_title">Voice note</string>
     <string name="memory_rec_call_title">Record your side</string>
