@@ -1,3 +1,10 @@
+# ▶ NEXT (owner, limited cloud time): ONLY these two, then rebuild 1.1.0 (5)
+
+1. **B6.4 one-tap:** the 'Turn on my assistant' / 'Turn off my assistant' buttons that run the operator codes for the user, plus the Female/Male voice choice (no audio samples).
+2. **B6.3 wizard, short version:** 3 screens only: your name, business name (optional), and note for callers (optional). Then the voice screen, then 'Turn on my assistant'. Save and PUT /api/assistant/profile as specified.
+
+**Deferred to 1.2 (do NOT do now):** B6.5 follow-up list and Spam/Real, B6.6 AI helpers, the wizard's callback-hours and ask-fields screens. Same no-regressions rule, no new permissions. Then rebuild 1.1.0 (5) into release/1.1.0-5 and mark READY.
+
 # READY: 1.1.0 (5)
 
 **Release files** are in `release/1.1.0-5/` (unsigned; the owner signs on the PC; rebuilt with B6):
