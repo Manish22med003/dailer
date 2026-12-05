@@ -61,6 +61,7 @@
     <string name="roaming_warnings">Warn when roaming</string>
     <string name="international_warnings">Warn before international calls</string>
     <string name="group_log">Group similar calls</string>
+    <string name="floating_call">Floating call pill</string>
     <string name="private_lock">Hide caller details on lock screen</string>
     <string name="announce_callers">Announce callers</string>
     <string name="announce_headphones">Only with headphones</string>

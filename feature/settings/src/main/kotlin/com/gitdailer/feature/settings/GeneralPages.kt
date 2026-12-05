@@ -236,6 +236,8 @@ internal fun CallingPage(onBack: () -> Unit) {
                 SettingsToggleRow(stringResource(R.string.group_log), b.groupCallLog, { v -> vm.behaviour { it.copy(groupCallLog = v) } },
                     icon = DialerIcons.Recents, iconTint = SettingsIndigo)
                 RowSeparator(inset = 60.dp)
+                FloatingCallRow(b.floatingCall) { v -> vm.behaviour { it.copy(floatingCall = v) } }
+                RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.private_lock), b.privateLockScreen, { v -> vm.behaviour { it.copy(privateLockScreen = v) } },
                     icon = DialerIcons.Lock, iconTint = SettingsGray)
                 RowSeparator(inset = 60.dp)
@@ -327,4 +329,25 @@ internal fun QuickResponsesPage(onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { editing = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/**
+ * The floating call pill needs Android's "Display over other apps" permission. The switch shows on only when
+ * both the setting and the permission are on, and turning it on opens Android's page when permission is missing.
+ */
+@Composable
+private fun FloatingCallRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(android.provider.Settings.canDrawOverlays(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        granted = android.provider.Settings.canDrawOverlays(context)
+        onPauseOrDispose {}
+    }
+    SettingsToggleRow(stringResource(R.string.floating_call), enabled && granted, { v ->
+        onChange(v)
+        if (v && !granted) runCatching {
+            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                android.net.Uri.parse("package:${context.packageName}")))
+        }
+    }, icon = com.gitdailer.core.designsystem.icon.DialerIcons.Call, iconTint = SettingsGreen)
 }

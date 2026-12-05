@@ -45,6 +45,8 @@ data class BehaviourSettings(
     val fullScreenPhotos: Boolean = true,
     /** Include settings, rules, notes and reminders in the phone's Google (Android) backup, end-to-end encrypted. */
     val googleBackup: Boolean = true,
+    /** While a call is live and Git Dailer is in the background, float a small call pill at the top of the screen. */
+    val floatingCall: Boolean = true,
 )
 
 data class ProtectionSettings(

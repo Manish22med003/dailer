@@ -94,6 +94,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.showSavedNumbers] = n.showSavedNumbers
         p[K.fullScreenPhotos] = n.fullScreenPhotos
         p[K.googleBackup] = n.googleBackup
+        p[K.floatingCall] = n.floatingCall
     } }
 
     suspend fun updateProtection(transform: (ProtectionSettings) -> ProtectionSettings) { store.edit { p ->
@@ -153,6 +154,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val groupLog = booleanPreferencesKey("group_log")
         val birthdays = booleanPreferencesKey("birthdays")
         val privateLock = booleanPreferencesKey("private_lock")
+        val floatingCall = booleanPreferencesKey("floating_call")
         val historyLock = booleanPreferencesKey("history_lock")
         val announce = booleanPreferencesKey("announce_callers")
         val announceHeadphones = booleanPreferencesKey("announce_headphones")
@@ -177,7 +179,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val proStart = longPreferencesKey("pro_free_year_started_at")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
-            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, protEnabled,
+            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone)
         val strings = listOf(themeMode, accent, keypadStyle, haptics)
         val ints = listOf(quietStart, quietEnd)
@@ -219,6 +221,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             showSavedNumbers = this[K.showSavedNumbers] ?: d.showSavedNumbers,
             fullScreenPhotos = this[K.fullScreenPhotos] ?: d.fullScreenPhotos,
             googleBackup = this[K.googleBackup] ?: d.googleBackup,
+            floatingCall = this[K.floatingCall] ?: d.floatingCall,
         )
     }
 

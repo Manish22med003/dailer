@@ -14,6 +14,7 @@ class GitDailerApp : Application() {
     @Inject lateinit var dailyCheck: com.gitdailer.telecom.DailyCheck
     @Inject lateinit var googleBackup: com.gitdailer.feature.settings.backup.GoogleAutoBackup
     @Inject lateinit var memoryScheduler: com.gitdailer.feature.memory.pipeline.MemoryScheduler
+    @Inject lateinit var callIsland: CallIsland
 
     override fun onCreate() {
         super.onCreate()
@@ -28,6 +29,8 @@ class GitDailerApp : Application() {
         runCatching { googleBackup.onAppStart(BuildConfig.VERSION_NAME) }.onFailure { AppLog.w("google backup", it) }
         // Conversations: daily retention and recorder-folder import, plus one run now (in the background) that
         // recovers a recording interrupted by a crash or reboot and resumes unfinished transcription.
+        // Floating call pill over other apps while a call is live (only with the user's overlay permission).
+        runCatching { callIsland.start(this) }.onFailure { AppLog.w("call pill", it) }
         runCatching { memoryScheduler.scheduleMaintenance(); memoryScheduler.runMaintenanceNow() }.onFailure { AppLog.w("memory work", it) }
     }
 

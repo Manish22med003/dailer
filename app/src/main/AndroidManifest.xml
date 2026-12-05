@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
     <!-- Voice notes after calls; requested only when the user taps the microphone. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Floating call pill while Git Dailer is in the background; the user turns it on in Android settings. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Optional: busy times (never titles) for "in a meeting until 3:30" replies. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
