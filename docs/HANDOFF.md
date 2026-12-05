@@ -1,4 +1,77 @@
-# ▶ B6 FIRST (owner, 2026-12-05): finish these, then REBUILD 1.1.0 (5), the same versionCode, overwriting release/1.1.0-5
+# READY: 1.1.0 (5)
+
+**Release files** are in `release/1.1.0-5/` (unsigned; the owner signs on the PC; rebuilt with B6):
+- `git-dailer-1.1.0-5-unsigned.aab`
+- `git-dailer-1.1.0-5-unsigned.apk`
+- `git-dailer-wear-1.1.0-100005-unsigned.aab`
+- `mapping.zip`
+- `mapping-wear.txt`
+
+**Build flags:** `-PappVersionCode=5 -PappVersionName=1.1.0 -Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true`, plus `:wear:bundleRelease`.
+
+**Checks:** `testDebugUnitTest lintDebug` green: **238 tests, 0 failures**, none deleted or weakened.
+
+**Permissions** (compared with `aapt2 dump permissions` against the 1.0.0 (4) APK): identical **except `com.android.vending.BILLING`**, added by the Play Billing Library. It is the one change B6.2 allows.
+
+**Fixes:** B1–B5 as listed under "1.1.0 (5): B1–B5 details" below, plus B6.
+
+## B6.1: rest of the call assistant
+- **Routing switches** (Settings → Call assistant → "Send to my assistant"): waiting calls, first-time callers, unknown numbers, and calls to my assistant number. All are **off by default**.
+  - The first three need Busy forwarding confirmed on the SIM the call arrives on. Turning one on without that opens a dialog that explains why.
+  - In `ProtectionScreeningService` this is one isolated check after the existing verdict, and only for calls that would ring anyway (ALLOW/WARN). Block and silence verdicts are untouched.
+  - When it applies, the call is declined (`setRejectCall`, no notification, still in the call log), so the operator's busy forwarding sends it to the assistant.
+  - Emergency numbers, favourites and "Always allow" rule numbers are never redirected.
+  - With the switches off, the response is exactly the vc4 one. `AssistantRoutingTest.defaultsNeverRedirect` covers every combination of call facts.
+  - The switch state goes to `PUT /api/assistant/settings` (best effort; 404 is ignored).
+- **Ask my assistant to call:**
+  - Appears on the contact page, in call details, and in the keypad number's long-press menu. The keypad has no ⋮ menu, so it went into the existing one. It shows only while the call assistant is on.
+  - The sheet asks for the purpose (6 options), the message, "Need a reply?" and Hindi or English. A Confirm dialog comes before the call.
+  - Sends `POST /api/assistant/call`. Then shows "Your assistant is calling <name>…". On 404/503 it shows "Assistant calling isn't set up yet."
+  - One number, and only one call at a time.
+- **Assistant notes** (renamed from "Assistant messages"; same endpoint):
+  - New fields: direction, kind, category, summary, reply, reached, callback_number.
+  - Filters: All, Inbound, Outbound, Urgent.
+  - **Save to contact notes** adds the summary as an encrypted private contact note. "Save assistant notes to contacts automatically" is off by default.
+- **`GET /api/assistant/config`** runs when the page opens. A server number fills the field read-only and shows the minutes left. On 404, 503 or no network it silently falls back to the typed number.
+- **Not done (needs the owner's OK; it would widen the change):**
+  - Recents rows don't show a "Sent to assistant" label. Redirected calls appear as declined calls. Adding the label means changing the Recents row data for every call.
+
+## B6.2: Play Billing
+- Billing Library **9.1.0** (latest stable).
+- Products:
+  - Subscription `ai_assistant_monthly`.
+  - Packs `minutes_30`, `minutes_60`, `minutes_120`.
+- **Plans** is in Settings → Call assistant and shows **only when `/api/assistant/config` returns `"sales_open": true`**, so it is hidden today. It shows the minutes left, the renewal date, prices from Play, and Subscribe/Buy buttons.
+- **Verification:** every purchase goes to `POST /api/assistant/purchase` (`productId`, `purchaseToken`). It is acknowledged (subscription) or consumed (pack) **only after HTTP 200**. Otherwise it stays unacknowledged, so Play refunds it. Unacknowledged purchases are retried when Plans opens.
+- **Status banners:**
+  - `paused_unpaid`: "Payment failed…" with a button to Play's subscription page.
+  - `paused_no_minutes`: "Out of minutes" with Buy minutes.
+  - `released`: "…released. Subscribe…".
+- **Pro:** an active `ai_assistant_monthly` sets `purchased` in `ProStatus.isPro` (via `SettingsRepository.setAssistantSubscribed`). Pro is still always on in 1.x (`ENFORCED = false`), so nothing changes for anyone today.
+- **Tests:**
+  - `AssistantBillingTest`: the product list, ack/consume only after server 200, Pro with an active subscription.
+  - `AssistantStatusTest`: the sales gate, every banner, both config paths, the notes contract, the outbound JSON, 404/503 → not set up.
+
+## Files changed for B6 (on top of the B1–B5 list below)
+- `core/common/AssistantRouting.kt` (new) and `AssistantRoutingTest.kt`: the pure routing rule and the switches interface.
+- `telecom/service/ProtectionScreeningService.kt`: the one isolated routing check plus the declined response.
+- `data/preferences/SettingsRepository.kt`: `isPro` counts an active assistant subscription; adds `setAssistantSubscribed`.
+- `gradle/libs.versions.toml`: Billing Library 9.1.0, the only new dependency.
+- `feature/assistant/**`:
+  - client (config, settings, call, purchase)
+  - repository (switches, config, outbound calls, saving to contacts)
+  - billing
+  - Plans and Ask-to-call screens
+  - notes filters
+  - strings and tests
+  - new deps on data:contacts, data:local, data:preferences
+- `feature/contacts/ContactDetailScreen.kt` and strings: the optional "Ask my assistant to call" row.
+- `feature/calls/CallDetailsScreen.kt`, `KeypadScreen.kt` and strings: the same entry, optional.
+- `app/MainActivity.kt`: Plans and Ask-to-call routes; entry points shown only while the assistant is on.
+
+---
+
+# ✅ B6 (owner, 2026-12-05): DONE and included in the rebuilt 1.1.0 (5). Original request kept below
 
 The owner hasn't signed or uploaded vc5 yet, so it is still one build. The owner's no-regressions rule applies (see below):
 separate code, nothing that works today changes, all default-off, no new permissions.
@@ -34,12 +107,11 @@ decision for customers), with one number per customer and one shared agent that 
 → **pause immediately**; payment recovered → resume; after 30 days unpaid → release the number. Play real-time developer
 notifications drive this.
 
-# 1.1.0 (5) first pass (B1–B5): done and verified. B6 in progress; the rebuild will overwrite release/1.1.0-5
+# 1.1.0 (5): B1–B5 details
 
 Files are in `release/1.1.0-5/` (unsigned; the owner signs on the PC). Built with
 `-PappVersionCode=5 -PappVersionName=1.1.0 -Pgitdailer.drive=true -Pgitdailer.signin=true -Pgitdailer.unsigned=true`, plus `:wear:bundleRelease` (wear 100005).
-**Checks:** `testDebugUnitTest lintDebug` green: 221 tests, 0 failures, none deleted or weakened.
-The release APK's permissions are the same as 1.0.0 (4)'s (`aapt2 dump permissions` compared): **no new permission.**
+(Checks and permissions: see READY at the top.)
 
 ## Fixes
 - **B1 "No speech found" on clear audio.** The phone's own recogniser (OnePlus) returns "no speech" or an error for recorded audio, and the app gave up.
