@@ -2,7 +2,13 @@ package com.gitdailer.feature.assistant
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+// org.json is a stub in plain JVM tests; Robolectric provides the real one.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class AssistantProfileTest {
     @Test fun nameIsRequiredAndCleaned() {
         assertThat(AssistantProfile(ownerName = "").isValid).isFalse()
