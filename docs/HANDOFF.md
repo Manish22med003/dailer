@@ -102,6 +102,21 @@ via `ProtectionScreeningService` reject + busy forwarding; emergency, favourites
 - Tests: the product list, the sales-gate hidden/shown states, ack-only-after-server-200, every status banner,
   and that `isPro()` is true with an active `ai_assistant_monthly`.
 
+**B6.3: Assistant setup wizard (owner, 2026-12-05: "every user is different").** It opens the first time the user taps
+Settings → Call assistant (and is re-runnable from that page, "Edit my assistant"). Each step is one screen with Back/Next and is skippable except Name:
+1. **Your name**: how the assistant introduces you ("This is ___'s assistant"). First name, required, 1–30 characters, prefilled from the Google account's first name.
+2. **Business name** (optional): "Sharma Traders". The assistant says "…'s assistant at Sharma Traders".
+3. **What callers should hear** (optional, ≤120 characters): "I'm in meetings until 6 pm", "I'm driving". Shown with 4 quick chips.
+4. **When you usually call back** (optional): chips "Within an hour", "Same day", "Weekdays after 6 pm", "Custom…".
+5. **What to ask callers**: checkboxes, Name ✓, Reason ✓, Callback time ✓, Callback number, Urgent ✓ (at least Reason).
+6. **When to send calls**: the routing switches from B5 (unanswered / busy / off / waiting / first-time / unknown), with the operator-code flow.
+7. **Review**: it plays nothing and shows the sentence the caller will hear; then **Save**.
+Saved locally (DataStore) and sent with `PUT https://dailer.giantrock.org/api/assistant/profile` (Bearer Firebase ID token):
+`{"owner_name","business_name","owner_note","callback_hours","ask_fields":"name,reason,callback_time,urgent"}`. 404/503 is ignored and it retries on the next open.
+The server passes these per call to the Sarvam agent's start variables of the **same names** (already created in the
+Git Dailer Sarvam workspace: `owner_name`, `business_name`, `owner_note`, `callback_hours`, `ask_fields`). Tests: validation,
+the ask_fields string, the profile JSON, and the wizard resuming at the right step.
+
 **Server side (later, not in this build), for reference:** customer numbers live in the GCC ERA Sarvam workspace (owner's
 decision for customers), with one number per customer and one shared agent that gets `owner_name` per call. Payment failure
 → **pause immediately**; payment recovered → resume; after 30 days unpaid → release the number. Play real-time developer
