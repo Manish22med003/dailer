@@ -90,7 +90,7 @@
     <string name="assistant_note_meeting">I\'m in a meeting</string>
     <string name="assistant_note_driving">I\'m driving</string>
     <string name="assistant_note_busy">I\'ll call back soon</string>
-    <string name="assistant_voice">Assistant voice</string>
+    <string name="assistant_voice">You are (your assistant gets a matching voice)</string>
     <string name="assistant_voice_female">Female</string>
     <string name="assistant_voice_male">Male</string>
     <string name="assistant_profile_saved">Saved. Callers will hear: \"This is %1$s\'s assistant.\"</string>
