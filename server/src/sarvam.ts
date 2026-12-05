@@ -1,0 +1,93 @@
+// Sarvam Voice Agents REST calls the server needs. Auth: X-API-Key (Worker secret SARVAM_API_KEY).
+// Paths from docs.sarvam.ai/voice-agents/api (2026-12-05).
+
+export interface SarvamEnv {
+  SARVAM_API_KEY?: string;
+  SARVAM_ORG_ID: string;
+  SARVAM_WORKSPACE_ID: string;
+  SARVAM_CONNECTION_ID: string;
+  AGENT_INBOUND_FEMALE: string;
+  AGENT_INBOUND_MALE: string;
+  AGENT_OUTBOUND_FEMALE: string;
+  AGENT_OUTBOUND_MALE: string;
+  AGENT_VERSION_INBOUND_FEMALE: string;
+  AGENT_VERSION_INBOUND_MALE: string;
+  AGENT_VERSION_OUTBOUND_FEMALE: string;
+  AGENT_VERSION_OUTBOUND_MALE: string;
+  SARVAM_WEBHOOK_ID?: string; // stored webhook config (signed deliveries)
+}
+
+const base = (svc: string) => `https://apps.sarvam.ai/api/${svc}/v1`;
+const ws = (e: SarvamEnv) => `orgs/${e.SARVAM_ORG_ID}/workspaces/${e.SARVAM_WORKSPACE_ID}`;
+
+async function call(e: SarvamEnv, svc: string, method: string, path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any }> {
+  if (!e.SARVAM_API_KEY) return { ok: false, status: 0, json: null };
+  const res = await fetch(`${base(svc)}/${ws(e)}/${path}`, {
+    method,
+    headers: { "X-API-Key": e.SARVAM_API_KEY, "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let json: any = null;
+  try { json = await res.json(); } catch { /* empty body */ }
+  return { ok: res.ok, status: res.status, json };
+}
+
+export function inboundAgent(e: SarvamEnv, voice: string): { appId: string; version: number } {
+  return voice === "male"
+    ? { appId: e.AGENT_INBOUND_MALE, version: Number(e.AGENT_VERSION_INBOUND_MALE) }
+    : { appId: e.AGENT_INBOUND_FEMALE, version: Number(e.AGENT_VERSION_INBOUND_FEMALE) };
+}
+
+export function outboundAgent(e: SarvamEnv, voice: string): { appId: string; version: number } {
+  return voice === "male"
+    ? { appId: e.AGENT_OUTBOUND_MALE, version: Number(e.AGENT_VERSION_OUTBOUND_MALE) }
+    : { appId: e.AGENT_OUTBOUND_FEMALE, version: Number(e.AGENT_VERSION_OUTBOUND_FEMALE) };
+}
+
+/** Creates the inbound deployment that answers [number] with the user's gender agent. Returns its id. */
+export async function createDeployment(e: SarvamEnv, number: string, voice: string, uid: string): Promise<string | null> {
+  const a = inboundAgent(e, voice);
+  const r = await call(e, "app-authoring", "POST", "deployments", {
+    name: `gd-${uid}`.slice(0, 50).replace(/[^\w\- ]/g, "-"),
+    description: "Git Dailer assistant for one user",
+    app_id: a.appId,
+    app_version: a.version,
+    connection_configs: [{ connection_id: e.SARVAM_CONNECTION_ID, phone_numbers: [number] }],
+    ...(e.SARVAM_WEBHOOK_ID ? { webhook_config: { webhook_id: e.SARVAM_WEBHOOK_ID } } : {}),
+  });
+  return r.ok ? (r.json?.deployment_id ?? null) : null;
+}
+
+export async function deleteDeployment(e: SarvamEnv, deploymentId: string): Promise<boolean> {
+  return (await call(e, "app-authoring", "DELETE", `deployments/${deploymentId}`)).ok;
+}
+
+export async function setDeploymentStatus(e: SarvamEnv, deploymentId: string, action: "pause" | "resume"): Promise<boolean> {
+  return (await call(e, "app-authoring", "PUT", `deployments/${deploymentId}/status`, { action })).ok;
+}
+
+/**
+ * Gender changed: Sarvam can't change a deployment's agent, so delete the number's deployment and create a new one
+ * on the SAME number with the other agent. Returns the new deployment id (null = failed; the old one is gone only on success).
+ */
+export async function switchVoice(e: SarvamEnv, number: string, oldDeploymentId: string | null, voice: string, uid: string): Promise<string | null> {
+  if (oldDeploymentId && !(await deleteDeployment(e, oldDeploymentId))) return null;
+  return createDeployment(e, number, voice, uid);
+}
+
+/** "Ask my assistant to call": one call, from the user's own assistant number, to the one number they picked. */
+export async function placeOutbound(e: SarvamEnv, fromNumber: string, to: string, voice: string, vars: Record<string, string>, webhookUrl: string): Promise<string | null> {
+  const a = outboundAgent(e, voice);
+  const r = await call(e, "outbounds", "POST", "outbounds", {
+    app_config: {
+      app_id: a.appId,
+      app_version: a.version,
+      connection_config: { connection_id: e.SARVAM_CONNECTION_ID, agent_phone_number: fromNumber },
+      agent_variables: vars,
+      app_overrides: { initial_language_name: vars.language === "en" ? "English" : "Hindi" },
+    },
+    user_config: { user_phone_number: to },
+    webhook_config: { url: webhookUrl, metadata: { kind: "outbound" } },
+  });
+  return r.ok ? (r.json?.attempt_id ?? "started") : null;
+}

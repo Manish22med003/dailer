@@ -1,0 +1,65 @@
+-- Git Dailer assistant server (Cloudflare D1). Run once: wrangler d1 execute dailer-assistant --file=schema.sql --remote
+
+CREATE TABLE IF NOT EXISTS users (
+  uid            TEXT PRIMARY KEY,          -- Firebase user id
+  email          TEXT,
+  number         TEXT UNIQUE,               -- the user's assistant number (E.164), null until chosen
+  deployment_id  TEXT,                      -- Sarvam inbound deployment answering that number
+  voice          TEXT NOT NULL DEFAULT 'female',
+  profile_json   TEXT NOT NULL DEFAULT '{}',-- owner_name, business_name, owner_note, availability, back_on, shareable_info, callback_hours, ask_fields, my_number
+  settings_json  TEXT NOT NULL DEFAULT '{}',-- routing switches, transfer_urgent, transfer_vip
+  vip_json       TEXT NOT NULL DEFAULT '[]',-- E.164 numbers always put through
+  spam_json      TEXT NOT NULL DEFAULT '[]',-- E.164 numbers the user marked spam
+  fcm_token      TEXT,
+  minutes_used   INTEGER NOT NULL DEFAULT 0,
+  status         TEXT NOT NULL DEFAULT 'none', -- none | trial | active | paused_unpaid | paused_no_minutes | released
+  paid_until     TEXT,                      -- ISO date
+  created_at     TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Spare numbers bought in the Sarvam "Git Dailer" workspace. user_uid null = free.
+CREATE TABLE IF NOT EXISTS numbers (
+  number     TEXT PRIMARY KEY,
+  user_uid   TEXT,
+  added_at   TEXT NOT NULL DEFAULT (datetime('now')),
+  released_at TEXT
+);
+
+-- Notes the assistant took (inbound and outbound). Deleted after 30 days by the cron trigger.
+CREATE TABLE IF NOT EXISTS notes (
+  id          TEXT PRIMARY KEY,             -- Sarvam interaction_id
+  user_uid    TEXT NOT NULL,
+  direction   TEXT NOT NULL,                -- inbound | outbound
+  caller      TEXT NOT NULL,
+  agent_number TEXT,
+  started_at  TEXT,
+  duration_s  REAL NOT NULL DEFAULT 0,
+  vars_json   TEXT NOT NULL DEFAULT '{}',   -- output agent variables
+  transcript_json TEXT NOT NULL DEFAULT '[]',
+  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS notes_user ON notes(user_uid, created_at DESC);
+
+-- Complimentary access set by an admin (never from the app).
+CREATE TABLE IF NOT EXISTS grants (
+  email            TEXT PRIMARY KEY,
+  is_admin         INTEGER NOT NULL DEFAULT 0,
+  pro_until        TEXT,
+  assistant_until  TEXT,
+  note             TEXT
+);
+
+-- Server switches the admin can change (e.g. sales_open = 'true').
+CREATE TABLE IF NOT EXISTS config (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+INSERT OR IGNORE INTO config (key, value) VALUES ('sales_open', 'false');
+
+-- Owner decision 2026-12-05: admin with Pro + AI Assistant until 2030.
+INSERT OR IGNORE INTO grants (email, is_admin, pro_until, assistant_until, note)
+VALUES ('pdfofficebygiantrock@gmail.com', 1, '2030-12-31', '2030-12-31', 'Owner admin, complimentary');
+
+-- First spare number (bought 2026-12-05).
+INSERT OR IGNORE INTO numbers (number) VALUES ('+917965862158');
