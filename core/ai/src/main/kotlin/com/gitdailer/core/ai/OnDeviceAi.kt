@@ -6,6 +6,9 @@ import com.gitdailer.core.common.AppLog
 import com.gitdailer.core.common.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +47,7 @@ class OnDeviceAi @Inject constructor(
     private val nano = GeminiNanoEngine()
     private val local = LocalModelEngine(context)
     private val lock = Mutex()
+    private val background = CoroutineScope(SupervisorJob() + io)
 
     private val _status = MutableStateFlow(AiStatus(enabled = prefs.getBoolean(KEY_ENABLED, false)))
     val status: StateFlow<AiStatus> = _status.asStateFlow()
@@ -59,7 +63,10 @@ class OnDeviceAi @Inject constructor(
             model != null -> AiEngineKind.LOCAL_MODEL
             else -> null
         }
-        AiStatus(prefs.getBoolean(KEY_ENABLED, false), nanoState, model?.name, model?.length() ?: 0, active).also { _status.value = it }
+        AiStatus(prefs.getBoolean(KEY_ENABLED, false), nanoState, model?.name, model?.length() ?: 0, active).also {
+            _status.value = it
+            if (active == AiEngineKind.LOCAL_MODEL) background.launch { local.warmUp() }
+        }
     }
 
     suspend fun setEnabled(on: Boolean) {

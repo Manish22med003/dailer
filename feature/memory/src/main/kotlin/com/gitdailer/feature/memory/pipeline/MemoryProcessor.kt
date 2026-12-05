@@ -45,6 +45,7 @@ class MemoryProcessor @Inject constructor(
     enum class Outcome { DONE, RETRY_LATER, FAILED }
 
     /** Calls are more important than transcripts: wait while the phone is in a call. */
+    @android.annotation.SuppressLint("MissingPermission") // checked just above; the default dialer may also ask
     fun inCall(): Boolean {
         val mode = context.getSystemService(android.media.AudioManager::class.java)?.mode
         if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) return true

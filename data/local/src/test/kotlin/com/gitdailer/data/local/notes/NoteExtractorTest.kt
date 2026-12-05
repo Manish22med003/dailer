@@ -54,4 +54,15 @@ class NoteExtractorTest {
         assertThat(Instant.ofEpochMilli(r.dueAt).atZone(zone).hour).isEqualTo(10)
         assertThat(r.phrase).isEqualTo("call her back on monday")
     }
+
+    @Test fun dictatedTimes() {
+        val pm = due("Call him tomorrow at 9 p.m. about the order")!!
+        assertThat(pm.hour).isEqualTo(21)
+        val dot = due("call back tomorrow at 5.30 pm")!!
+        assertThat(dot.hour).isEqualTo(17); assertThat(dot.minute).isEqualTo(30)
+        val bare = due("call her tomorrow 6 pm")!!
+        assertThat(bare.hour).isEqualTo(18)
+        assertThat(due("call back friday 11:15")!!.minute).isEqualTo(15)
+        assertThat(due("call me tomorrow at 8 o'clock")!!.hour).isEqualTo(8)
+    }
 }

@@ -91,6 +91,7 @@ object MemoryLock {
 
     fun canLock(context: Context): Boolean = context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
 
+    @android.annotation.SuppressLint("MissingPermission") // USE_BIOMETRIC is declared in the app manifest
     fun authenticate(context: Context, onResult: (Boolean) -> Unit = {}) {
         if (!canLock(context)) { unlocked = true; onResult(true); return }
         val builder = BiometricPrompt.Builder(context).setTitle(context.getString(R.string.memory_lock_prompt))

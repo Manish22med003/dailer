@@ -90,6 +90,7 @@ fun AfterCallNoteScreen(onClose: () -> Unit, vm: AfterCallNoteViewModel = hiltVi
             android.app.TimePickerDialog(context, { _, h, min ->
                 val t = java.time.ZonedDateTime.of(y, m + 1, d, h, min, 0, 0, start.zone)
                 if (t.isAfter(java.time.ZonedDateTime.now())) vm.setFollowUpTime(i, t.toInstant().toEpochMilli())
+                else Toast.makeText(context, R.string.note_time_past, Toast.LENGTH_SHORT).show()
             }, start.hour, start.minute, android.text.format.DateFormat.is24HourFormat(context)).show()
         }, start.year, start.monthValue - 1, start.dayOfMonth).apply { datePicker.minDate = System.currentTimeMillis() - 1000 }.show()
     }
@@ -213,8 +214,9 @@ fun AfterCallNoteScreen(onClose: () -> Unit, vm: AfterCallNoteViewModel = hiltVi
             PillButton(
                 stringResource(if (s.followUps.any { it.on }) R.string.note_save_remind else R.string.note_save),
                 onClick = {
-                    dictation.stop()
-                    vm.save { result ->
+                    val pending = d.partial
+                    dictation.release()
+                    vm.save(pending) { result ->
                         val msg = when (result) {
                             SaveResult.Saved -> res.getString(R.string.note_saved)
                             is SaveResult.SavedWithReminder -> res.getString(
@@ -226,7 +228,7 @@ fun AfterCallNoteScreen(onClose: () -> Unit, vm: AfterCallNoteViewModel = hiltVi
                         onClose()
                     }
                 },
-                modifier = Modifier.fillMaxWidth(), enabled = s.text.isNotBlank() && !s.saving,
+                modifier = Modifier.fillMaxWidth(), enabled = (s.text.isNotBlank() || d.partial.isNotBlank()) && !s.saving,
             )
         }
     }

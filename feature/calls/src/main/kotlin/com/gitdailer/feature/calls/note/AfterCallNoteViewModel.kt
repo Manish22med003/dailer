@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -34,7 +35,8 @@ data class AfterCallNoteState(
     val saving: Boolean = false,
 )
 
-data class SuggestedFollowUp(val f: com.gitdailer.data.local.notes.FollowUp, val on: Boolean)
+/** [edited]: the user picked the time, so re-reading the note must not replace it. */
+data class SuggestedFollowUp(val f: com.gitdailer.data.local.notes.FollowUp, val on: Boolean, val edited: Boolean = false)
 
 sealed interface SaveResult {
     data object Saved : SaveResult
@@ -64,11 +66,12 @@ class AfterCallNoteViewModel @Inject constructor(
         viewModelScope.launch { _state.update { it.copy(aiAvailable = ai.refresh().active != null) } }
         @OptIn(FlowPreview::class)
         viewModelScope.launch {
-            _state.map { it.text }.debounce(250).collect { t ->
+            _state.map { it.text }.distinctUntilChanged().debounce(250).collect { t ->
                 val r = com.gitdailer.data.local.notes.FollowUps.fromRules(t, ZonedDateTime.now())
                 _state.update { st ->
                     val ai = st.followUps.filter { it.f.fromAi }
                     val prevRule = st.followUps.firstOrNull { !it.f.fromAi }
+                    if (prevRule?.edited == true) return@update st
                     // An explicit time is switched on (as before); a guessed time waits for a tap.
                     val rule = r?.let { SuggestedFollowUp(it, on = if (prevRule != null && prevRule.f.timeGiven == it.timeGiven) prevRule.on else it.timeGiven) }
                     st.copy(followUps = listOfNotNull(rule) + ai.filter { a -> rule == null || !a.f.reason.equals(rule.f.reason, true) })
@@ -94,7 +97,7 @@ class AfterCallNoteViewModel @Inject constructor(
     }
 
     fun setFollowUpTime(index: Int, at: Long) = _state.update { s ->
-        s.copy(followUps = s.followUps.mapIndexed { i, f -> if (i == index) f.copy(f = f.f.copy(dueAt = at, timeGiven = true), on = true) else f })
+        s.copy(followUps = s.followUps.mapIndexed { i, f -> if (i == index) f.copy(f = f.f.copy(dueAt = at, timeGiven = true), on = true, edited = true) else f })
     }
 
     /** Asks the on-device model for follow-ups the rules missed; results are suggestions, off until tapped. */
@@ -130,14 +133,19 @@ class AfterCallNoteViewModel @Inject constructor(
         }
     }
 
-    fun save(done: (SaveResult) -> Unit) {
+    /** [pending]: dictated words not yet final when Save was tapped; saved too instead of being lost. */
+    fun save(pending: String = "", done: (SaveResult) -> Unit) {
+        if (pending.isNotBlank()) appendDictation(pending)
         val s = _state.value
         val text = s.text.trim()
         if (text.isEmpty() || s.saving) return
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             notes.save(lookupKey, text)
-            val chosen = s.followUps.filter { it.on && it.f.dueAt > System.currentTimeMillis() }
+            // Text added in the last moment (typing or dictation) may not have been read for a time yet.
+            val late = if (s.followUps.none { !it.f.fromAi }) com.gitdailer.data.local.notes.FollowUps.fromRules(text, ZonedDateTime.now())?.takeIf { it.timeGiven } else null
+            val all = s.followUps + listOfNotNull(late?.let { SuggestedFollowUp(it, on = true) })
+            val chosen = all.filter { it.on && it.f.dueAt > System.currentTimeMillis() }
             chosen.forEach { f ->
                 reminders.remindToCallBack(number, name, lookupKey, f.f.dueAt - System.currentTimeMillis(), note = f.f.reason)
             }

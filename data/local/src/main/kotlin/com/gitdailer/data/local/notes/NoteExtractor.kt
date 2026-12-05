@@ -23,6 +23,8 @@ object NoteExtractor {
     )
     private val relative = Regex("""\bin (an?|half an?|a couple of|a few|\d+(?:\.\d+)?|one|two|three|four|five|six|ten|fifteen|twenty|thirty|forty five)\s*(minutes?|mins?|hours?|hrs?|days?|weeks?)\b""")
     private val clock = Regex("""\b(?:at|by|around|@)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?""")
+    /** A time said without "at": "tomorrow 5 pm", "friday 10:30". */
+    private val bareClock = Regex("""\b(\d{1,2})(?=:\d{2}|\s*(?:am|pm)\b)(?::(\d{2}))?\s*(am|pm)?""")
     private val noon = Regex("""\b(at|by|around) (noon|midday|midnight)\b""")
     private val weekday = Regex("""\b(?:on |next |this )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b""")
     private val words = mapOf("a" to 1.0, "an" to 1.0, "one" to 1.0, "two" to 2.0, "three" to 3.0, "four" to 4.0, "five" to 5.0, "six" to 6.0,
@@ -30,7 +32,7 @@ object NoteExtractor {
         "a couple of" to 2.0, "a few" to 3.0)
 
     fun extract(note: String, now: ZonedDateTime): ExtractedReminder? {
-        val t = note.lowercase().replace(Regex("\\s+"), " ")
+        val t = normalize(note)
         val trig = trigger.find(t) ?: return null
         // Look at the sentence containing the trigger so times elsewhere in a long note don't attach to it.
         val start = t.lastIndexOfAny(charArrayOf('.', '!', '?', '\n'), trig.range.first).let { if (it < 0) 0 else it + 1 }
@@ -39,6 +41,12 @@ object NoteExtractor {
         val due = time(s, now) ?: return null
         return ExtractedReminder(due.toInstant().toEpochMilli(), s.trim())
     }
+
+    /** "5.30 p.m." → "5:30 pm" so dots inside times don't end the sentence early. */
+    internal fun normalize(note: String): String = note.lowercase().replace(Regex("\\s+"), " ")
+        .replace(Regex("""\b([ap])\.\s?m\.?"""), "$1m")
+        .replace(Regex("""\b(\d{1,2})\.(\d{2})\b"""), "$1:$2")
+        .replace(Regex("""\b(\d{1,2}) ?o'? ?clock\b"""), "$1")
 
     private fun time(s: String, now: ZonedDateTime): ZonedDateTime? {
         relative.find(s)?.let { m ->
@@ -76,7 +84,7 @@ object NoteExtractor {
             }
         }
         val clockTime: LocalTime? = noon.find(s)?.let { if (it.groupValues[2] == "midnight") LocalTime.MIDNIGHT else LocalTime.NOON }
-            ?: clock.find(s)?.let { m ->
+            ?: (clock.find(s) ?: bareClock.find(s))?.let { m ->
                 var h = m.groupValues[1].toInt()
                 val min = m.groupValues[2].toIntOrNull() ?: 0
                 val ap = m.groupValues[3]
