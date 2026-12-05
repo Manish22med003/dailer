@@ -3,6 +3,10 @@
 Branch: `ccr-4a762fe2-ff3o1j` (everything pushed, 2026-12-05). **199 unit tests and lint pass.**
 Nothing has been tested on a physical phone by the developer; only the owner's phone.
 
+## ▶ NEXT FOR THE CLOUD SESSION: one FINAL build, 1.1.0 (versionCode 5)
+
+The owner will install and upload **once**. They don't want rework. Do B1–B4 below completely, verify each one, then build. Nothing else goes in this build (no Sarvam/call-assistant code yet; it needs no app change for the pilot). When done, write 'READY: 1.1.0 (5)' at the top of this file with the list of fixes and changed files.
+
 ## 🐞 OWNER BUGS on the signed 1.0.0 (4), OnePlus MT2111 / Android 14 (2026-12-05). FIX BEFORE PLAY REVIEW
 
 ### ⛔ OWNER'S RULE FOR THIS FIX: no new bugs, don't touch what works
