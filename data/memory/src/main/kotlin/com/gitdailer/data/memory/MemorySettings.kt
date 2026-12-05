@@ -23,7 +23,18 @@ data class MemoryPrefs(
     val recorderFolder: String?,
     val recorderFolderLastScan: Long,
     val autoProcess: Boolean,
+    /** Which speech-to-text engine transcribes conversations. */
+    val engine: AsrEngine = AsrEngine.AUTO,
 )
+
+enum class AsrEngine {
+    /** The phone's on-device recogniser where it has the language, otherwise a downloaded offline model. */
+    AUTO,
+    /** Only the phone's recogniser (Android 13+). */
+    PHONE,
+    /** Only Git Dailer's downloaded offline models. */
+    OFFLINE,
+}
 
 @Singleton
 class MemorySettings @Inject constructor(@ApplicationContext context: Context) {
@@ -42,6 +53,7 @@ class MemorySettings @Inject constructor(@ApplicationContext context: Context) {
         recorderFolder = prefs.getString(FOLDER, null),
         recorderFolderLastScan = prefs.getLong(FOLDER_SCAN, 0L),
         autoProcess = prefs.getBoolean(AUTO, true),
+        engine = runCatching { AsrEngine.valueOf(prefs.getString(ENGINE, null) ?: "") }.getOrDefault(AsrEngine.AUTO),
     )
 
     val flow: Flow<MemoryPrefs> = callbackFlow {
@@ -60,11 +72,12 @@ class MemorySettings @Inject constructor(@ApplicationContext context: Context) {
     fun setRecorderFolder(uri: String?) = prefs.edit().putString(FOLDER, uri).putLong(FOLDER_SCAN, System.currentTimeMillis()).apply()
     fun setFolderScanned(at: Long) = prefs.edit().putLong(FOLDER_SCAN, at).apply()
     fun setAutoProcess(on: Boolean) = prefs.edit().putBoolean(AUTO, on).apply()
+    fun setEngine(e: AsrEngine) = prefs.edit().putString(ENGINE, e.name).apply()
     fun clear() = prefs.edit().clear().apply()
 
     private companion object {
         const val CONSENT = "consent"; const val LOCK = "lock"; const val RET_MODE = "ret_mode"; const val RET_DAYS = "ret_days"
         const val DETAILED = "detailed"; const val USE_AI = "use_ai"; const val LANGUAGE = "language"; const val FOLDER = "folder"
-        const val FOLDER_SCAN = "folder_scan"; const val AUTO = "auto"
+        const val FOLDER_SCAN = "folder_scan"; const val AUTO = "auto"; const val ENGINE = "engine"
     }
 }

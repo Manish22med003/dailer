@@ -5,7 +5,10 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.gitdailer.core.ai.OnDeviceAi
+import com.gitdailer.core.recording.OfflineModelManager
 import com.gitdailer.core.recording.OnDeviceSpeechEngine
+import com.gitdailer.core.recording.TranscriptionEngines
+import com.gitdailer.core.recording.VoskEngine
 import com.gitdailer.data.memory.AudioStorageManager
 import com.gitdailer.data.memory.ConversationRepository
 import com.gitdailer.data.memory.MemoryCipher
@@ -57,7 +60,7 @@ class MemoryPipelineTest {
         val audio = AudioStorageManager(context, cipher)
         repo = ConversationRepository(db.dao(), cipher, audio)
         settings = MemorySettings(context).apply { clear(); setUseAi(false) }
-        processor = MemoryProcessor(context, repo, audio, OnDeviceSpeechEngine(context as Application), settings, OnDeviceAi(context, Dispatchers.IO))
+        processor = MemoryProcessor(context, repo, audio, TranscriptionEngines(OnDeviceSpeechEngine(context as Application), VoskEngine(OfflineModelManager(context)), settings), settings, OnDeviceAi(context, Dispatchers.IO))
     }
 
     @After fun tearDown() { db.close() }

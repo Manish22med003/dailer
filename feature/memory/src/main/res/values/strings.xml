@@ -63,8 +63,8 @@
     <string name="memory_play_error">This audio can\'t be played</string>
     <string name="memory_interrupted">Recording was interrupted; the audio up to that point was kept</string>
 
-    <string name="memory_unsupported_body">This phone has no on-device speech recogniser, so Git Dailer can\'t transcribe here. Audio is never sent to an online service. You can still play, organise and take notes.</string>
-    <string name="memory_language_body">The on-device recogniser doesn\'t have this language installed. Download it in Conversation settings, then process again.</string>
+    <string name="memory_unsupported_body">No speech engine on this phone has this conversation\'s language. Download an offline speech model in Conversation settings, then process again. Audio is never sent to an online service.</string>
+    <string name="memory_language_body">No installed speech engine has this language. Download its offline speech model (or the phone\'s language pack) in Conversation settings, then process again.</string>
     <string name="memory_nospeech_body">No speech was recognised in this recording.</string>
     <string name="memory_failed_body">Processing stopped after several attempts.</string>
     <string name="memory_process_again">Process again</string>
@@ -215,6 +215,19 @@
     <string name="memory_set_engine">On-device transcription</string>
     <string name="memory_engine_yes">Available</string>
     <string name="memory_engine_no">Not on this phone</string>
+    <string name="memory_set_engine_choice">Speech engine</string>
+    <string name="memory_engine_auto">Automatic</string>
+    <string name="memory_engine_phone">Phone\'s recogniser</string>
+    <string name="memory_engine_offline">Offline model</string>
+    <string name="memory_set_section_models">Offline speech models</string>
+    <string name="memory_model_installed">Installed</string>
+    <string name="memory_model_installing">Installing</string>
+    <string name="memory_model_failed">Failed</string>
+    <string name="memory_model_waiting">Waiting for network</string>
+    <string name="memory_model_percent">%1$d%%</string>
+    <string name="memory_model_download">Download (%1$s)</string>
+    <string name="memory_model_delete">Delete model</string>
+    <string name="memory_model_explain">Downloaded once from %1$s and checked against a pinned fingerprint. Uses %2$s on the phone. Transcription then runs fully offline; audio never leaves the phone.</string>
     <string name="memory_set_ai">Improve summaries with on-device AI</string>
     <string name="memory_set_detailed">Detailed summaries</string>
     <string name="memory_set_auto">Transcribe automatically</string>

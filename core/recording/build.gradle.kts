@@ -12,4 +12,7 @@ dependencies {
     implementation(project(":data:contacts"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    // Offline speech recognition (Kaldi). Native code only; models are downloaded on request.
+    implementation(libs.vosk.android) { exclude(group = "net.java.dev.jna") }
+    implementation(libs.jna) { artifact { type = "aar" } }
 }

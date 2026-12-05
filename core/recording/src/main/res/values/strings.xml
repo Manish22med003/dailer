@@ -9,4 +9,5 @@
     <string name="rec_title_voice">Voice note</string>
     <string name="rec_title_call">Call with %1$s</string>
     <string name="rec_title_call_unknown">Call recording</string>
+    <string name="rec_model_download_title">Git Dailer speech model</string>
 </resources>

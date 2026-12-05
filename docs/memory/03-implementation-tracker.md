@@ -26,6 +26,7 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | AudioStorageManager | `data/memory/AudioStorageManager.kt`: chunked AES-GCM, per-file wrapped keys, crash recovery | TESTED |
 | AudioPlaybackManager | `core/recording/AudioPlaybackManager.kt`: MediaPlayer over a decrypting data source; seek, speed, line ranges | IMPLEMENTED |
 | TranscriptionEngine | `core/recording/TranscriptionEngine.kt`: Android on-device recogniser, one utterance at a time, no cloud fallback | IMPLEMENTED (needs Android 13+ device) |
+| Offline speech engine (Vosk) | `core/recording/VoskEngine.kt`, `OfflineModelManager.kt`, `TranscriptionEngines.kt`; catalog and JSON parsing in `domain/memory/OfflineAsr.kt` | TESTED (catalog, language choice, result parsing, verified install, tamper and zip-slip rejection). Actual recognition IMPLEMENTED, needs a device |
 | SpeakerDiarizationEngine | `domain/memory/SpeakerDiarizer.kt` + `FrameAnalyzer.kt` | TESTED |
 | ConversationSummaryEngine | `domain/memory/SummaryBuilder.kt` (extractive A–K), `AiSummary.kt` (grounded on-device AI rewrite) | TESTED |
 | ActionExtractionEngine | `domain/memory/ActionExtractor.kt`, `DateResolver.kt` | TESTED |
@@ -58,7 +59,7 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | 2 | Share audio into Git Dailer | IMPLEMENTED | `LaunchIntentParser` → `MemoryImportScreen` |
 | 3 | Create and save a voice note | IMPLEMENTED | Needs a device (AudioRecord/MediaCodec) |
 | 4 | Play, pause, seek, delete audio | IMPLEMENTED | Delete TESTED; playback needs a device |
-| 5 | Transcribe a recording | IMPLEMENTED | Needs Android 13+ with an on-device recogniser. Elsewhere the app shows "No on-device transcription" and never uploads. |
+| 5 | Transcribe a recording | IMPLEMENTED | The phone's on-device recogniser (Android 13+), or on any Android 10+ phone, a downloaded offline model (English India/US, Hindi, Telugu, Gujarati). Audio is never uploaded. Needs a device. |
 | 6 | Timestamped transcript segments | TESTED | Plan/segment storage in `MemoryPipelineTest`, `MemoryRepositoryTest` |
 | 7 | Useful summary | TESTED | `SummaryAndGroundingTest`, `MemoryPipelineTest` |
 | 8 | Decisions and commitments | TESTED | `ActionExtractorTest`, `MemoryPipelineTest` |
@@ -86,7 +87,7 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | Waveform, seek, speed, ±10 s | IMPLEMENTED |
 | Rename, favourite, pin, archive, delete, bulk archive/delete | IMPLEMENTED |
 | Filters (all, favourites, calls, voice notes, archived) | IMPLEMENTED |
-| Hindi, English and Hinglish | IMPLEMENTED: language chosen per conversation; Hinglish uses the en-IN model. Quality depends on the phone's recogniser. |
+| Hindi, English and Hinglish | IMPLEMENTED: language chosen per conversation; Hinglish uses the en-IN model. Telugu and Gujarati are offline models. Accuracy of the small offline models is lower than large server models; not measured on real calls yet. |
 | Confidence and uncertain markers | IMPLEMENTED (shown below 0.6) |
 | Summary A–K, concise/detailed, regenerate | TESTED |
 | Optional on-device AI summary, grounded and cited | TESTED (grounding); model availability depends on the phone |
@@ -101,11 +102,12 @@ with no emulator. Everything marked TESTED still needs the device checklist in
 | Retention presets and per-conversation override | TESTED |
 | Secure delete (crypto-shred) and delete everything | TESTED |
 | Encrypted backup with a passphrase | TESTED |
-| No cloud, no training use | IMPLEMENTED by construction: the module makes no network calls |
+| No cloud, no training use | IMPLEMENTED by construction: the only network request is a user-started model download; audio and text never leave the phone |
 | Prompt-injection protection | TESTED (`SummaryAndGroundingTest`, `MemoryPipelineTest.transcriptInstructionsAreDataNotCommands`) |
 | Database migrations | IMPLEMENTED: schema v1 exported; no destructive migration |
 | AI download never forced | IMPLEMENTED: everything works without AI |
 | Calling not destabilised | IMPLEMENTED: recording runs in its own service and thread; transcription waits while a call is active |
-| Bundled offline ASR (whisper.cpp / Vosk) for phones without a recogniser | NOT STARTED: the `TranscriptionEngine` interface is ready for it; it would add a large optional download |
+| Offline ASR for phones without a recogniser | IMPLEMENTED (Vosk/Kaldi). Engine code ships in the app (about 10 MB native code per CPU type). Models are optional downloads from alphacephei.com (38–108 MB), size- and SHA-256-pinned, chosen in Conversation settings → Offline speech models. Speech engine: Automatic (phone first, then offline), Phone's recogniser, or Offline model. Never a cloud engine. |
+| Offline model download uses the network | By design, only when the user taps Download. The model file is the only thing fetched; no audio, transcript or contact data is sent. |
 | Share audio as a file | NOT STARTED: text export and the encrypted archive are available |
 | Recording on a phone in a call over Bluetooth / VoIP apps | NOT STARTED (VoIP audio is never captured) |

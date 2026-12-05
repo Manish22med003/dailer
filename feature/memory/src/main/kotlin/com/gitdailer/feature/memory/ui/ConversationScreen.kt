@@ -182,7 +182,7 @@ private fun ConversationContent(s: ConversationState, c: Conversation, vm: Conve
 }
 
 /** Languages the recogniser is asked for; Hinglish is transcribed with the Indian English model. */
-internal val LANGUAGES = listOf<Pair<String?, String?>>(null to null, "en-IN" to "English (India) · Hinglish", "hi-IN" to "हिन्दी", "en-US" to "English (US)", "en-GB" to "English (UK)")
+internal val LANGUAGES = listOf<Pair<String?, String?>>(null to null, "en-IN" to "English (India) · Hinglish", "hi-IN" to "हिन्दी", "en-US" to "English (US)", "en-GB" to "English (UK)", "te-IN" to "తెలుగు", "gu-IN" to "ગુજરાતી")
 
 @Composable
 private fun speakerNames(c: Conversation): (Int) -> String {

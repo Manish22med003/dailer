@@ -50,7 +50,12 @@ import com.gitdailer.core.designsystem.icon.DialerIcons
 import com.gitdailer.core.designsystem.theme.DialerTheme
 import com.gitdailer.core.recording.AudioImportManager
 import com.gitdailer.core.recording.InCallCapability
+import com.gitdailer.core.recording.ModelState
+import com.gitdailer.core.recording.OfflineModelManager
 import com.gitdailer.core.recording.OnDeviceSpeechEngine
+import com.gitdailer.data.memory.AsrEngine
+import com.gitdailer.domain.memory.OfflineModel
+import com.gitdailer.domain.memory.OfflineModelCatalog
 import com.gitdailer.core.recording.RecordingCapabilityDetector
 import com.gitdailer.core.ui.ActionSheet
 import com.gitdailer.core.ui.SheetAction
@@ -83,6 +88,7 @@ class MemorySettingsViewModel @Inject constructor(
     private val repo: ConversationRepository,
     private val capability: RecordingCapabilityDetector,
     private val engine: OnDeviceSpeechEngine,
+    private val models: OfflineModelManager,
     private val importer: AudioImportManager,
     private val archive: MemoryArchive,
     private val privacy: PrivacyAndRetentionManager,
@@ -93,6 +99,11 @@ class MemorySettingsViewModel @Inject constructor(
     val bytes = repo.observeAudioBytes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
     val count = repo.observeCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
     val engineAvailable = engine.available()
+    val modelStates: StateFlow<Map<String, ModelState>> = models.states
+    fun downloadModel(id: String) = models.download(id)
+    fun cancelModel(id: String) = models.cancel(id)
+    fun deleteModel(id: String) = models.delete(id)
+    fun setEngine(e: AsrEngine) = settings.setEngine(e)
     /** Installed on-device languages, when Android reports them (Android 13+). */
     val installed = MutableStateFlow<List<String>?>(null)
 
@@ -143,7 +154,7 @@ class MemorySettingsViewModel @Inject constructor(
     fun deleteAll(done: () -> Unit) = viewModelScope.launch { privacy.deleteEverything(); done() }
 }
 
-private enum class Dialog { NONE, CAPABILITY, RETENTION, LANGUAGE, EXPORT, RESTORE, DELETE_ALL }
+private enum class Dialog { NONE, CAPABILITY, RETENTION, LANGUAGE, EXPORT, RESTORE, DELETE_ALL, ENGINE }
 
 @Composable
 fun MemorySettingsScreen(onBack: () -> Unit, vm: MemorySettingsViewModel = hiltViewModel()) {
@@ -159,6 +170,9 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
     val bytes by vm.bytes.collectAsStateWithLifecycle()
     val installed by vm.installed.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf(Dialog.NONE) }
+    var model by remember { mutableStateOf<OfflineModel?>(null) }
+    val modelStates by vm.modelStates.collectAsStateWithLifecycle()
+    val anyModel = modelStates.values.any { it == ModelState.Installed }
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     val resources = androidx.compose.ui.platform.LocalResources.current
     fun toast(res: Int, vararg args: Any) = Toast.makeText(context, resources.getString(res, *args), Toast.LENGTH_SHORT).show()
@@ -198,7 +212,9 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
             item { SectionHeader(stringResource(R.string.memory_set_section_process)) }
             item {
                 GroupedSection {
-                    ValueRow(stringResource(R.string.memory_set_engine), DialerIcons.Mic, stringResource(if (vm.engineAvailable) R.string.memory_engine_yes else R.string.memory_engine_no))
+                    ValueRow(stringResource(R.string.memory_set_engine), DialerIcons.Mic, stringResource(if (vm.engineAvailable || anyModel) R.string.memory_engine_yes else R.string.memory_engine_no))
+                    RowSeparator(inset = 60.dp)
+                    SettingsNavRow(stringResource(R.string.memory_set_engine_choice), { dialog = Dialog.ENGINE }, DialerIcons.Sparkle, colors.accent, value = engineLabel(p.engine))
                     RowSeparator(inset = 60.dp)
                     SettingsNavRow(stringResource(R.string.memory_set_language), { dialog = Dialog.LANGUAGE }, DialerIcons.Globe, colors.accent, value = languageLabel)
                     val tag = p.language
@@ -210,6 +226,17 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
                     SettingsToggleRow(stringResource(R.string.memory_set_detailed), p.detailedSummaries, vm::setDetailed, DialerIcons.Note, colors.accent)
                     RowSeparator(inset = 60.dp)
                     SettingsToggleRow(stringResource(R.string.memory_set_ai), p.useAi, vm::setAi, DialerIcons.Sparkle, colors.accent)
+                }
+            }
+            item { SectionHeader(stringResource(R.string.memory_set_section_models)) }
+            item {
+                GroupedSection {
+                    OfflineModelCatalog.MODELS.forEachIndexed { i, m ->
+                        if (i > 0) RowSeparator(inset = 60.dp)
+                        val s = modelStates[m.id] ?: ModelState.NotInstalled
+                        SettingsNavRow(m.label, { model = m }, if (s == ModelState.Installed) DialerIcons.Check else DialerIcons.Download, colors.accent,
+                            value = modelValue(s, m))
+                    }
                 }
             }
             item { SectionHeader(stringResource(R.string.memory_set_section_privacy)) }
@@ -261,7 +288,40 @@ private fun SettingsContent(vm: MemorySettingsViewModel, p: MemoryPrefs, onBack:
         }
         Dialog.DELETE_ALL -> ConfirmDialog(stringResource(R.string.memory_set_delete_all), stringResource(R.string.memory_delete_all_body), stringResource(R.string.memory_delete),
             { vm.deleteAll { MemoryLock.onStop() } }, { dialog = Dialog.NONE }, destructive = true)
+        Dialog.ENGINE -> ActionSheet(stringResource(R.string.memory_set_engine_choice), actions = AsrEngine.entries.map { e ->
+            SheetAction(engineLabel(e), if (p.engine == e) DialerIcons.Check else DialerIcons.Mic) { vm.setEngine(e) }
+        }, onDismiss = { if (dialog == Dialog.ENGINE) dialog = Dialog.NONE })
         Dialog.NONE -> Unit
+    }
+    model?.let { m ->
+        val s = modelStates[m.id] ?: ModelState.NotInstalled
+        val actions = when (s) {
+            ModelState.Installed -> listOf(SheetAction(stringResource(R.string.memory_model_delete), DialerIcons.Delete, destructive = true) { vm.deleteModel(m.id) })
+            is ModelState.Downloading, ModelState.Installing -> listOf(SheetAction(stringResource(R.string.memory_cancel), DialerIcons.Close) { vm.cancelModel(m.id) })
+            else -> listOf(SheetAction(stringResource(R.string.memory_model_download, bytesLabel(context, m.zipBytes)), DialerIcons.Download) { vm.downloadModel(m.id) })
+        }
+        ActionSheet(m.label, stringResource(R.string.memory_model_explain, OfflineModelCatalog.SOURCE_HOST, bytesLabel(context, m.unpackedBytes)), actions,
+            onDismiss = { model = null })
+    }
+}
+
+@Composable
+private fun engineLabel(e: AsrEngine): String = stringResource(when (e) {
+    AsrEngine.AUTO -> R.string.memory_engine_auto
+    AsrEngine.PHONE -> R.string.memory_engine_phone
+    AsrEngine.OFFLINE -> R.string.memory_engine_offline
+})
+
+@Composable
+private fun modelValue(s: ModelState, m: OfflineModel): String {
+    val context = LocalContext.current
+    return when (s) {
+        ModelState.Installed -> stringResource(R.string.memory_model_installed)
+        ModelState.Installing -> stringResource(R.string.memory_model_installing)
+        ModelState.Failed -> stringResource(R.string.memory_model_failed)
+        is ModelState.Downloading -> if (s.waitingForNetwork) stringResource(R.string.memory_model_waiting)
+            else stringResource(R.string.memory_model_percent, if (s.total > 0) (s.bytes * 100 / s.total).toInt() else 0)
+        ModelState.NotInstalled -> bytesLabel(context, m.zipBytes)
     }
 }
 

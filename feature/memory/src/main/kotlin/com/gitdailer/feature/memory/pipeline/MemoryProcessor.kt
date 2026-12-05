@@ -4,7 +4,7 @@ import android.content.Context
 import android.telecom.TelecomManager
 import com.gitdailer.core.ai.OnDeviceAi
 import com.gitdailer.core.common.AppLog
-import com.gitdailer.core.recording.OnDeviceSpeechEngine
+import com.gitdailer.core.recording.TranscriptionEngines
 import com.gitdailer.core.recording.PcmDecoder
 import com.gitdailer.core.recording.UtteranceResult
 import com.gitdailer.data.memory.AudioStorageManager
@@ -38,7 +38,7 @@ class MemoryProcessor @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repo: ConversationRepository,
     private val storage: AudioStorageManager,
-    private val engine: OnDeviceSpeechEngine,
+    private val asr: TranscriptionEngines,
     private val settings: MemorySettings,
     private val ai: OnDeviceAi,
 ) {
@@ -84,15 +84,19 @@ class MemoryProcessor @Inject constructor(
                 repo.saveTranscript(id, emptyList())
             }
             val plan = parsePlan(job.plan!!)
-            if (!engine.available()) {
-                repo.setStage(id, Stage.UNSUPPORTED); repo.clearJob(id); return Outcome.DONE
-            }
             val lang = repo.entity(id)?.language ?: settings.get().language
+            // Phone recogniser first where it exists, then Git Dailer's offline model (per the user's setting).
+            val engines = asr.candidates(lang)
+            if (engines.isEmpty()) {
+                repo.setStage(id, Stage.UNSUPPORTED, if (asr.anyAvailable()) "language" else null); repo.clearJob(id); return Outcome.DONE
+            }
+            var engineIdx = 0
             var next = job.nextUtterance
             var languageMissing = false
             while (next < plan.size) {
-                if (isStopped()) return Outcome.RETRY_LATER
-                if (inCall()) { engine.close(); return Outcome.RETRY_LATER }
+                if (isStopped()) { asr.closeAll(); return Outcome.RETRY_LATER }
+                if (inCall()) { asr.closeAll(); return Outcome.RETRY_LATER }
+                val engine = engines[engineIdx]
                 repo.setStage(id, Stage.TRANSCRIBING, "${next + 1}/${plan.size}")
                 val u = plan[next]
                 val r = engine.recognise(lang) { out ->
@@ -104,13 +108,17 @@ class MemoryProcessor @Inject constructor(
                 }
                 when (r) {
                     is UtteranceResult.Text -> repo.appendLines(id, listOf(TranscriptLine(0, next, u.span.startMs, u.span.endMs, u.speaker, u.confidence, r.r.text, r.r.confidence, false)))
-                    UtteranceResult.LanguageUnavailable -> { languageMissing = true; break }
+                    UtteranceResult.LanguageUnavailable -> {
+                        // This engine lacks the language: try the next one on the same utterance.
+                        if (engineIdx + 1 < engines.size) { engines[engineIdx].close(); engineIdx++; continue }
+                        languageMissing = true; break
+                    }
                     else -> Unit
                 }
                 next++
                 repo.saveJob(job.copy(nextUtterance = next, updatedAt = System.currentTimeMillis()))
             }
-            engine.close()
+            asr.closeAll()
             if (languageMissing) { repo.setStage(id, Stage.UNSUPPORTED, "language"); repo.clearJob(id); return Outcome.DONE }
             if (repo.transcript(id).isEmpty()) { repo.setStage(id, Stage.NO_SPEECH); repo.clearJob(id); return Outcome.DONE }
             summarise(id)
