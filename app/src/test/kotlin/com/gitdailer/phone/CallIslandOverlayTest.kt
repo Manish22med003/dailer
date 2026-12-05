@@ -52,9 +52,19 @@ class CallIslandOverlayTest {
         v.layout(0, 0, v.measuredWidth, v.measuredHeight)
         shadowOf(Looper.getMainLooper()).idle()
         assertThat(v.measuredWidth).isGreaterThan(0)
-        // Expand (tap) and draw again.
-        v.performClick()
-        shadowOf(Looper.getMainLooper()).idle()
+        val density = app.resources.displayMetrics.density
+        assertThat(island.params!!.width).isEqualTo((CallIsland.COMPACT_W * density).toInt())
+        // Expanding grows the window first, then animates inside it.
+        island.toggle()
+        assertThat(island.expanded).isTrue()
+        assertThat(island.params!!.width).isEqualTo((CallIsland.EXPANDED_W * density).toInt())
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
+        // Collapsing animates first; the window shrinks only after the animation.
+        island.toggle()
+        assertThat(island.expanded).isFalse()
+        assertThat(island.params!!.width).isEqualTo((CallIsland.EXPANDED_W * density).toInt())
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
+        assertThat(island.params!!.width).isEqualTo((CallIsland.COMPACT_W * density).toInt())
         island.hide()
         assertThat(island.view).isNull()
     }

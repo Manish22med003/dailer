@@ -11,19 +11,17 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,11 +30,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -112,6 +112,14 @@ class CallIsland @Inject constructor(
     internal var view: ComposeView? = null
         private set
     private var owner: OverlayOwner? = null
+    internal var params: WindowManager.LayoutParams? = null
+        private set
+    /** Expanded card vs compact pill. The window resizes only at the start (expand) or end (collapse) of the animation. */
+    internal var expanded by mutableStateOf(false)
+        private set
+    private val density get() = context.resources.displayMetrics.density
+    private fun px(dp: Int) = (dp * density).toInt()
+    private val shrink = Runnable { if (!expanded) resizeWindow(false) }
 
     fun start(app: Application) {
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
@@ -144,10 +152,11 @@ class CallIsland @Inject constructor(
         val v = ComposeView(context).apply {
             setViewTreeLifecycleOwner(o)
             setViewTreeSavedStateRegistryOwner(o)
-            setContent { Island(calls, ::openCall) }
+            setContent { Island(calls, expanded, ::toggle, ::collapse, ::openCall) }
         }
+        expanded = false
         val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            px(COMPACT_W), px(COMPACT_H),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
@@ -157,7 +166,7 @@ class CallIsland @Inject constructor(
             title = "Git Dailer call"
         }
         try {
-            wm.addView(v, lp); view = v; owner = o
+            wm.addView(v, lp); view = v; owner = o; params = lp
         } catch (e: Exception) {
             o.destroy(); throw e
         }
@@ -166,11 +175,37 @@ class CallIsland @Inject constructor(
     internal fun hide() {
         val v = view ?: return
         view = null
+        v.removeCallbacks(shrink)
         runCatching { wm.removeViewImmediate(v) }
+        params = null; expanded = false
         owner?.destroy(); owner = null
     }
 
+    internal fun toggle() { if (expanded) collapse() else expand() }
+
+    private fun expand() {
+        view?.removeCallbacks(shrink)
+        resizeWindow(true)
+        expanded = true
+    }
+
+    private fun collapse() {
+        if (!expanded) return
+        expanded = false
+        view?.postDelayed(shrink, ANIM_MS + 40L)
+    }
+
+    private fun resizeWindow(big: Boolean) {
+        val v = view ?: return
+        val lp = params ?: return
+        val w = px(if (big) EXPANDED_W else COMPACT_W); val h = px(if (big) EXPANDED_H else COMPACT_H)
+        if (lp.width == w && lp.height == h) return
+        lp.width = w; lp.height = h
+        runCatching { wm.updateViewLayout(v, lp) }
+    }
+
     private fun openCall() {
+        collapse()
         runCatching { context.startActivity(Intent(context, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
@@ -184,6 +219,11 @@ class CallIsland @Inject constructor(
     }
 
     companion object {
+        internal const val COMPACT_W = 172
+        internal const val COMPACT_H = 36
+        internal const val EXPANDED_W = 336
+        internal const val EXPANDED_H = 172
+        internal const val ANIM_MS = 220
         /** A live call that isn't ringing (ringing uses the full-screen call screen instead). */
         internal fun isLive(s: CallsState): Boolean {
             val p = s.primary ?: return false
@@ -211,12 +251,11 @@ private val Red = Color(0xFFFF453A)
 private val Amber = Color(0xFFFFB340)
 
 @Composable
-private fun Island(controller: CallController, openCall: () -> Unit) {
+private fun Island(controller: CallController, expanded: Boolean, toggle: () -> Unit, collapse: () -> Unit, openCall: () -> Unit) {
     val s by controller.state.collectAsState()
     val p = s.primary ?: return
-    var expanded by remember { mutableStateOf(false) }
-    // An expanded pill folds back on its own, so it never sits over other apps for long.
-    LaunchedEffect(expanded, s.audio.muted, s.audio.isSpeaker) { if (expanded) { delay(6_000); expanded = false } }
+    // An expanded card folds back on its own, so it never sits over other apps for long.
+    LaunchedEffect(expanded, s.audio.muted, s.audio.isSpeaker) { if (expanded) { delay(6_000); collapse() } }
     val connectedAt = p.connectedAtMillis
     val elapsed by produceState(0L, connectedAt) {
         while (connectedAt != null) { value = (System.currentTimeMillis() - connectedAt) / 1000; delay(1000) }
@@ -228,26 +267,32 @@ private fun Island(controller: CallController, openCall: () -> Unit) {
         else -> CallDuration.format(elapsed)
     }
     val tint = if (held) Amber else Green
+    val talking = !held && connectedAt != null
     val name = p.displayName ?: p.number.takeUnless { p.isHidden || it.isBlank() } ?: stringResource(R.string.ongoing_call)
 
-    Box(
-        Modifier
-            .animateContentSize(spring(dampingRatio = 0.78f, stiffness = 520f))
-            .clip(RoundedCornerShape(if (expanded) 30.dp else 22.dp))
-            .background(Color.Black)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.island_expand)) { expanded = !expanded },
-    ) {
-        AnimatedContent(expanded, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) }, label = "island") { open ->
-            if (!open) {
-                Row(Modifier.height(36.dp).widthIn(min = 150.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    val spec = tween<androidx.compose.ui.unit.Dp>(CallIsland.ANIM_MS, easing = FastOutSlowInEasing)
+    val w by animateDpAsState(if (expanded) CallIsland.EXPANDED_W.dp else CallIsland.COMPACT_W.dp, spec, label = "w")
+    val h by animateDpAsState(if (expanded) CallIsland.EXPANDED_H.dp else CallIsland.COMPACT_H.dp, spec, label = "h")
+    val r by animateDpAsState(if (expanded) 32.dp else 18.dp, spec, label = "r")
+
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier.size(w, h).clip(RoundedCornerShape(r)).background(Color.Black)
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.island_expand), onClick = toggle),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            // Each layout is drawn at its final size and only faded, so nothing reflows while the shape animates.
+            AnimatedVisibility(!expanded, enter = fadeIn(tween(120, delayMillis = 100)), exit = fadeOut(tween(70))) {
+                Row(Modifier.requiredSize(CallIsland.COMPACT_W.dp, CallIsland.COMPACT_H.dp).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
                     Icon(DialerIcons.Call, null, tint = tint, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(status, color = tint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Spacer(Modifier.width(14.dp))
-                    Bars(active = !held && connectedAt != null, tint = tint)
+                    Text(status, color = tint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    Bars(active = talking, tint = tint)
                 }
-            } else {
-                Column(Modifier.width(320.dp).padding(16.dp)) {
+            }
+            AnimatedVisibility(expanded, enter = fadeIn(tween(140, delayMillis = 90)), exit = fadeOut(tween(70))) {
+                Column(Modifier.requiredSize(CallIsland.EXPANDED_W.dp, CallIsland.EXPANDED_H.dp).padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(40.dp).clip(CircleShape).background(tint.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
                             Icon(DialerIcons.Call, null, tint = tint, modifier = Modifier.size(20.dp))
@@ -257,19 +302,15 @@ private fun Island(controller: CallController, openCall: () -> Unit) {
                             Text(name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(status, color = tint, fontSize = 13.sp, maxLines = 1)
                         }
-                        Bars(active = !held && connectedAt != null, tint = tint)
+                        Bars(active = talking, tint = tint)
                     }
-                    Spacer(Modifier.height(16.dp))
-                    Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        RoundAction(if (s.audio.muted) DialerIcons.Mute else DialerIcons.Mic, stringResource(if (s.audio.muted) R.string.island_unmute else R.string.island_mute), s.audio.muted) {
-                            controller.setMuted(!s.audio.muted)
-                        }
-                        Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.weight(1f))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        RoundAction(if (s.audio.muted) DialerIcons.Mute else DialerIcons.Mic,
+                            stringResource(if (s.audio.muted) R.string.island_unmute else R.string.island_mute), s.audio.muted) { controller.setMuted(!s.audio.muted) }
                         RoundAction(DialerIcons.Speaker, stringResource(R.string.island_speaker), s.audio.isSpeaker) { controller.toggleSpeaker() }
-                        Spacer(Modifier.weight(1f))
                         RoundAction(DialerIcons.Keypad, stringResource(R.string.island_open), false, onClick = openCall)
-                        Spacer(Modifier.weight(1f))
-                        RoundAction(DialerIcons.CallEnd, stringResource(R.string.island_end), false, background = Red) { controller.end(p.id) }
+                        RoundAction(DialerIcons.CallEnd, stringResource(R.string.island_end), false, background = Red) { collapse(); controller.end(p.id) }
                     }
                 }
             }
