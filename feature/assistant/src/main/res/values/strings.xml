@@ -120,6 +120,19 @@
     <string name="setup_done_lead">Missed calls now go to %1$s\'s assistant.</string>
     <string name="setup_finish">Done</string>
     <string name="setup_again">Set up again</string>
+    <!-- Phase 1: instant notes, put-through, VIP / spam -->
+    <string name="assistant_push_title">%1$s left a message</string>
+    <string name="assistant_push_urgent">Urgent: %1$s called</string>
+    <string name="assistant_push_outbound">Your assistant reached %1$s</string>
+    <string name="assistant_put_through">Put urgent calls through to me</string>
+    <string name="assistant_put_through_vip">Put VIP calls through to me</string>
+    <string name="assistant_my_number">Your mobile number</string>
+    <string name="assistant_vip">VIP</string>
+    <string name="assistant_unvip">Not VIP</string>
+    <string name="assistant_spam">Spam</string>
+    <string name="assistant_real">Not spam</string>
+    <string name="assistant_next">Next: %1$s</string>
+    <string name="setup_put_through">Put urgent calls through</string>
     <string name="assistant_right_now">Right now I\'m…</string>
     <string name="assistant_av_unavailable">Not available</string>
     <string name="assistant_av_busy">Busy</string>

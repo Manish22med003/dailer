@@ -26,6 +26,8 @@ data class AssistantMessage(
     val reply: String? = null,
     val reached: Boolean? = null,
     val callbackNumber: String? = null,
+    val needs: String? = null,
+    val followUpAction: String? = null,
 )
 
 sealed interface FetchResult {
@@ -84,7 +86,7 @@ object AssistantJson {
                 outbound = o.str("direction") == "outbound", kind = o.str("kind"), category = o.str("category"),
                 summary = o.str("summary"), reply = o.str("reply"),
                 reached = if (o.has("reached") && !o.isNull("reached")) o.optBoolean("reached") else null,
-                callbackNumber = o.str("callback_number"),
+                callbackNumber = o.str("callback_number"), needs = o.str("needs"), followUpAction = o.str("follow_up_action"),
             )
         }
     }
@@ -170,6 +172,12 @@ object AssistantClient {
         token ?: return false
         return request("POST", "number", token, JSONObject().put("number", number)).first == 200
     }
+
+    /** Best effort: registers this phone for instant note notifications. */
+    fun putFcmToken(token: String?, fcm: String) { token?.let { request("POST", "fcm-token", it, JSONObject().put("token", fcm)) } }
+
+    /** Best effort: VIP numbers (always put through) and spam numbers (refused politely). */
+    fun putLists(token: String?, json: JSONObject) { token?.let { request("PUT", "lists", it, json) } }
 
     /** Best effort: the user's name, business, note and voice for the agent. 404 or no network is ignored. */
     fun putProfile(token: String?, json: JSONObject) { token?.let { request("PUT", "profile", it, json) } }

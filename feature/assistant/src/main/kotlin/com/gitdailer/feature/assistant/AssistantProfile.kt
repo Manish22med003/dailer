@@ -28,6 +28,8 @@ data class AssistantProfile(
     val backOn: String = "",
     /** Facts the user allows the assistant to share: office hours, website, shop address. */
     val shareableInfo: String = "",
+    /** The user's own mobile number: urgent and VIP calls are put through to it. */
+    val myNumber: String = "",
 ) {
     /** A first name is required; the others are optional. */
     val isValid: Boolean get() = cleanName(ownerName) != null
@@ -38,6 +40,7 @@ data class AssistantProfile(
         ownerNote = ownerNote.trim().take(MAX_NOTE),
         backOn = backOn.trim().take(MAX_BACK_ON),
         shareableInfo = shareableInfo.trim().take(MAX_SHAREABLE),
+        myNumber = AssistantCodes.normalise(myNumber).orEmpty(),
     )
 
     fun toJson(): JSONObject = cleaned().let { p ->
@@ -49,6 +52,7 @@ data class AssistantProfile(
             .put("availability", p.availability.wire)
             .put("back_on", p.backOn)
             .put("shareable_info", p.shareableInfo)
+            .put("my_number", p.myNumber)
     }
 
     companion object {

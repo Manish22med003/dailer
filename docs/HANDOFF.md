@@ -1,3 +1,27 @@
+# ▶ NEXT FOR THE CLOUD SESSION: BUILD ONLY → 1.1.1 (versionCode 6), ONE build with everything below
+
+Owner: "complete all work, build one time". The PC session wrote all the code (it can't compile here). Your job: `./gradlew testDebugUnitTest lintDebug`,
+fix only compile/lint errors minimally (don't redesign), then build **versionCode 6, versionName 1.1.1** (wear 100006) into `release/1.1.1-6/`:
+`git-dailer-1.1.1-6-unsigned.aab`, `git-dailer-1.1.1-6-unsigned.apk`, `git-dailer-wear-1.1.1-100006-unsigned.aab`, `mapping.zip`, `mapping-wear.txt`.
+Mark READY and push to **claude/premium-android-dialer-mhmjn8**.
+
+**Allowed permission changes (owner-approved):** whatever `firebase-messaging` merges in (`com.google.android.c2dm.permission.RECEIVE` etc.). Nothing else new.
+List the permission diff vs 1.1.0 (5) in READY.
+
+Added since 1.1.0 (5), all in `feature/assistant` (+ two module deps):
+1. **Guided setup** (`AssistantSetup.kt`): full-screen onboarding, one question per screen, opened by Call assistant until finished.
+2. **Instant notes**: `AssistantPush.kt` (`AssistantMessagingService` FCM data messages → notification + refresh; token → `POST /api/assistant/fcm-token`).
+   The manifest service is in `feature/assistant/src/main/AndroidManifest.xml`. New deps: `firebase-messaging` (BoM), `:telecom:service`, `:data:blocking`.
+   Debug builds have no Firebase: every Firebase call is in `runCatching`.
+3. **Callback reminders**: `AssistantRepository.remindFor`: each new note's agreed callback ("after one hour", "Monday 11") → `NoteExtractor` →
+   `ReminderScheduler.add` (once per note id); urgent with no time → 10 minutes.
+4. **VIP / Spam / Not spam** on each note: lists in DataStore → `PUT /api/assistant/lists`. Spam also goes to the phone block list via
+   `BlockedNumbersRepository.block` (so it's declined automatically next time); Not spam unblocks.
+5. **Put urgent / VIP calls through to me**: two switches (default on) + "Your mobile number" in the profile (`my_number`), in the setup and the dashboard.
+6. Notes show `needs` / `follow_up_action` ("Next: …").
+Tests to add if quick: `remindFor` parsing ("after one hour" → ~1 h; urgent + no time → 10 min; same id twice → once).
+
+The server (`server/`) is NOT part of the app build; the PDF Office session deploys it.
 # ▶ NEXT FOR THE CLOUD SESSION: BUILD ONLY → 1.1.1 (versionCode 6)
 
 The owner found the Call assistant setup too hard ("Apple-level onboarding, no secondary text"). The PC session wrote a

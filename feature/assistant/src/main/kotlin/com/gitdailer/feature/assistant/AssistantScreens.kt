@@ -150,6 +150,10 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
                     SettingsToggleRow(stringResource(R.string.assistant_route_direct), s.routeAssistantNumber, { route(AssistantRepository.Route.ASSISTANT_NUMBER, it, needsBusy = false) })
                     RowSeparator(inset = 16.dp)
                     SettingsToggleRow(stringResource(R.string.assistant_auto_save), s.autoSaveNotes, { vm.setAutoSave(it) })
+                    RowSeparator(inset = 16.dp)
+                    SettingsToggleRow(stringResource(R.string.assistant_put_through), s.transferUrgent, { vm.setTransfer(urgent = it) })
+                    RowSeparator(inset = 16.dp)
+                    SettingsToggleRow(stringResource(R.string.assistant_put_through_vip), s.transferVip, { vm.setTransfer(vip = it) })
                 }
             }
             simList.ifEmpty { listOf(null) }.forEach { sim ->
@@ -262,6 +266,7 @@ private fun ProfileCard(saved: AssistantProfile, vm: CallAssistantViewModel) {
     var availability by rememberSaveable(saved.availability) { mutableStateOf(saved.availability) }
     var backOn by rememberSaveable(saved.backOn) { mutableStateOf(saved.backOn) }
     var shareable by rememberSaveable(saved.shareableInfo) { mutableStateOf(saved.shareableInfo) }
+    var myNumber by rememberSaveable(saved.myNumber) { mutableStateOf(saved.myNumber) }
     var nameError by remember { mutableStateOf(false) }
     var savedOk by remember { mutableStateOf(false) }
     val notes = listOf(R.string.assistant_note_meeting, R.string.assistant_note_driving, R.string.assistant_note_busy)
@@ -307,8 +312,11 @@ private fun ProfileCard(saved: AssistantProfile, vm: CallAssistantViewModel) {
             label = { Text(stringResource(R.string.assistant_shareable)) }, minLines = 2)
         Text(stringResource(R.string.assistant_shareable_hint), style = DialerTheme.typography.footnote, color = colors.textTertiary)
         Spacer(Modifier.height(8.dp))
+        OutlinedTextField(myNumber, { myNumber = it.take(16); savedOk = false }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text(stringResource(R.string.assistant_my_number)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+        Spacer(Modifier.height(8.dp))
         PillButton(stringResource(R.string.assistant_save), {
-            vm.saveProfile(AssistantProfile(name, business, note, voice, availability, backOn, shareable)) { ok -> nameError = !ok; savedOk = ok }
+            vm.saveProfile(AssistantProfile(name, business, note, voice, availability, backOn, shareable, myNumber)) { ok -> nameError = !ok; savedOk = ok }
         }, style = PillStyle.Soft)
         if (savedOk) Text(stringResource(R.string.assistant_profile_saved, AssistantProfile.cleanName(name).orEmpty()),
             style = DialerTheme.typography.footnote, color = colors.textSecondary)
@@ -388,6 +396,7 @@ private fun MessageCard(m: AssistantMessage, vm: AssistantMessagesViewModel) {
         }
         (m.summary ?: m.reason)?.let { Spacer(Modifier.height(6.dp)); Text(it, style = DialerTheme.typography.body, color = colors.textPrimary) }
         m.reply?.let { Text(stringResource(R.string.assistant_reply, it), style = DialerTheme.typography.body, color = colors.textPrimary) }
+        m.followUpAction?.let { Text(stringResource(R.string.assistant_next, it), style = DialerTheme.typography.footnote, color = colors.accent) }
         if (m.outbound && m.reached == false) Text(stringResource(R.string.assistant_not_reached), style = DialerTheme.typography.footnote, color = colors.danger)
         m.callbackNumber?.let { Text(stringResource(R.string.assistant_callback_number, it), style = DialerTheme.typography.footnote, color = colors.textSecondary) }
         m.callbackTime?.let { Text(stringResource(R.string.assistant_callback, it), style = DialerTheme.typography.footnote, color = colors.accent) }
@@ -406,6 +415,17 @@ private fun MessageCard(m: AssistantMessage, vm: AssistantMessagesViewModel) {
             PillButton(stringResource(R.string.assistant_delete), { vm.delete(m) }, style = PillStyle.Plain)
         }
         PillButton(stringResource(R.string.assistant_save_contact), { vm.saveToContact(m) }, style = PillStyle.Plain, icon = DialerIcons.Note)
+        if (!m.outbound) {
+            val lists by vm.lists.collectAsStateWithLifecycle()
+            val n = AssistantCodes.normalise(m.caller)
+            val isVip = n != null && n in lists.vip
+            val isSpam = n != null && n in lists.spam
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(stringResource(if (isVip) R.string.assistant_unvip else R.string.assistant_vip), { vm.vip(m, !isVip) }, style = PillStyle.Plain, icon = DialerIcons.Star)
+                PillButton(stringResource(if (isSpam) R.string.assistant_real else R.string.assistant_spam),
+                    { if (isSpam) vm.real(m) else vm.spam(m) }, style = PillStyle.Plain)
+            }
+        }
     }
 }
 

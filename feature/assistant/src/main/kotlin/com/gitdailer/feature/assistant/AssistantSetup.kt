@@ -76,6 +76,8 @@ internal fun AssistantSetupWizard(vm: CallAssistantViewModel, onClose: () -> Uni
     var noAnswer by rememberSaveable { mutableStateOf(true) }
     var busy by rememberSaveable { mutableStateOf(true) }
     var off by rememberSaveable { mutableStateOf(true) }
+    var putThrough by rememberSaveable { mutableStateOf(true) }
+    var myNumber by rememberSaveable(s.profile.myNumber) { mutableStateOf(s.profile.myNumber) }
     var simKey by rememberSaveable(simList) { mutableStateOf(simList.firstOrNull()?.key ?: "") }
     var error by remember { mutableStateOf<Int?>(null) }
     var working by remember { mutableStateOf(false) }
@@ -150,6 +152,13 @@ internal fun AssistantSetupWizard(vm: CallAssistantViewModel, onClose: () -> Uni
                             ToggleCard(stringResource(R.string.assistant_no_answer), noAnswer) { noAnswer = it }
                             ToggleCard(stringResource(R.string.assistant_busy), busy) { busy = it }
                             ToggleCard(stringResource(R.string.assistant_unreachable), off) { off = it }
+                            Spacer(Modifier.height(12.dp))
+                            ToggleCard(stringResource(R.string.setup_put_through), putThrough) { putThrough = it }
+                            if (putThrough) {
+                                OutlinedTextField(myNumber, { myNumber = it.take(16); error = null }, Modifier.fillMaxWidth().padding(top = 6.dp), singleLine = true,
+                                    placeholder = { Text(stringResource(R.string.assistant_my_number)) }, isError = error != null,
+                                    shape = RoundedCornerShape(16.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                            }
                             if (simList.size > 1) {
                                 Spacer(Modifier.height(20.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -211,7 +220,13 @@ internal fun AssistantSetupWizard(vm: CallAssistantViewModel, onClose: () -> Uni
                             if (ok) step = Step.WHEN else error = if (fromList) R.string.setup_number_taken else R.string.assistant_number_invalid
                         }
                     }
-                    Step.WHEN -> BigButton(stringResource(R.string.setup_continue), enabled = types.isNotEmpty()) { step = Step.TURN_ON }
+                    Step.WHEN -> BigButton(stringResource(R.string.setup_continue), enabled = types.isNotEmpty()) {
+                        val mine = AssistantCodes.normalise(myNumber)
+                        if (putThrough && mine == null) { error = R.string.assistant_number_invalid; return@BigButton }
+                        vm.setTransfer(urgent = putThrough, vip = putThrough)
+                        vm.saveProfile(s.profile.copy(ownerName = name, voice = voice, myNumber = mine.orEmpty())) {}
+                        step = Step.TURN_ON
+                    }
                     Step.TURN_ON -> when {
                         run == null -> BigButton(stringResource(R.string.assistant_turn_on)) { vm.startAssistant(simKey, types) }
                         !run.done -> BigButton(stringResource(R.string.setup_working_button), enabled = false) {}

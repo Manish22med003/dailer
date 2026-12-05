@@ -47,7 +47,9 @@ class CallAssistantViewModel @Inject constructor(
     val simList: StateFlow<List<SimAccount>> = sims.accounts
     val config: StateFlow<AssistantConfig?> = repo.config
 
-    init { viewModelScope.launch { repo.loadConfig() } }
+    init { viewModelScope.launch { repo.loadConfig() }; AssistantPush.register(repo, viewModelScope) }
+
+    fun setTransfer(urgent: Boolean? = null, vip: Boolean? = null) = viewModelScope.launch { repo.setTransfer(urgent, vip) }
 
     fun setRoute(r: AssistantRepository.Route, on: Boolean) = viewModelScope.launch { repo.setRoute(r, on) }
     fun setAutoSave(on: Boolean) = viewModelScope.launch { repo.setAutoSave(on) }
@@ -187,6 +189,11 @@ class AssistantMessagesViewModel @Inject constructor(
     }
 
     fun delete(m: AssistantMessage) = viewModelScope.launch { repo.hide(m.id); repo.dropFromScreen(m.id) }
+
+    val lists: StateFlow<AssistantSettings> = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AssistantSettings())
+    fun vip(m: AssistantMessage, on: Boolean) = viewModelScope.launch { repo.markVip(m.caller, on) }
+    fun spam(m: AssistantMessage) = viewModelScope.launch { repo.markSpam(m.caller) }
+    fun real(m: AssistantMessage) = viewModelScope.launch { repo.markReal(m.caller) }
 
     private val _saved = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
     /** Result of the last "Save to contact notes" (true = saved, false = not a contact). */

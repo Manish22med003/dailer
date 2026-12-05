@@ -10,4 +10,9 @@ dependencies {
     implementation(libs.android.billing)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.activity.compose)
+    // Phase 1: callback reminders (ReminderScheduler), spam → phone block list, instant note notifications.
+    implementation(project(":telecom:service"))
+    implementation(project(":data:blocking"))
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 }

@@ -39,6 +39,12 @@ data class AssistantSettings(
     val autoSaveNotes: Boolean = false,
     /** The user's details for the agent (B6.3 short wizard). */
     val profile: AssistantProfile = AssistantProfile(),
+    /** Put urgent / VIP callers through to the user's own number (owner decision: on by default). */
+    val transferUrgent: Boolean = true,
+    val transferVip: Boolean = true,
+    /** Numbers always put through, and numbers marked spam (also on the phone's block list). */
+    val vip: Set<String> = emptySet(),
+    val spam: Set<String> = emptySet(),
 ) {
     fun busySims(): Set<String> = confirmed.filter { it.endsWith("|" + ForwardType.BUSY.name) }.map { it.substringBefore('|') }.toSet()
 
@@ -63,6 +69,8 @@ class AssistantRepository @Inject constructor(
     private val accounts: AccountProvider,
     private val notes: NotesRepository,
     private val contacts: ContactsRepository,
+    private val reminders: com.gitdailer.telecom.ReminderScheduler,
+    private val blocked: com.gitdailer.data.blocking.BlockedNumbersRepository,
 ) : AssistantRoutingSource {
     private object K {
         val enabled = booleanPreferencesKey("enabled")
@@ -85,6 +93,12 @@ class AssistantRepository @Inject constructor(
         val backOn = stringPreferencesKey("back_on")
         val shareable = stringPreferencesKey("shareable_info")
         val setupDone = booleanPreferencesKey("setup_done")
+        val myNumber = stringPreferencesKey("my_number")
+        val transferUrgent = booleanPreferencesKey("transfer_urgent")
+        val transferVip = booleanPreferencesKey("transfer_vip")
+        val vip = stringSetPreferencesKey("vip")
+        val spam = stringSetPreferencesKey("spam")
+        val reminded = stringSetPreferencesKey("reminded")
     }
 
     /** True once the guided setup was finished; until then the Call assistant page shows the setup. */
@@ -106,7 +120,8 @@ class AssistantRepository @Inject constructor(
             p[K.enabled] ?: false, p[K.number].orEmpty(), p[K.confirmed].orEmpty(),
             p[K.waiting] ?: false, p[K.firstTime] ?: false, p[K.unknown] ?: false, p[K.assistantNumber] ?: false, p[K.autoSave] ?: false,
             AssistantProfile(p[K.ownerName].orEmpty(), p[K.businessName].orEmpty(), p[K.ownerNote].orEmpty(), AssistantVoice.from(p[K.voice]),
-                Availability.from(p[K.availability]), p[K.backOn].orEmpty(), p[K.shareable].orEmpty()),
+                Availability.from(p[K.availability]), p[K.backOn].orEmpty(), p[K.shareable].orEmpty(), p[K.myNumber].orEmpty()),
+            p[K.transferUrgent] ?: true, p[K.transferVip] ?: true, p[K.vip].orEmpty(), p[K.spam].orEmpty(),
         )
     }
 
@@ -118,6 +133,7 @@ class AssistantRepository @Inject constructor(
             it[K.ownerName] = p.ownerName; it[K.businessName] = p.businessName
             it[K.ownerNote] = p.ownerNote; it[K.voice] = p.voice.wire
             it[K.availability] = p.availability.wire; it[K.backOn] = p.backOn; it[K.shareable] = p.shareableInfo
+            it[K.myNumber] = p.myNumber
         }
         withContext(Dispatchers.IO) { AssistantClient.putProfile(token(), p.toJson()) }
         return true
@@ -158,12 +174,74 @@ class AssistantRepository @Inject constructor(
 
     suspend fun setAutoSave(on: Boolean) = store.edit { it[K.autoSave] = on }
 
+    /** "Put urgent calls through to me" / "Put VIP calls through to me". */
+    suspend fun setTransfer(urgent: Boolean? = null, vip: Boolean? = null) {
+        store.edit { p -> urgent?.let { p[K.transferUrgent] = it }; vip?.let { p[K.transferVip] = it } }
+        pushSettings()
+    }
+
+    /** VIP: always put through to the user. Removes the number from spam. */
+    suspend fun markVip(number: String, on: Boolean) {
+        val n = AssistantCodes.normalise(number) ?: return
+        store.edit { p ->
+            p[K.vip] = if (on) p[K.vip].orEmpty() + n else p[K.vip].orEmpty() - n
+            if (on) p[K.spam] = p[K.spam].orEmpty() - n
+        }
+        pushLists()
+    }
+
+    /** Spam: blocked on the phone (declined automatically next time) and refused politely by the assistant. */
+    suspend fun markSpam(number: String) {
+        val n = AssistantCodes.normalise(number) ?: return
+        store.edit { p -> p[K.spam] = p[K.spam].orEmpty() + n; p[K.vip] = p[K.vip].orEmpty() - n }
+        runCatching { blocked.block(n) }
+        pushLists()
+    }
+
+    /** Real: not spam after all. Unblocks it if it was blocked from here. */
+    suspend fun markReal(number: String) {
+        val n = AssistantCodes.normalise(number) ?: return
+        val wasSpam = settings.first().spam.contains(n)
+        store.edit { p -> p[K.spam] = p[K.spam].orEmpty() - n }
+        if (wasSpam) runCatching { blocked.unblock(n) }
+        pushLists()
+    }
+
+    private suspend fun pushLists() = withContext(Dispatchers.IO) {
+        val s = settings.first()
+        AssistantClient.putLists(token(), org.json.JSONObject()
+            .put("vip", org.json.JSONArray(s.vip.toList())).put("spam", org.json.JSONArray(s.spam.toList())))
+    }
+
+    /** Registers this phone for instant note notifications (best effort). */
+    suspend fun registerPushToken(fcm: String) = withContext(Dispatchers.IO) { AssistantClient.putFcmToken(token(), fcm) }
+
+    /**
+     * Turns a note's agreed callback into a normal Git Dailer call-back reminder (once per note).
+     * "after one hour" / "Monday 11 am" are parsed on the phone; an urgent note with no time reminds in 10 minutes.
+     */
+    private suspend fun remindFor(m: AssistantMessage) {
+        if (m.outbound) return
+        val seen = store.data.first()[K.reminded].orEmpty()
+        if (m.id in seen) return
+        val due = m.callbackTime?.let { com.gitdailer.data.local.notes.NoteExtractor.extract("call back $it", java.time.ZonedDateTime.now())?.dueAt }
+            ?: if (m.urgent) System.currentTimeMillis() + 10 * 60_000L else null
+        store.edit { it[K.reminded] = (it[K.reminded].orEmpty() + m.id).toList().takeLast(500).toSet() }
+        due ?: return
+        val note = listOfNotNull(m.summary ?: m.reason, m.followUpAction).joinToString("\n").ifBlank { null }
+        runCatching {
+            reminders.add(com.gitdailer.core.model.Reminder(kind = com.gitdailer.core.model.ReminderKind.CALLBACK, number = m.caller,
+                lookupKey = null, displayName = m.callerName ?: contactName(m.caller), note = note, dueAt = due, createdAt = System.currentTimeMillis()))
+        }.onFailure { com.gitdailer.core.common.AppLog.w("assistant reminder", it) }
+    }
+
     /** Best effort: tells the server which callers to expect. 404 is ignored. */
     private suspend fun pushSettings() = withContext(Dispatchers.IO) {
         val s = settings.first()
         AssistantClient.putSettings(token(), org.json.JSONObject()
             .put("waiting", s.routeWaiting).put("first_time", s.routeFirstTime).put("unknown", s.routeUnknown)
-            .put("assistant_number", s.routeAssistantNumber))
+            .put("assistant_number", s.routeAssistantNumber)
+            .put("transfer_urgent", s.transferUrgent).put("transfer_vip", s.transferVip))
     }
 
     suspend fun askToCall(req: OutboundRequest): CallResult = withContext(Dispatchers.IO) {
@@ -217,6 +295,7 @@ class AssistantRepository @Inject constructor(
                     list.firstOrNull()?.let { p[K.lastSeenId] = it.id }
                     p[K.unread] = (p[K.unread].orEmpty() + fresh.map { it.id }) - hidden
                 }
+                fresh.forEach { remindFor(it) }
                 if (prefs[K.autoSave] == true) {
                     val saved = prefs[K.saved].orEmpty()
                     fresh.filter { it.id !in saved }.forEach { saveToContact(it) }
