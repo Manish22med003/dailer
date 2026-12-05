@@ -9,18 +9,20 @@ const shell = (title: string, cfg: string, body: string, script: string) => new 
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="robots" content="noindex">
 <style>
-:root{--bg:#F6F6F8;--card:#fff;--ink:#111114;--soft:#6B6B76;--line:#E6E6EB;--accent:#C4541F;--ok:#16A34A;--bad:#D92D20}
+/* Same palette as the app (core/designsystem Color.kt): default accent Signal Green, light and dark. */
+:root{color-scheme:light dark;--bg:#F6F6F8;--card:#fff;--ink:#0B0B0F;--soft:#6B6B76;--line:rgba(11,11,15,.08);--accent:#16A34A;--on-accent:#fff;--accent-soft:rgba(22,163,74,.12);--ok:#16A34A;--ok-soft:rgba(22,163,74,.12);--bad:#D92D20;--bad-soft:#FEE4E2;--warn-soft:#FEF3C7;--chip:rgba(11,11,15,.055);--glass:rgba(246,246,248,.85)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#111114;--ink:#F5F5F7;--soft:#9A9AA6;--line:rgba(255,255,255,.09);--accent:#34D399;--on-accent:#0B0B0F;--accent-soft:rgba(52,211,153,.16);--ok:#22C55E;--ok-soft:rgba(34,197,94,.16);--bad:#FF6B5E;--bad-soft:#3A1210;--warn-soft:#3A2A06;--chip:rgba(255,255,255,.09);--glass:rgba(0,0,0,.75)}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
-header{position:sticky;top:0;background:rgba(246,246,248,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);z-index:2}
+header{position:sticky;top:0;background:var(--glass);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);z-index:2}
 .bar{max-width:880px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
 .bar b{font-size:17px}.bar .sp{flex:1}main{max-width:880px;margin:auto;padding:24px 20px 60px}
 h1{font-size:34px;letter-spacing:-.02em;margin:8px 0 20px}h2{font-size:20px;margin:28px 0 12px}
 .card{background:var(--card);border-radius:20px;padding:18px 20px;margin:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.muted{color:var(--soft);font-size:14px}
-button,.btn{border:0;border-radius:999px;padding:11px 18px;font:600 15px Inter,system-ui;background:var(--accent);color:#fff;cursor:pointer}
-button.soft{background:#F1E6E0;color:var(--accent)}button.plain{background:transparent;color:var(--accent);padding:8px 10px}
-input,select{font:16px Inter,system-ui;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;min-width:0}
-.chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;background:#F1F1F4}.urgent{background:#FDE8E7;color:var(--bad)}
+button,.btn{border:0;border-radius:999px;padding:11px 18px;font:600 15px Inter,system-ui;background:var(--accent);color:var(--on-accent);cursor:pointer}
+button.soft{background:var(--accent-soft);color:var(--accent)}button.plain{background:transparent;color:var(--accent);padding:8px 10px}
+input,select{font:16px Inter,system-ui;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);min-width:0}
+.chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;background:var(--chip)}.urgent{background:var(--bad-soft);color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat b{font-size:28px;display:block}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .center{text-align:center;padding:80px 20px}.hide{display:none}details summary{cursor:pointer;color:var(--accent);font-size:14px;margin-top:8px}
@@ -161,7 +163,7 @@ async function overview() {
   const o = await api("/api/admin/overview");
   $("#stats").innerHTML = [["Users", o.users], ["With a number", o.with_number], ["Numbers", o.numbers], ["Free numbers", o.free_numbers], ["Calls, 7 days", o.calls_7d]]
     .map(([k, v]) => '<div class="card stat"><b>' + (v ?? 0) + '</b><span class="muted">' + k + '</span></div>').join("");
-  $("#alerts").innerHTML = (o.free_numbers ?? 0) < 2 ? '<div class="card" style="background:#FFF4E5">⚠️ Only ' + (o.free_numbers ?? 0) + ' free number(s) left. Buy more in Sarvam (Git Dailer workspace) and add them under Numbers.</div>' : "";
+  $("#alerts").innerHTML = (o.free_numbers ?? 0) < 2 ? '<div class="card" style="background:var(--warn-soft)">⚠️ Only ' + (o.free_numbers ?? 0) + ' free number(s) left. Buy more in Sarvam (Git Dailer workspace) and add them under Numbers.</div>' : "";
   $("#sales").textContent = o.sales_open ? "Open: tap to close" : "Closed: tap to open";
   $("#sales").onclick = async () => { if (!o.sales_open && !confirm("Open sales? Only do this once Play payment checking is live.")) return; await api("/api/admin/config", { method: "PUT", body: JSON.stringify({ key: "sales_open", value: !o.sales_open }) }); overview(); };
   chart();
@@ -172,7 +174,7 @@ async function chart() {
   if (!s.length) { $("#chart").innerHTML = '<div class="muted">No calls yet.</div>'; return; }
   const max = Math.max(1, ...s.map((x) => x.calls)), w = 100 / s.length;
   $("#chart").innerHTML = '<svg viewBox="0 0 100 42" preserveAspectRatio="none" style="width:100%;height:180px">'
-    + s.map((x, i) => { const h = 36 * x.calls / max; return '<rect x="' + (i * w + w * .15) + '" y="' + (38 - h) + '" width="' + (w * .7) + '" height="' + h + '" rx=".6" fill="#C4541F"><title>' + x.d + ': ' + x.calls + ' calls, ' + (x.minutes || 0) + ' min, ' + (x.urgent || 0) + ' urgent</title></rect>'; }).join("")
+    + s.map((x, i) => { const h = 36 * x.calls / max; return '<rect x="' + (i * w + w * .15) + '" y="' + (38 - h) + '" width="' + (w * .7) + '" height="' + h + '" rx=".6" style="fill:var(--accent)"><title>' + x.d + ': ' + x.calls + ' calls, ' + (x.minutes || 0) + ' min, ' + (x.urgent || 0) + ' urgent</title></rect>'; }).join("")
     + '</svg><div class="row muted"><span>' + s[0].d + '</span><span style="flex:1"></span><span>' + s[s.length - 1].d + '</span></div>'
     + '<div class="muted">Total: ' + s.reduce((a, x) => a + x.calls, 0) + ' calls, ' + s.reduce((a, x) => a + (x.minutes || 0), 0) + ' minutes</div>';
 }
@@ -247,7 +249,7 @@ $("#gSave").onclick = async () => {
 
 async function health() {
   const h = await api("/api/admin/health");
-  const ok = (b) => b ? '<span class="chip" style="background:#E7F6EC;color:#16A34A">OK</span>' : '<span class="chip urgent">Missing</span>';
+  const ok = (b) => b ? '<span class="chip" style="background:var(--ok-soft);color:var(--ok)">OK</span>' : '<span class="chip urgent">Missing</span>';
   const ago = (s) => s ? ist(s) : "never";
   $("#health").innerHTML = '<div class="card"><b>Secrets</b><table>' + Object.entries(h.secrets).map(([k, v]) => '<tr><td>' + k + '</td><td>' + ok(v) + '</td></tr>').join("")
     + Object.entries(h.vars).map(([k, v]) => '<tr><td>' + k + '</td><td>' + ok(v) + '</td></tr>').join("") + '</table></div>'

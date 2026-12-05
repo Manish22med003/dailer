@@ -4,10 +4,12 @@
 //   /api/admin/*            admin panel API (Firebase token of an admin in the grants table)
 //   /app, /admin            the web pages (web.ts)
 //   anything else           the static site (env.ASSETS)
-// Secrets (wrangler secret put): SARVAM_API_KEY, SARVAM_WEBHOOK_SECRET, HOOK_SECRET, FCM_SERVICE_ACCOUNT.
+// Secrets (wrangler secret put): SARVAM_API_KEY, SARVAM_WEBHOOK_SECRET, HOOK_SECRET, FCM_SERVICE_ACCOUNT,
+//   PLAY_SERVICE_ACCOUNT (optional: falls back to FCM_SERVICE_ACCOUNT; that account needs Play Console access).
 
 import { bearer, safeEqual, verifyFirebaseToken, verifySarvamSignature, type FirebaseUser } from "./auth";
 import { pushNote } from "./fcm";
+import { checkPack, checkSubscription, newPeriod, PACKS, SUBSCRIPTION } from "./play";
 import { createDeployment, placeOutbound, setDeploymentStatus, switchVoice, type SarvamEnv } from "./sarvam";
 import { adminPage, appPage } from "./web";
 
@@ -19,6 +21,7 @@ export interface Env extends SarvamEnv {
   SARVAM_WEBHOOK_SECRET?: string;
   HOOK_SECRET?: string; // on-start hook header X-GD-Hook, and ?k= on the outbound webhook URL
   FCM_SERVICE_ACCOUNT?: string;
+  PLAY_SERVICE_ACCOUNT?: string;
   INCLUDED_MINUTES: string; // "100"
 }
 
@@ -42,7 +45,7 @@ const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 interface UserRow {
   uid: string; email: string | null; number: string | null; deployment_id: string | null; voice: string;
   profile_json: string; settings_json: string; vip_json: string; spam_json: string; fcm_token: string | null;
-  minutes_used: number; status: string; paid_until: string | null;
+  minutes_used: number; status: string; paid_until: string | null; bonus_minutes?: number | null;
 }
 interface Grant { email: string; is_admin: number; pro_until: string | null; assistant_until: string | null; note: string | null }
 
@@ -78,11 +81,14 @@ async function configValue(env: Env, key: string): Promise<string | null> {
   return (await env.DB.prepare("SELECT value FROM config WHERE key = ?").bind(key).first<{ value: string }>())?.value ?? null;
 }
 
+/** Minutes a paying user may use this month: the included ones plus any packs bought. */
+const allowance = (env: Env, u: UserRow) => Number(env.INCLUDED_MINUTES || "100") + (u.bonus_minutes ?? 0);
+
 /** active | paused_unpaid | paused_no_minutes | released | none (never subscribed). Grants win. */
 function effectiveStatus(env: Env, u: UserRow, g: Grant | null): string {
   if (g?.assistant_until && g.assistant_until >= today()) return "active";
   if (u.status === "active" && u.paid_until && u.paid_until < today()) return "paused_unpaid";
-  if (u.status === "active" && u.minutes_used >= Number(env.INCLUDED_MINUTES || "100")) return "paused_no_minutes";
+  if (u.status === "active" && u.minutes_used >= allowance(env, u)) return "paused_no_minutes";
   return u.status;
 }
 
@@ -105,7 +111,7 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
       const unlimited = !!(g?.assistant_until && g.assistant_until >= today());
       return json({
         number: u.number, status,
-        minutes_left: unlimited ? 9999 : Math.max(0, Number(env.INCLUDED_MINUTES || "100") - u.minutes_used),
+        minutes_left: unlimited ? 9999 : Math.max(0, allowance(env, u) - u.minutes_used),
         renews_at: g?.assistant_until ?? u.paid_until,
         sales_open: (await configValue(env, "sales_open")) === "true",
         pro_until: g?.pro_until ?? null,
@@ -203,9 +209,11 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
       }, hook);
       return started ? nothing(202) : nothing(503);
     }
-    case "POST purchase":
-      // Google Play verification needs the Play Developer API (service account with Play access). Sales stay closed until it is wired.
-      return nothing(503);
+    case "POST purchase": {
+      const productId = str(body?.productId, 60), token = str(body?.purchaseToken, 2000);
+      if (!productId || !token) return nothing(400);
+      return verifyPurchase(env, u, productId, token);
+    }
   }
   return nothing(404);
 }
@@ -470,7 +478,7 @@ async function adminApi(req: Request, env: Env, path: string): Promise<Response>
       const cfg = Object.fromEntries(rows.results.map((r) => [r.key, r.value]));
       const last = await env.DB.prepare("SELECT MAX(created_at) at FROM notes").first<{ at: string | null }>();
       return json({
-        secrets: { SARVAM_API_KEY: !!env.SARVAM_API_KEY, SARVAM_WEBHOOK_SECRET: !!env.SARVAM_WEBHOOK_SECRET, HOOK_SECRET: !!env.HOOK_SECRET, FCM_SERVICE_ACCOUNT: !!env.FCM_SERVICE_ACCOUNT },
+        secrets: { SARVAM_API_KEY: !!env.SARVAM_API_KEY, SARVAM_WEBHOOK_SECRET: !!env.SARVAM_WEBHOOK_SECRET, HOOK_SECRET: !!env.HOOK_SECRET, FCM_SERVICE_ACCOUNT: !!env.FCM_SERVICE_ACCOUNT, PLAY_SERVICE_ACCOUNT: !!env.PLAY_SERVICE_ACCOUNT },
         vars: { SARVAM_WEBHOOK_ID: !!env.SARVAM_WEBHOOK_ID, FIREBASE_WEB_CONFIG: !!env.FIREBASE_WEB_CONFIG },
         agents: { inbound_female: `${env.AGENT_INBOUND_FEMALE} v${env.AGENT_VERSION_INBOUND_FEMALE}`, inbound_male: `${env.AGENT_INBOUND_MALE} v${env.AGENT_VERSION_INBOUND_MALE}`,
           outbound_female: `${env.AGENT_OUTBOUND_FEMALE} v${env.AGENT_VERSION_OUTBOUND_FEMALE}`, outbound_male: `${env.AGENT_OUTBOUND_MALE} v${env.AGENT_VERSION_OUTBOUND_MALE}` },
@@ -504,9 +512,78 @@ async function adminApi(req: Request, env: Env, path: string): Promise<Response>
   return nothing(404);
 }
 
+// ---------------------------------------------------------------- Google Play purchases
+
+const playKey = (env: Env) => env.PLAY_SERVICE_ACCOUNT || env.FCM_SERVICE_ACCOUNT;
+
+/** Applies a verified subscription to the user: new month resets minutes, a paused line resumes. */
+async function applySubscription(env: Env, u: UserRow, paidUntil: string) {
+  const fresh = !u.paid_until || paidUntil > u.paid_until;
+  const m = fresh ? newPeriod(u.minutes_used, u.bonus_minutes ?? 0, Number(env.INCLUDED_MINUTES || "100"))
+    : { minutesUsed: u.minutes_used, bonus: u.bonus_minutes ?? 0 };
+  if (u.status === "paused_unpaid" && u.deployment_id) await setDeploymentStatus(env, u.deployment_id, "resume");
+  await env.DB.prepare("UPDATE users SET status = 'active', paid_until = ?, minutes_used = ?, bonus_minutes = ?, updated_at = datetime('now') WHERE uid = ?")
+    .bind(paidUntil, m.minutesUsed, m.bonus, u.uid).run();
+}
+
+async function verifyPurchase(env: Env, u: UserRow, productId: string, token: string): Promise<Response> {
+  // A token belongs to one user forever: no replaying someone else's purchase.
+  const seen = await env.DB.prepare("SELECT user_uid, product_id FROM purchases WHERE token = ?").bind(token).first<{ user_uid: string; product_id: string }>();
+  if (seen && seen.user_uid !== u.uid) return nothing(409);
+
+  if (productId === SUBSCRIPTION) {
+    const s = await checkSubscription(playKey(env), token);
+    if (!s) return nothing(503); // Google unreachable or no Play access: the app retries, nothing acknowledged
+    if (!s.valid || !s.paidUntil) return nothing(402);
+    await env.DB.prepare(`INSERT INTO purchases (token, user_uid, product_id, state, paid_until) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(token) DO UPDATE SET state = excluded.state, paid_until = excluded.paid_until, checked_at = datetime('now')`)
+      .bind(token, u.uid, productId, s.state, s.paidUntil).run();
+    await applySubscription(env, u, s.paidUntil);
+    await audit(env, u.email, "purchase", productId, { paid_until: s.paidUntil });
+    return nothing(200);
+  }
+
+  if (productId in PACKS) {
+    if (seen) return nothing(200); // already credited; the app may consume it now
+    const p = await checkPack(playKey(env), productId, token);
+    if (!p) return nothing(503);
+    if (!p.valid) return nothing(402);
+    // The insert is the guard: two parallel requests with one token credit the minutes once.
+    const ins = await env.DB.prepare("INSERT OR IGNORE INTO purchases (token, user_uid, product_id, state, order_id) VALUES (?, ?, ?, 'credited', ?)")
+      .bind(token, u.uid, productId, p.orderId).run();
+    if (ins.meta.changes) {
+      await env.DB.prepare("UPDATE users SET bonus_minutes = COALESCE(bonus_minutes, 0) + ?, updated_at = datetime('now') WHERE uid = ?").bind(PACKS[productId], u.uid).run();
+      await audit(env, u.email, "purchase", productId, { minutes: PACKS[productId] });
+    }
+    return nothing(200);
+  }
+  return nothing(400);
+}
+
+/** Daily: ask Google about every subscription we know, so renewals, cancellations and refunds reach the server. */
+async function recheckSubscriptions(env: Env) {
+  if (!playKey(env)) return;
+  const subs = await env.DB.prepare(`SELECT p.token, p.paid_until AS token_until, u.* FROM purchases p JOIN users u ON u.uid = p.user_uid
+    WHERE p.product_id = ? AND p.paid_until >= date('now', '-${RELEASE_AFTER_DAYS} days')`).bind(SUBSCRIPTION).all<UserRow & { token: string; token_until: string | null }>();
+  for (const row of subs.results) {
+    try {
+      const s = await checkSubscription(playKey(env), row.token);
+      if (!s) continue; // Google unreachable: try again tomorrow, change nothing
+      await env.DB.prepare("UPDATE purchases SET state = ?, paid_until = ?, checked_at = datetime('now') WHERE token = ?").bind(s.state, s.paidUntil, row.token).run();
+      if (s.valid && s.paidUntil) await applySubscription(env, row, s.paidUntil);
+      // Refunded or revoked early: only when this token is the one that set the date (an old, replaced token never shortens it).
+      else if (s.paidUntil && row.paid_until && row.token_until === row.paid_until && s.paidUntil < row.paid_until)
+        await env.DB.prepare("UPDATE users SET paid_until = ? WHERE uid = ?").bind(s.paidUntil, row.uid).run();
+    } catch (e) {
+      console.error("recheck", e);
+    }
+  }
+}
+
 // ---------------------------------------------------------------- daily cleanup (cron)
 
 async function daily(env: Env) {
+  await recheckSubscriptions(env).catch((e) => console.error("recheck", e));
   await env.DB.prepare(`DELETE FROM notes WHERE created_at < datetime('now', '-${NOTE_DAYS} days')`).run();
   // Pause unpaid users right away; release their number after 30 days unpaid (grants never expire this way).
   const lapsed = await env.DB.prepare(`SELECT u.* FROM users u LEFT JOIN grants g ON g.email = u.email

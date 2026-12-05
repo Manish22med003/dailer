@@ -49,7 +49,7 @@ class AssistantProfileTest {
     @Test fun setupDialsOnlyTheChosenForwards() {
         val n = "+917965862152"
         assertThat(AssistantCodes.someOn(n, setOf(ForwardType.BUSY, ForwardType.NO_ANSWER)))
-            .containsExactly("**61*+917965862152*11*20#", "**67*+917965862152#").inOrder()
+            .containsExactly("**61*+917965862152**15#", "**67*+917965862152#").inOrder()
         assertThat(AssistantCodes.someOn(n, emptySet())).isEmpty()
     }
 
@@ -66,7 +66,7 @@ class AssistantProfileTest {
 
     @Test fun oneTapRunsEveryTypeInOrder() {
         val n = "+917965862152"
-        assertThat(AssistantCodes.allOn(n)).containsExactly("**61*+917965862152*11*20#", "**67*+917965862152#", "**62*+917965862152#").inOrder()
+        assertThat(AssistantCodes.allOn(n)).containsExactly("**61*+917965862152**15#", "**67*+917965862152#", "**62*+917965862152#").inOrder()
         assertThat(AssistantCodes.allOff()).containsExactly("##61#", "##67#", "##62#").inOrder()
         assertThat(AssistantCodes.allOff()).doesNotContain("##002#")
     }

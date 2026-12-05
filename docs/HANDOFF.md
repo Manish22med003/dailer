@@ -1,3 +1,17 @@
+# ▶▶ NOW: BUILD ONLY → REBUILD 1.1.1 (versionCode 6). FINAL build before a one-month pause
+
+vc6 was never uploaded, so **keep versionCode 6 / versionName 1.1.1** (wear 100006). Overwrite `release/1.1.1-6/` with the same five files.
+Steps: `./gradlew testDebugUnitTest lintDebug` → fix only compile/lint errors, minimally (no redesign, don't touch anything else) → build → mark READY → push to
+**claude/premium-android-dialer-mhmjn8**. Permissions must be identical to the first vc6 build (no new ones).
+
+What changed since the first vc6 build (all in `feature/assistant`):
+1. **No-answer forwarding fix**: `AssistantCodes` now dials `**61*<n>**15#` (universal form, 15 s, no `*11` service class); busy already worked.
+   Tests updated (`AssistantCodesTest`, `AssistantProfileTest`).
+2. **Assistant dashboard redesign** (`AssistantScreens.kt`, `CallAssistantScreen` after the setup gate): hero card (on/off switch, number,
+   minutes or "Free until"), status banner, "Right now I'm…" chips (`QuickStatus`), 2×2 tiles (`Tile`: notes, my details, set up again,
+   plans/how it works), and everything else under "More settings". New strings `dash_*`. Uses `FlowRow` (opt-in `ExperimentalLayoutApi`).
+3. Server-side only, nothing for you to build: Play purchase verification (`server/src/play.ts`), web theme = app theme.
+
 # 📋 NEXT UPDATE (1.2), owner-approved 2026-12-05. Not in 1.1.1 (6)
 
 One update (owner: build once):

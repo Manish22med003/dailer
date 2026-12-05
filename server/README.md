@@ -56,3 +56,15 @@ A daily cron deletes notes older than 30 days, pauses unpaid users and releases 
 ## Not wired yet
 - `POST /api/assistant/purchase` returns 503: Google Play purchase verification needs a Play Developer API service account. Sales stay
   closed (`sales_open = false`) until that's done; admins and grants work now.
+
+## Payments (Google Play), added 2026-12-05
+
+1. Database, once: `wrangler d1 execute dailer-assistant --file=migrate-payments.sql --remote`, then `--file=schema.sql` again (adds `purchases`).
+2. Play Console → Users and permissions → invite the service account's email (the `client_email` in the FCM key, or a separate
+   Play key saved as secret `PLAY_SERVICE_ACCOUNT`). Account permissions: **View financial data** and **Manage orders and subscriptions**.
+3. Deploy. `/admin` → Health shows whether the Play key is set. Open sales in `/admin` only after a test purchase works.
+
+How it works: the app sends `{productId, purchaseToken}` to `POST /api/assistant/purchase`; we ask Google. 200 = verified (the app then
+acknowledges or consumes it); 402 = not paid; 409 = token used by another account; 503 = Google not reachable (nothing acknowledged,
+so Play refunds after 3 days). Packs add `bonus_minutes`; each new month resets used minutes and keeps unused pack minutes. The daily cron
+re-checks every subscription (renewals, cancellations, refunds).

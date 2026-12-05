@@ -74,3 +74,16 @@ VALUES ('pdfofficebygiantrock@gmail.com', 1, '2030-12-31', '2030-12-31', 'Owner 
 
 -- First spare number (bought 2026-12-05).
 INSERT OR IGNORE INTO numbers (number) VALUES ('+917965862158');
+
+-- Google Play purchases (one row per purchase token; a token can never be used by a second user).
+CREATE TABLE IF NOT EXISTS purchases (
+  token       TEXT PRIMARY KEY,
+  user_uid    TEXT NOT NULL,
+  product_id  TEXT NOT NULL,              -- ai_assistant_monthly | minutes_30 | minutes_60 | minutes_120
+  state       TEXT,                       -- Play subscriptionState, or 'credited' for a minute pack
+  paid_until  TEXT,                       -- subscriptions: expiry date from Play
+  order_id    TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  checked_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS purchases_user ON purchases(user_uid);

@@ -10,7 +10,7 @@ enum class ForwardType(val code: Int) { NO_ANSWER(61), BUSY(67), UNREACHABLE(62)
  */
 object AssistantCodes {
     /** Seconds the phone rings before an unanswered call is forwarded. */
-    const val NO_ANSWER_SECONDS = 20
+    const val NO_ANSWER_SECONDS = 15
 
     private val E164 = Regex("""^\+[1-9]\d{7,14}$""")
 
@@ -20,7 +20,7 @@ object AssistantCodes {
     fun on(type: ForwardType, number: String): String {
         val n = requireNotNull(normalise(number)) { "not an international number" }
         return when (type) {
-            ForwardType.NO_ANSWER -> "**${type.code}*$n*11*$NO_ANSWER_SECONDS#"
+            ForwardType.NO_ANSWER -> "**${type.code}*$n**$NO_ANSWER_SECONDS#"
             else -> "**${type.code}*$n#"
         }
     }

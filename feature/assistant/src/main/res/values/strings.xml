@@ -10,7 +10,7 @@
     <string name="assistant_number_first">Save your assistant number first.</string>
     <string name="assistant_save">Save number</string>
     <string name="assistant_this_phone">This phone</string>
-    <string name="assistant_no_answer">No answer (after 20 s)</string>
+    <string name="assistant_no_answer">No answer (after 15 s)</string>
     <string name="assistant_busy">Busy</string>
     <string name="assistant_unreachable">Unreachable</string>
     <string name="assistant_check_status">Check status</string>
@@ -120,6 +120,12 @@
     <string name="setup_done_lead">Missed calls now go to %1$s\'s assistant.</string>
     <string name="setup_finish">Done</string>
     <string name="setup_again">Set up again</string>
+    <string name="dash_on">Your assistant is on</string>
+    <string name="dash_off">Your assistant is off</string>
+    <string name="dash_free_until">Free until %1$s</string>
+    <string name="dash_edit">My details</string>
+    <string name="dash_more">More settings</string>
+    <string name="dash_less">Fewer settings</string>
     <!-- Phase 1: instant notes, put-through, VIP / spam -->
     <string name="assistant_push_title">%1$s left a message</string>
     <string name="assistant_push_urgent">Urgent: %1$s called</string>

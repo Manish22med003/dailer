@@ -99,24 +99,38 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
         true -> Unit
     }
 
+    var editOpen by rememberSaveable { mutableStateOf(false) }
+    var moreOpen by rememberSaveable { mutableStateOf(false) }
+
     Frame(stringResource(R.string.assistant_title), onBack) {
+        // 1. Hero: one glance tells you everything.
+        item { AssistantHero(s, config, onToggle = { vm.setEnabled(it) }) }
+        AssistantStatus.banner(config?.status)?.let { b -> item { StatusBannerCard(b, onBuy = onOpenPlans, onFixPayment = { openPlaySubscriptions(context) }) } }
+        // 2. "Right now I'm…": one tap updates what callers hear.
+        item { QuickStatus(s.profile) { a -> vm.saveProfile(s.profile.copy(availability = a)) {} } }
+        // 3. Big tiles for the things people actually do.
         item {
-            GroupedSection {
-                SettingsToggleRow(stringResource(R.string.assistant_title), s.enabled, { vm.setEnabled(it) }, DialerIcons.Sparkle)
-                RowSeparator(inset = 16.dp)
-                SettingsNavRow(stringResource(R.string.assistant_how), { howItWorks = true })
-                RowSeparator(inset = 16.dp)
-                SettingsNavRow(stringResource(R.string.setup_again), { vm.runSetupAgain() }, DialerIcons.Sparkle)
-                RowSeparator(inset = 16.dp)
-                SettingsNavRow(stringResource(R.string.assistant_messages), onOpenMessages, DialerIcons.Message)
-                if (AssistantStatus.plansVisible(config)) {
-                    RowSeparator(inset = 16.dp)
-                    SettingsNavRow(stringResource(R.string.assistant_plans), onOpenPlans, DialerIcons.Star)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tile(stringResource(R.string.assistant_messages), DialerIcons.Message, Modifier.weight(1f), onOpenMessages)
+                    Tile(stringResource(R.string.dash_edit), DialerIcons.Note, Modifier.weight(1f)) { editOpen = !editOpen }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tile(stringResource(R.string.setup_again), DialerIcons.Sparkle, Modifier.weight(1f)) { vm.runSetupAgain() }
+                    if (AssistantStatus.plansVisible(config)) Tile(stringResource(R.string.assistant_plans), DialerIcons.Star, Modifier.weight(1f), onOpenPlans)
+                    else Tile(stringResource(R.string.assistant_how), DialerIcons.Sparkle, Modifier.weight(1f)) { howItWorks = true }
                 }
             }
         }
-        AssistantStatus.banner(config?.status)?.let { b -> item { StatusBannerCard(b, onBuy = onOpenPlans, onFixPayment = { openPlaySubscriptions(context) }) } }
-        if (s.enabled) {
+        if (editOpen) {
+            item { SectionHeader(stringResource(R.string.assistant_you)) }
+            item { ProfileCard(s.profile, vm) }
+        }
+        // 4. Everything else, tucked away.
+        item {
+            GroupedSection { SettingsNavRow(stringResource(if (moreOpen) R.string.dash_less else R.string.dash_more), { moreOpen = !moreOpen }) }
+        }
+        if (moreOpen) {
             item { SectionHeader(stringResource(R.string.assistant_number)) }
             item {
                 val fromServer = config?.number
@@ -125,15 +139,12 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
                         placeholder = { Text("+91…") }, isError = numberError, readOnly = fromServer != null, enabled = fromServer == null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
                     if (numberError) Text(stringResource(R.string.assistant_number_invalid), color = colors.danger, style = DialerTheme.typography.footnote)
-                    config?.minutesLeft?.let { Text(stringResource(R.string.assistant_minutes_left, it), style = DialerTheme.typography.footnote, color = colors.textSecondary) }
                     if (fromServer == null) {
                         Spacer(Modifier.height(8.dp))
                         PillButton(stringResource(R.string.assistant_save), { numberError = !vm.saveNumber(numberText) }, style = PillStyle.Soft)
                     }
                 }
             }
-            item { SectionHeader(stringResource(R.string.assistant_you)) }
-            item { ProfileCard(s.profile, vm) }
             item { SectionHeader(stringResource(R.string.assistant_send_to)) }
             item {
                 val busy = s.busySims().isNotEmpty()
@@ -141,6 +152,10 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
                     if (on && needsBusy && !busy) needBusy = true else vm.setRoute(r, on)
                 }
                 GroupedSection {
+                    SettingsToggleRow(stringResource(R.string.assistant_put_through), s.transferUrgent, { vm.setTransfer(urgent = it) })
+                    RowSeparator(inset = 16.dp)
+                    SettingsToggleRow(stringResource(R.string.assistant_put_through_vip), s.transferVip, { vm.setTransfer(vip = it) })
+                    RowSeparator(inset = 16.dp)
                     SettingsToggleRow(stringResource(R.string.assistant_route_waiting), s.routeWaiting, { route(AssistantRepository.Route.WAITING, it) })
                     RowSeparator(inset = 16.dp)
                     SettingsToggleRow(stringResource(R.string.assistant_route_first_time), s.routeFirstTime, { route(AssistantRepository.Route.FIRST_TIME, it) })
@@ -150,10 +165,6 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
                     SettingsToggleRow(stringResource(R.string.assistant_route_direct), s.routeAssistantNumber, { route(AssistantRepository.Route.ASSISTANT_NUMBER, it, needsBusy = false) })
                     RowSeparator(inset = 16.dp)
                     SettingsToggleRow(stringResource(R.string.assistant_auto_save), s.autoSaveNotes, { vm.setAutoSave(it) })
-                    RowSeparator(inset = 16.dp)
-                    SettingsToggleRow(stringResource(R.string.assistant_put_through), s.transferUrgent, { vm.setTransfer(urgent = it) })
-                    RowSeparator(inset = 16.dp)
-                    SettingsToggleRow(stringResource(R.string.assistant_put_through_vip), s.transferVip, { vm.setTransfer(vip = it) })
                 }
             }
             simList.ifEmpty { listOf(null) }.forEach { sim ->
@@ -251,6 +262,66 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
                 if (run.done && !run.failed) TextButton(onClick = { vm.confirmOneTap(false) }) { Text(stringResource(R.string.assistant_confirm_no)) }
             },
         )
+    }
+}
+
+/** Dashboard hero: on/off, the assistant number and plan state, readable at a glance. */
+@Composable
+private fun AssistantHero(s: AssistantSettings, config: AssistantConfig?, onToggle: (Boolean) -> Unit) {
+    val colors = DialerTheme.colors
+    val number = config?.number ?: s.number.takeIf { it.isNotBlank() }
+    val fg = if (s.enabled) colors.onAccent else colors.textPrimary
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp))
+        .background(if (s.enabled) colors.accent else colors.surface).padding(20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(if (s.enabled) R.string.dash_on else R.string.dash_off), style = DialerTheme.typography.title, color = fg)
+                number?.let {
+                    Spacer(Modifier.height(4.dp))
+                    Text(formatNumber(it), style = DialerTheme.typography.body, color = fg)
+                }
+            }
+            androidx.compose.material3.Switch(checked = s.enabled, onCheckedChange = onToggle)
+        }
+        val left = config?.minutesLeft
+        val sub = when {
+            left != null && left >= 9999 -> config?.renewsAt?.let { stringResource(R.string.dash_free_until, it.take(10)) }
+            left != null -> stringResource(R.string.assistant_minutes_left, left)
+            else -> null
+        }
+        sub?.let {
+            Spacer(Modifier.height(10.dp))
+            Text(it, style = DialerTheme.typography.footnote, color = fg)
+        }
+    }
+}
+
+/** "Right now I'm…": one tap changes what callers hear; saved at once. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun QuickStatus(profile: AssistantProfile, onPick: (Availability) -> Unit) {
+    val colors = DialerTheme.colors
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(stringResource(R.string.assistant_right_now), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary)
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Availability.entries.forEach { a ->
+                PillButton(stringResource(availabilityLabel(a)), { onPick(a) },
+                    style = if (profile.availability == a) PillStyle.Filled else PillStyle.Soft,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp))
+            }
+        }
+    }
+}
+
+/** A big, tappable square for the main actions. */
+@Composable
+private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = DialerTheme.colors
+    Column(modifier.height(96.dp).clip(RoundedCornerShape(20.dp)).background(colors.surface).clickable(onClick = onClick).padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween) {
+        androidx.compose.material3.Icon(icon, null, Modifier.height(24.dp), tint = colors.accent)
+        Text(label, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 2)
     }
 }
 

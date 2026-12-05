@@ -7,7 +7,7 @@ class AssistantCodesTest {
     private val n = "+919876543210"
 
     @Test fun onCodes() {
-        assertThat(AssistantCodes.on(ForwardType.NO_ANSWER, n)).isEqualTo("**61*+919876543210*11*20#")
+        assertThat(AssistantCodes.on(ForwardType.NO_ANSWER, n)).isEqualTo("**61*+919876543210**15#")
         assertThat(AssistantCodes.on(ForwardType.BUSY, n)).isEqualTo("**67*+919876543210#")
         assertThat(AssistantCodes.on(ForwardType.UNREACHABLE, n)).isEqualTo("**62*+919876543210#")
     }
