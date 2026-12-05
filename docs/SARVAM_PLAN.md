@@ -65,3 +65,13 @@ the summary. The webhook is signed with `Sarvam-Signature` (HMAC-SHA256 of `time
   **shared with a service provider (Sarvam)** for app functionality. The feature is optional, off by default.
 - FCM is used only for this feature (the same exception the owner approved for 1.1 web calling).
 - The webhook secret and the FCM server key live only in Worker secrets, never in the app or git.
+
+## Status (2026-12-05)
+
+- A test agent was built in the **GCC ERA** Sarvam workspace by mistake: the MCP login is the business workspace.
+  Agent `Git-Dailer--93338b77-5e96`, deployment `Git-Dailer--6ad20110-7450` on +918064272006, now **PAUSED**.
+- **Owner rule:** personal (Git Dailer) must be **completely separate** from GCC ERA: a separate Sarvam
+  account/workspace, wallet, KYC and number. Never touch GCC ERA agents, deployments or numbers.
+- Next: the owner creates a personal Sarvam workspace, rents a personal number and connects MCP with the personal
+  login. Then the agent is rebuilt there (same greeting, prompt and variables), and the paused GCC ERA copy is
+  deleted with the owner's OK. Forwarding codes are set only after that.
