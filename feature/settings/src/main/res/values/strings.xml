@@ -299,4 +299,22 @@
     <string name="account_delete_giantrock">Delete your GIANT ROCK account</string>
     <string name="not_now">Not now</string>
     <string name="settings_conversations">Conversations</string>
+    <string name="network_title">Network &amp; carrier</string>
+    <string name="network_no_permission">Allow the Phone permission to see network details.</string>
+    <string name="network_no_sim">No active SIM</string>
+    <string name="network_carrier">Carrier</string>
+    <string name="network_calls">Calls over</string>
+    <string name="network_calls_vonr">5G (VoNR)</string>
+    <string name="network_calls_volte">4G (VoLTE)</string>
+    <string name="network_calls_wifi">Wi-Fi calling</string>
+    <string name="network_calls_3g">3G</string>
+    <string name="network_calls_2g">2G</string>
+    <string name="network_calls_none">No service</string>
+    <string name="network_data">Mobile data</string>
+    <string name="network_signal">Signal</string>
+    <string name="network_bars">%1$d/4 bars</string>
+    <string name="network_roaming">Roaming</string>
+    <string name="network_yes">Yes</string>
+    <string name="network_no">No</string>
+    <string name="network_refresh">Refresh</string>
 </resources>

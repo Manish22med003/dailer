@@ -149,6 +149,8 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
                         onReply = { replySheet = true },
                         onRemind = { remindSheet = true },
                     )
+                } else if (com.gitdailer.telecom.core.RedialPolicy.offer(primary)) {
+                    RedialBar(primary, vm, onClose = onFinished)
                 } else if (primary.state != CallState.DISCONNECTED) {
                     ControlTray(ui, vm, onKeypad = { keypad = true }, onAddCall = onAddCall, onAudio = {
                         if (s.audio.needsPicker) routeSheet = true else vm.controller.toggleSpeaker()
@@ -492,4 +494,27 @@ private fun routeIcon(t: AudioRouteType): ImageVector = when (t) {
     AudioRouteType.WIRED_HEADSET -> DialerIcons.Headset
     AudioRouteType.BLUETOOTH -> DialerIcons.Bluetooth
     AudioRouteType.STREAMING -> DialerIcons.Speaker
+}
+
+/** Redial after a call that didn't connect. A busy line redials by itself after a short countdown (cancellable). */
+@Composable
+private fun RedialBar(c: CallSnapshot, vm: InCallViewModel, onClose: () -> Unit) {
+    val auto = remember(c.id) { com.gitdailer.telecom.core.RedialPolicy.auto(c, vm.redialAttempts(c.number)) }
+    var cancelled by remember(c.id) { mutableStateOf(false) }
+    var left by remember(c.id) { mutableStateOf(com.gitdailer.telecom.core.RedialPolicy.COUNTDOWN_S) }
+    LaunchedEffect(c.id, cancelled) {
+        if (!auto || cancelled) return@LaunchedEffect
+        while (left > 0) { kotlinx.coroutines.delay(1000); left-- }
+        vm.redial(c)
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        com.gitdailer.core.designsystem.component.PillButton(
+            if (auto && !cancelled) stringResource(R.string.redial_in, left) else stringResource(R.string.redial),
+            { cancelled = true; vm.redial(c) }, Modifier.weight(1f), icon = DialerIcons.Call,
+        )
+        com.gitdailer.core.designsystem.component.PillButton(
+            stringResource(if (auto && !cancelled) R.string.cancel else R.string.close), { if (auto && !cancelled) cancelled = true else onClose() },
+            Modifier.weight(1f), style = com.gitdailer.core.designsystem.component.PillStyle.Soft,
+        )
+    }
 }

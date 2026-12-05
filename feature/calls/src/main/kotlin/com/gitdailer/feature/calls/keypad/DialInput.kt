@@ -58,3 +58,29 @@ object Frecency {
     /** Maps raw frecency to a bounded ranking boost (0..1) so it never overrides match quality. */
     fun boost(score: Double, starred: Boolean): Double = (score / (score + 3.0)) * 0.8 + if (starred) 0.2 else 0.0
 }
+
+/**
+ * Context-aware suggestions: who you usually call around this time. Each past call counts more when it was
+ * at a similar hour and on the same kind of day (weekday or weekend), and fades over a 30-day half-life.
+ */
+object ContextRank {
+    private const val DAY_MS = 86_400_000.0
+    /** About two recent calls at a similar time are needed before a contact is suggested. */
+    const val MIN_SCORE = 1.5
+
+    fun score(times: List<Long>, now: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Double {
+        val n = java.time.Instant.ofEpochMilli(now).atZone(zone)
+        val nowHour = n.hour + n.minute / 60.0
+        val nowWeekend = n.dayOfWeek.value >= 6
+        return times.sumOf { t ->
+            val age = (now - t) / DAY_MS
+            if (age < 0 || age > 90) return@sumOf 0.0
+            val z = java.time.Instant.ofEpochMilli(t).atZone(zone)
+            val h = z.hour + z.minute / 60.0
+            val dist = kotlin.math.abs(h - nowHour).let { minOf(it, 24 - it) }
+            val hourW = when { dist <= 1.0 -> 1.0; dist <= 2.0 -> 0.4; else -> 0.0 }
+            val dayW = when { z.dayOfWeek == n.dayOfWeek -> 1.0; (z.dayOfWeek.value >= 6) == nowWeekend -> 0.7; else -> 0.2 }
+            Math.pow(0.5, age / 30.0) * hourW * dayW
+        }
+    }
+}

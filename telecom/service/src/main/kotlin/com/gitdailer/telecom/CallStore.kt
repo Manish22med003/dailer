@@ -163,7 +163,8 @@ class CallStore @Inject constructor(
         }
         if (endedCandidate != null) {
             main.removeCallbacks(clearEnded)
-            main.postDelayed(clearEnded, ENDED_LINGER_MS)
+            // A call that can be redialled stays on screen longer so the Redial button can be used.
+            main.postDelayed(clearEnded, if (_state.value.lastEnded?.let(com.gitdailer.telecom.core.RedialPolicy::offer) == true) REDIAL_LINGER_MS else ENDED_LINGER_MS)
         }
     }
 
@@ -292,7 +293,7 @@ class CallStore @Inject constructor(
     /** Current audio snapshot (for proximity decisions). */
     internal val audioState: AudioState get() = _state.value.audio
 
-    private companion object { const val ENDED_LINGER_MS = 1800L }
+    private companion object { const val ENDED_LINGER_MS = 1800L; const val REDIAL_LINGER_MS = 15_000L }
 }
 
 @Module

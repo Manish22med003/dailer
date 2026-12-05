@@ -35,6 +35,7 @@ class InCallViewModel @Inject constructor(
     private val callerMedia: com.gitdailer.data.local.CallerMediaRepository,
     private val calendar: com.gitdailer.data.local.replies.CalendarBusyReader,
     private val callLog: com.gitdailer.data.calllog.CallLogRepository,
+    private val placer: com.gitdailer.telecom.CallPlacer,
     private val ai: com.gitdailer.core.ai.OnDeviceAi,
     private val notes: com.gitdailer.data.local.NotesRepository,
     private val posters: com.gitdailer.data.local.CallerPosterRepository,
@@ -95,6 +96,14 @@ class InCallViewModel @Inject constructor(
     }
 
     /** Declines with the message and, if it promised a call-back time, schedules a reminder to keep it. */
+    /** Auto-redial attempts per number while this screen is open. */
+    private val redials = HashMap<String, Int>()
+    fun redialAttempts(number: String) = redials[number] ?: 0
+    fun redial(c: CallSnapshot) {
+        redials[c.number] = redialAttempts(c.number) + 1
+        viewModelScope.launch { placer.place(c.number, c.simKey, c.lookupKey) }
+    }
+
     fun replyWith(c: CallSnapshot, r: SmartReply) {
         controller.reject(c.id, r.text)
         val at = r.remindAt ?: return

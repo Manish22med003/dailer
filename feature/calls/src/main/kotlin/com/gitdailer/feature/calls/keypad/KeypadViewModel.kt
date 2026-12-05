@@ -94,15 +94,27 @@ class KeypadViewModel @Inject constructor(
         })
     }.flowOn(default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(10_000), null)
 
+    /** Up to three people you usually call around now, shown while the dial field is empty. */
+    private val contextual: StateFlow<List<Suggestion>> = combine(contacts.contacts, callLog.recent(1000)) { list, log ->
+        val now = System.currentTimeMillis()
+        val region = sims.regionIso(null)
+        val timesByKey = HashMap<String, MutableList<Long>>()
+        log.forEach { e -> if (!e.isPrivate && e.durationSeconds > 0) timesByKey.getOrPut(key(e.normalizedNumber ?: e.number)) { ArrayList() } += e.date }
+        list.mapNotNull { c ->
+            val best = c.phones.map { p -> p to ContextRank.score(timesByKey[key(p.normalizedNumber ?: p.number)].orEmpty(), now) }.maxByOrNull { it.second }
+            best?.takeIf { it.second >= ContextRank.MIN_SCORE }?.let { (p, score) -> score to Suggestion(c, p.number, numbers.format(p.number, region), emptyList(), null) }
+        }.sortedByDescending { it.first }.take(3).map { it.second }
+    }.flowOn(default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(10_000), emptyList())
+
     private val hits = combine(input, index) { q, idx ->
         if (q.isEmpty() || idx == null) emptyList() else idx.search(q, limit = 40)
     }.flowOn(default)
 
     val state: StateFlow<KeypadUiState> = combine(
-        input, hits, sims.accounts, selectedSimKey, settings.appearance,
-    ) { q, h, accounts, simKey, appearance ->
+        combine(input, hits, contextual) { q, h, ctx -> Triple(q, h, ctx) }, sims.accounts, selectedSimKey, settings.appearance,
+    ) { (q, h, ctx), accounts, simKey, appearance ->
         val region = sims.regionIso(null)
-        val suggestions = h.map { it.toSuggestion(region) }
+        val suggestions = if (q.isEmpty()) ctx else h.map { it.toSuggestion(region) }
         KeypadUiState(
             input = q,
             formatted = if (q.isEmpty()) "" else formatter.format(q),
