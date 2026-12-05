@@ -6,10 +6,11 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
-// google-services.json has no client for the ".debug" package (cloud debug keys change), so debug
+// google-services.json has no client for the ".debug" or ".rec" package (cloud debug keys change), so those
 // builds skip it: Firebase is then simply not initialised and sign-in stays Google-only.
 tasks.configureEach {
-    if (name.startsWith("process") && name.endsWith("GoogleServices") && name.contains("Debug")) enabled = false
+    if (name.startsWith("process") && name.endsWith("GoogleServices") &&
+        (name.contains("Debug") || providers.gradleProperty("gitdailer.callrec").orNull == "true")) enabled = false
 }
 
 android {
@@ -57,6 +58,10 @@ android {
         check(providers.gradleProperty("gitdailer.drive").orNull != "true") { "callrec and drive builds can't be combined yet" }
         sourceSets.getByName("debug").manifest.srcFile("src/callrec/AndroidManifest.xml")
         sourceSets.getByName("release").manifest.srcFile("src/callrec/AndroidManifest.xml")
+        // A separate app ("Git Dailer rec", com.gitdailer.phone.rec) so it never clashes with the Play app.
+        defaultConfig.applicationIdSuffix = ".rec"
+        sourceSets.getByName("debug").res.srcDir("src/callrec/res")
+        sourceSets.getByName("release").res.srcDir("src/callrec/res")
     }
     // Sideload APKs per CPU type: the on-device AI runtime (LiteRT) ships ~20 MB of native code per ABI.
     // App bundles ignore this and let the store deliver the right slice automatically.
