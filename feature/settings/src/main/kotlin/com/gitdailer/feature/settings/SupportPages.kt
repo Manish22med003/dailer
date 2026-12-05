@@ -193,6 +193,9 @@ private val LIBRARIES = listOf(
     Library("libphonenumber", "Google LLC", "Apache License 2.0", R.raw.license_apache_2_0),
     Library("Coil", "Coil Contributors", "Apache License 2.0", R.raw.license_apache_2_0),
     Library("Haze", "Chris Banes", "Apache License 2.0", R.raw.license_apache_2_0),
+    Library("Vosk speech recognition", "Alpha Cephei Inc", "Apache License 2.0", R.raw.license_apache_2_0),
+    Library("Kaldi speech recognition toolkit", "The Kaldi authors", "Apache License 2.0", R.raw.license_apache_2_0),
+    Library("Java Native Access (JNA)", "The JNA authors", "Apache License 2.0", R.raw.license_apache_2_0),
     Library("Inter typeface", "The Inter Project Authors", "SIL Open Font License 1.1", R.raw.license_ofl_1_1),
 )
 

@@ -51,6 +51,7 @@ class ConversationViewModel @Inject constructor(
     private val reminders: MemoryReminders,
     private val ops: MemoryOps,
     private val player: AudioPlaybackManager,
+    private val storage: com.gitdailer.data.memory.AudioStorageManager,
     settings: MemorySettings,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
@@ -165,6 +166,40 @@ class ConversationViewModel @Inject constructor(
     fun dismiss(a: ActionItem) = viewModelScope.launch { reminders.dismiss(a) }
     fun editAction(a: ActionItem, text: String) = viewModelScope.launch { repo.editAction(a.id, text) }
     fun calendarIntent(a: ActionItem) = reminders.calendarIntent(a, state.value.conversation?.title.orEmpty())
+
+    /** Name and MIME type for saving the audio outside Git Dailer, or null when there is no audio. */
+    suspend fun audioFileInfo(): Pair<String, String>? {
+        val e = repo.entity(id) ?: return null
+        if (e.audioPath == null || e.audioKey == null || e.recording) return null
+        val mime = e.audioMime ?: "audio/aac"
+        val ext = when (mime.lowercase()) {
+            "audio/aac", "audio/aac-adts", "audio/x-aac" -> "aac"
+            "audio/mp4", "audio/m4a", "audio/x-m4a", "audio/mp4a-latm" -> "m4a"
+            "audio/mpeg", "audio/mp3" -> "mp3"
+            "audio/ogg", "audio/opus" -> "ogg"
+            "audio/wav", "audio/x-wav", "audio/wave" -> "wav"
+            "audio/amr" -> "amr"
+            "audio/3gpp" -> "3gp"
+            "audio/flac", "audio/x-flac" -> "flac"
+            "audio/webm" -> "webm"
+            else -> "audio"
+        }
+        val base = (repo.conversation(id)?.title ?: "conversation").replace(Regex("[\\\\/:*?\"<>|]"), " ").trim().take(60).ifBlank { "conversation" }
+        return "$base.$ext" to mime
+    }
+
+    /** Decrypts the audio straight into the file the user chose; no plain copy is left in app storage. */
+    fun saveAudio(uri: android.net.Uri, done: (Boolean) -> Unit) = viewModelScope.launch {
+        val ok = withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val e = repo.entity(id) ?: return@withContext false
+            val path = e.audioPath ?: return@withContext false
+            val key = e.audioKey ?: return@withContext false
+            runCatching {
+                context.contentResolver.openOutputStream(uri, "wt")?.use { out -> storage.exportPlain(path, key, out) } ?: false
+            }.getOrDefault(false).also { if (!it) runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) } }
+        }
+        done(ok)
+    }
 
     suspend fun exportText(includeTranscript: Boolean): String? {
         val c = repo.conversation(id) ?: return null

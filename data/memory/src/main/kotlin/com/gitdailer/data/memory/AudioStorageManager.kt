@@ -67,6 +67,18 @@ class AudioStorageManager @Inject constructor(
         try { return StreamCipher.Reader.open(StreamCipher.FileSource(file(relPath)), key, recover) } finally { key.fill(0) }
     }
 
+    /**
+     * Writes the decrypted audio to [out] (a file the user chose to save outside the app).
+     * Returns true only if every byte was written.
+     */
+    fun exportPlain(relPath: String, wrappedKey: String, out: java.io.OutputStream): Boolean =
+        openReader(relPath, wrappedKey).use { r ->
+            val buf = ByteArray(1 shl 16); var p = 0L
+            while (p < r.size) { val n = r.read(p, buf, 0, buf.size); if (n <= 0) break; out.write(buf, 0, n); p += n }
+            out.flush()
+            p == r.size
+        }
+
     /** Turns an interrupted recording into a normal sealed file. Returns the new size or null if nothing was saved. */
     fun recover(relPath: String, wrappedKey: String): Long? {
         val reader = runCatching { openReader(relPath, wrappedKey, recover = true) }.getOrNull() ?: return null

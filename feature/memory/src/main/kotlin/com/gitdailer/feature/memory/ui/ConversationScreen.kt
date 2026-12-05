@@ -106,6 +106,17 @@ private fun ConversationContent(s: ConversationState, c: Conversation, vm: Conve
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmExport by remember { mutableStateOf(false) }
+    var confirmAudio by remember { mutableStateOf(false) }
+    val res = androidx.compose.ui.platform.LocalResources.current
+    var audioMime by remember { mutableStateOf("audio/aac") }
+    val saveAudio = androidx.activity.compose.rememberLauncherForActivityResult(
+        object : androidx.activity.result.contract.ActivityResultContracts.CreateDocument("audio/*") {
+            override fun createIntent(context: android.content.Context, input: String) = super.createIntent(context, input).setType(audioMime)
+        }) { uri ->
+        if (uri != null) vm.saveAudio(uri) { ok ->
+            android.widget.Toast.makeText(context, res.getString(if (ok) R.string.memory_audio_saved else R.string.memory_audio_save_failed), android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
     val names = speakerNames(c)
     val pickContact = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickContact()) { it?.let(vm::linkContact) }
 
@@ -153,6 +164,7 @@ private fun ConversationContent(s: ConversationState, c: Conversation, vm: Conve
             SheetAction(stringResource(if (c.archived) R.string.memory_unarchive else R.string.memory_archive), DialerIcons.Download) { vm.setArchived(!c.archived) },
             SheetAction(stringResource(R.string.memory_link_contact), DialerIcons.Person) { runCatching { pickContact.launch(null) } },
             SheetAction(stringResource(R.string.memory_export_text), DialerIcons.Share) { confirmExport = true },
+            if (c.hasAudio) SheetAction(stringResource(R.string.memory_save_audio), DialerIcons.Download) { confirmAudio = true } else null,
             SheetAction(stringResource(R.string.memory_language), DialerIcons.Globe) { sheet = Sheet.LANGUAGE },
             SheetAction(stringResource(R.string.memory_retention), DialerIcons.Privacy) { sheet = Sheet.RETENTION },
             if (c.hasAudio) SheetAction(stringResource(R.string.memory_delete_audio), DialerIcons.Delete, destructive = true) { vm.deleteAudio() } else null,
@@ -172,6 +184,14 @@ private fun ConversationContent(s: ConversationState, c: Conversation, vm: Conve
     if (renaming) TextInputDialog(stringResource(R.string.memory_rename), c.title, { renaming = false }) { vm.rename(it) }
     if (confirmDelete) ConfirmDialog(stringResource(R.string.memory_delete_one_title), stringResource(R.string.memory_delete_confirm_body),
         stringResource(R.string.memory_delete), { vm.delete(onBack) }, { confirmDelete = false }, destructive = true)
+    if (confirmAudio) ConfirmDialog(stringResource(R.string.memory_export_warning_title), stringResource(R.string.memory_save_audio_body),
+        stringResource(R.string.memory_save_audio), {
+            scope.launch {
+                val (name, mime) = vm.audioFileInfo() ?: return@launch
+                audioMime = mime
+                runCatching { saveAudio.launch(name) }
+            }
+        }, { confirmAudio = false })
     if (confirmExport) ConfirmDialog(stringResource(R.string.memory_export_warning_title), stringResource(R.string.memory_export_warning_body),
         stringResource(R.string.memory_export_text), {
             scope.launch {

@@ -87,6 +87,13 @@ class MemoryRepositoryTest {
         assertThat(repo.transcript(id).map { it.text }).isEqualTo(lines.map { it.text })
     }
 
+    @Test fun savedAudioIsTheOriginalBytes() = runTest {
+        val e = db.dao().conversation(seed())!!
+        val out = java.io.ByteArrayOutputStream()
+        assertThat(audio.exportPlain(e.audioPath!!, e.audioKey!!, out)).isTrue()
+        assertThat(out.toByteArray()).isEqualTo(ByteArray(100_000) { (it % 251).toByte() })
+    }
+
     @Test fun actionsAreProposalsWithOwners() = runTest {
         val id = seed()
         val items = repo.observeActions(id).first()

@@ -137,6 +137,10 @@
     <string name="memory_export_warning_body">The text leaves the encrypted store and goes to the app you choose. Only share what the other person would expect.</string>
     <string name="memory_retention">Keep this conversation</string>
     <string name="memory_retention_default">Use the general rule</string>
+    <string name="memory_save_audio">Save audio to Files</string>
+    <string name="memory_save_audio_body">The audio is saved unencrypted where you choose, outside Git Dailer\'s lock and retention. Only keep or share it if everyone in the recording would expect that.</string>
+    <string name="memory_audio_saved">Audio saved</string>
+    <string name="memory_audio_save_failed">Couldn\'t save the audio</string>
     <string name="memory_delete_audio">Delete audio only</string>
     <string name="memory_language">Transcription language</string>
     <string name="memory_language_auto">Phone default</string>

@@ -82,6 +82,7 @@ as the acceptance checklist before any store release.
     9. **During a call** tap Record. On a phone that silences apps (most Android 10+ phones) the screen says "Android blocked call audio", no file is saved, and Conversation settings shows "Blocked by Android". On a phone that allows it, only your side is recorded. Calling, mute, hold and the ongoing-call pill keep working throughout.
     10. Link the recorder folder (usually Recordings/Call on Samsung, MIUI/sound_recorder/call_rec on Xiaomi; check on the device). Make a call with the phone's own recorder on, then tap "Import new recordings now".
     11. Retention: set "Delete audio after 30 days" and use per-conversation "Delete audio now, keep transcript". Audio goes and the transcript stays. Delete everything wipes the library and the key.
+    11a. Conversation menu → Save audio to Files: the warning appears, then the file picker. The saved file plays in another app and matches the original length. Cancel the picker and nothing is written.
     12. Export an encrypted backup with and without audio, restore it on another phone with the passphrase, and confirm a wrong passphrase fails.
     13. Lock conversations: with a fingerprint, with only a PIN, and with no screen lock (the toggle is disabled). It relocks a minute after leaving.
     14. Long recording (60+ minutes): processing runs in the background, waits during a call, survives a reboot and resumes at the line where it stopped.
