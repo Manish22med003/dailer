@@ -77,6 +77,25 @@ class ProtectionScreeningService : CallScreeningService() {
         }.getOrDefault(0)
     }
 
+    /**
+     * The last 30 days of calls, as the spam learner sees them, cached for 10 minutes so screening stays
+     * inside its time budget. Read from the phone's own call log only.
+     */
+    private suspend fun <T> learned(number: String, region: String, now: Long, f: (List<com.gitdailer.domain.protection.SpamLearner.Seen>, String) -> T): T? = runCatching {
+        val digits = numbers.nationalDigits(number, region) ?: return null
+        val cached = seenCache
+        val seen = if (cached != null && now - cached.first < 10 * 60_000L) cached.second else {
+            callLog.since(now - 30L * 86_400_000L, 3000).mapNotNull { e ->
+                val d = numbers.nationalDigits(e.number, region) ?: return@mapNotNull null
+                val talked = (e.type == CallType.INCOMING || e.type == CallType.OUTGOING) && e.durationSeconds >= 30
+                com.gitdailer.domain.protection.SpamLearner.Seen(d, e.date,
+                    e.type == CallType.MISSED || e.type == CallType.REJECTED || e.type == CallType.BLOCKED || (e.durationSeconds in 1..9 && e.type == CallType.INCOMING),
+                    talked, e.cachedName != null)
+            }.also { seenCache = now to it }
+        }
+        f(seen, digits)
+    }.getOrNull()
+
     override fun onScreenCall(details: Call.Details) {
         if (details.callDirection != Call.Details.DIRECTION_INCOMING) { respond(details, null); return }
         scope.launch {
@@ -118,6 +137,8 @@ class ProtectionScreeningService : CallScreeningService() {
             reportsSamePrefix = if (hidden) 0 else samePrefixReports(number, region),
             unansweredBefore = history.count { it.type == CallType.MISSED || it.type == CallType.REJECTED },
             realConversations = history.count { (it.type == CallType.INCOMING || it.type == CallType.OUTGOING) && it.durationSeconds >= 30 },
+            samePrefixCallsToday = if (hidden || contact != null) 0 else learned(number, region, now) { seen, d -> com.gitdailer.domain.protection.SpamLearner.campaignToday(seen, d, now) } ?: 0,
+            learnedSpamBlock = if (hidden || contact != null) 0 else learned(number, region, now) { seen, d -> com.gitdailer.domain.protection.SpamLearner.learnedBlock(seen, d, now) } ?: 0,
         )
         val verdict = ProtectionEngine.evaluate(facts, rules.rulesNow(), settings.protectionNow())
         verdicts.put(number, verdict)
@@ -148,6 +169,7 @@ class ProtectionScreeningService : CallScreeningService() {
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
 
     private companion object {
+        @Volatile var seenCache: Pair<Long, List<com.gitdailer.domain.protection.SpamLearner.Seen>>? = null
         const val BUDGET_MS = 3_500L
         const val RECENT_OUTGOING_MS = 7L * 24 * 3_600_000L
     }

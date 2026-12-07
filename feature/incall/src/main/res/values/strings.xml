@@ -92,4 +92,17 @@
     <string name="redial_in">Redial in %1$d</string>
     <string name="record_call">Record</string>
     <string name="record_stop">Stop · %1$s</string>
+    <string name="why_telemarketing">140 series: telemarketing</string>
+    <string name="why_premium">premium-rate line</string>
+    <string name="why_lookalike">looks like your own number</string>
+    <string name="why_unverified">network couldn’t verify it</string>
+    <string name="why_campaign">similar numbers called today</string>
+    <string name="why_one_ring">one-ring call from abroad: don’t call back</string>
+    <string name="why_reported_block">you reported numbers like it</string>
+    <string name="why_learned">you keep declining numbers like it</string>
+    <string name="why_repeated">many short calls</string>
+    <string name="why_international">unknown international number</string>
+    <string name="why_voip">internet number</string>
+    <string name="why_never_answered">never answered before</string>
+    <string name="why_night">late-night call</string>
 </resources>

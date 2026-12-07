@@ -348,7 +348,32 @@ private fun ProtectionNotice(c: CallSnapshot) {
     ) {
         Icon(if (warn) DialerIcons.Warning else DialerIcons.Verified, null, tint = if (warn) colors.warning else colors.verified, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(text, style = DialerTheme.typography.footnote, color = Color.White)
+        Column {
+            Text(text, style = DialerTheme.typography.footnote, color = Color.White)
+            // Why it looks like spam, in plain words (the two strongest reasons).
+            val why = c.protectionReasons.firstOrNull { it.code == ReasonCode.LIKELY_SPAM }?.detail?.let(::spamWhy).orEmpty()
+            if (why.isNotEmpty()) Text(why.take(2).map { stringResource(it) }.joinToString(" · "), style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.85f))
+        }
+    }
+}
+
+/** Reasons in the spam score's detail ("87|TELEMARKETING_SERIES,…"), as string ids, strongest first. */
+internal fun spamWhy(detail: String): List<Int> = detail.substringAfter('|', "").split(',').mapNotNull { n ->
+    when (n) {
+        "TELEMARKETING_SERIES" -> R.string.why_telemarketing
+        "PREMIUM_OR_SHARED_COST" -> R.string.why_premium
+        "LOOKS_LIKE_OWN_NUMBER" -> R.string.why_lookalike
+        "FAILED_VERIFICATION" -> R.string.why_unverified
+        "CAMPAIGN_BURST" -> R.string.why_campaign
+        "INTERNATIONAL_ONE_RING" -> R.string.why_one_ring
+        "REPORTED_PREFIX" -> R.string.why_reported_block
+        "LEARNED_SPAM_BLOCK" -> R.string.why_learned
+        "REPEATED_SHORT" -> R.string.why_repeated
+        "INTERNATIONAL_UNKNOWN" -> R.string.why_international
+        "VOIP" -> R.string.why_voip
+        "NEVER_ANSWERED_BEFORE" -> R.string.why_never_answered
+        "NIGHT_CALL" -> R.string.why_night
+        else -> null
     }
 }
 

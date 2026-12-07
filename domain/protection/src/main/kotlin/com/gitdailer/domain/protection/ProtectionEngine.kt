@@ -42,6 +42,10 @@ data class CallFacts(
     val realConversations: Int = 0,
     /** This number already called in the last 3 minutes (the "it might be urgent" signal). */
     val calledInLast3Min: Boolean = false,
+    /** Other unsaved numbers from the same 1,000-number block that called in the last 24 hours (call campaigns). */
+    val samePrefixCallsToday: Int = 0,
+    /** Unsaved numbers from the same 10,000-number block you declined or cut short in the last 30 days (learned on the phone). */
+    val learnedSpamBlock: Int = 0,
 )
 
 enum class LineType { MOBILE, FIXED, TOLL_FREE, PREMIUM_RATE, SHARED_COST, VOIP, UNKNOWN }
@@ -105,7 +109,7 @@ object ProtectionEngine {
         if (settings.spamGuard && !facts.isHidden) {
             val score = SpamScorer.score(facts)
             if (score.probability >= SpamScorer.WARN_THRESHOLD) {
-                signals += RuleAction.WARN to Reason(ReasonCode.LIKELY_SPAM, (score.probability * 100).toInt().toString())
+                signals += RuleAction.WARN to Reason(ReasonCode.LIKELY_SPAM, SpamScorer.detail(score))
             }
         }
         if (settings.quietHoursEnabled && inWindow(facts.minuteOfDay, settings.quietHoursStart, settings.quietHoursEnd)) {
