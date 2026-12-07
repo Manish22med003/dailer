@@ -174,4 +174,10 @@
     <string name="details_share_placeholder">Office address, website, opening hours…</string>
     <string name="details_calendar">Follow my calendar</string>
     <string name="details_calendar_foot">During a busy calendar event your assistant says you’re in a meeting and when you’re free, then goes back to your own status. Only event times are read, never titles. Checked when you open this page and about every 30 minutes.</string>
+    <string name="hero_live">Answering your missed calls</string>
+    <string name="hero_paused">Paused · calls ring as usual</string>
+    <string name="tile_messages_sub">Who called and why</string>
+    <string name="tile_setup_sub">Guided, 1 minute</string>
+    <string name="tile_plans_sub">Minutes and billing</string>
+    <string name="tile_how_sub">What callers hear</string>
 </resources>

@@ -214,7 +214,7 @@ private fun Foot(text: String, error: Boolean = false) {
 }
 
 /** A coloured icon square per status, like the rows in iOS Settings. */
-private fun availabilityStyle(a: Availability): Pair<ImageVector, Color> = when (a) {
+internal fun availabilityStyle(a: Availability): Pair<ImageVector, Color> = when (a) {
     Availability.UNAVAILABLE -> DialerIcons.Close to Color(0xFF8E8E93)
     Availability.BUSY -> DialerIcons.Phone to Color(0xFFFF3B30)
     Availability.IN_MEETING -> DialerIcons.Group to Color(0xFF5856D6)

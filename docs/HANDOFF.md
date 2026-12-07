@@ -1,3 +1,33 @@
+# 🚧 IN PROGRESS: 1.2.0 (7), approved AI features + futuristic UI (cloud session, 2026-12-07)
+
+Everything the owner approved on 2026-12-06/07. All written and compiled in the cloud. **Not tested on a device.**
+Spam auto-update from a GIANT ROCK server list is **not built**: it still needs the owner's decision (Data safety + privacy page change).
+The spam list now updates itself on the phone instead (learned from your own call log; nothing is downloaded).
+
+**Bugs fixed (owner report):** contacts/recents search typing, contact action icons (auto-size labels, Mail only with an email,
+star in the top bar), "Summarise" always answers (plain summary, AI refines it), My details as its own page, AI feature list in Smart features.
+
+**AI features (all on the phone; plain code first, on-device AI only rewords):**
+1. Insights page (Recents → sparkle icon): missed-call digest, who to call today, weekly summary, relationship health, smart tags,
+   smart quiet hours, call-back promises, purpose of 140/1600/1800 numbers.
+2. "Sorry I missed your call" text (Insights → Text them). 3. Note Tidy and Translate (Hindi ⇄ English, needs AI).
+4. Birthday card with drafted wishes on the contact page. 5. One-line message summaries in the assistant inbox.
+6. Ask about a contact (contact page). 7. Smart Recents search: "missed calls yesterday", "calls from the bank last week".
+8. Follow my calendar: the assistant says "in a meeting, back after 3:30 PM" during busy events (times only, never titles).
+9. Spam reasons on the call screen ("140 series: telemarketing", "similar numbers called today", "one-ring call from abroad").
+10. Duplicates explained in plain words with a confidence. 11. Evening missed-call digest notification (7 pm, can be turned off).
+
+**Spam guard upgrade (`domain/protection`):** new features TELEMARKETING_SERIES (140), REGULATED_SERVICE (1600, lowers the score),
+CAMPAIGN_BURST, LEARNED_SPAM_BLOCK (`SpamLearner`, from the last 30 days of your own log), INTERNATIONAL_ONE_RING. Still warn-only.
+
+**Futuristic UI (2-10):** tilt glass contact photo, ringing pulse visualiser, "Call next" home-screen widget, voice commands (mic in Recents
+search: "call Mom", "text Rahul", "who should I call today"), contact timeline, animated year story (Wrapped → Play your year),
+quick replies on the incoming-call notification (watches show them), swipe right to call / left to message in Recents, focus modes
+(Everyone / Focus / Sleep) in Protection. Call assistant dashboard and inbox restyled (gradient hero, status chips, tinted tiles, chat bubbles).
+
+**New manifest entries:** `NextCallWidget` receiver (exported=false). No new permissions expected (READ_CALENDAR was already declared;
+voice uses the system speech dialog, no RECORD_AUDIO). Check with `aapt2 dump permissions` against `release/1.1.1-6/`.
+
 # ✅ READY: 1.1.1 (6) REBUILT, final build before the pause (cloud session, 2026-12-05)
 
 - Includes everything up to `ccdd39c`: no-answer forwarding fix (`**61*<n>**15#`) and the assistant dashboard redesign.

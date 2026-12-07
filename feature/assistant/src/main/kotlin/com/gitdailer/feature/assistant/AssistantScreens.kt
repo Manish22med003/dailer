@@ -1,5 +1,12 @@
 package com.gitdailer.feature.assistant
 
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,13 +125,13 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Tile(stringResource(R.string.assistant_messages), DialerIcons.Message, Modifier.weight(1f), onOpenMessages)
-                    Tile(stringResource(R.string.dash_edit), DialerIcons.Person, Modifier.weight(1f)) { detailsOpen = true }
+                    Tile(stringResource(R.string.assistant_messages), DialerIcons.Message, Modifier.weight(1f), Color(0xFF34C759), stringResource(R.string.tile_messages_sub), onOpenMessages)
+                    Tile(stringResource(R.string.dash_edit), DialerIcons.Person, Modifier.weight(1f), Color(0xFF007AFF), s.profile.ownerName.ifBlank { null }) { detailsOpen = true }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Tile(stringResource(R.string.setup_again), DialerIcons.Sparkle, Modifier.weight(1f)) { vm.runSetupAgain() }
-                    if (AssistantStatus.plansVisible(config)) Tile(stringResource(R.string.assistant_plans), DialerIcons.Star, Modifier.weight(1f), onOpenPlans)
-                    else Tile(stringResource(R.string.assistant_how), DialerIcons.Sparkle, Modifier.weight(1f)) { howItWorks = true }
+                    Tile(stringResource(R.string.setup_again), DialerIcons.Sparkle, Modifier.weight(1f), Color(0xFFAF52DE), stringResource(R.string.tile_setup_sub)) { vm.runSetupAgain() }
+                    if (AssistantStatus.plansVisible(config)) Tile(stringResource(R.string.assistant_plans), DialerIcons.Star, Modifier.weight(1f), Color(0xFFFF9500), stringResource(R.string.tile_plans_sub), onOpenPlans)
+                    else Tile(stringResource(R.string.assistant_how), DialerIcons.InfoOutline, Modifier.weight(1f), Color(0xFF8E8E93), stringResource(R.string.tile_how_sub)) { howItWorks = true }
                 }
             }
         }
@@ -267,23 +274,28 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
     }
 }
 
-/** Dashboard hero: on/off, the assistant number and plan state, readable at a glance. */
+/** Dashboard hero: a gradient card with a live pulse when on, the number and minutes left. */
 @Composable
 private fun AssistantHero(s: AssistantSettings, config: AssistantConfig?, onToggle: (Boolean) -> Unit) {
     val colors = DialerTheme.colors
     val number = config?.number ?: s.number.takeIf { it.isNotBlank() }
-    val fg = if (s.enabled) colors.onAccent else colors.textPrimary
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp))
-        .background(if (s.enabled) colors.accent else colors.surface).padding(20.dp)) {
+    val on = s.enabled
+    val fg = if (on) Color.White else colors.textPrimary
+    val bg = if (on) androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF5E5CE6), Color(0xFF7D5BF0), Color(0xFFBF5AF2)))
+    else androidx.compose.ui.graphics.SolidColor(colors.surface)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(28.dp)).background(bg).padding(22.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(if (s.enabled) R.string.dash_on else R.string.dash_off), style = DialerTheme.typography.title, color = fg)
-                number?.let {
-                    Spacer(Modifier.height(4.dp))
-                    Text(formatNumber(it), style = DialerTheme.typography.body, color = fg)
-                }
-            }
-            androidx.compose.material3.Switch(checked = s.enabled, onCheckedChange = onToggle)
+            LivePulse(on)
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(if (on) R.string.hero_live else R.string.hero_paused), style = DialerTheme.typography.footnote, color = fg.copy(alpha = 0.85f), modifier = Modifier.weight(1f))
+            androidx.compose.material3.Switch(checked = on, onCheckedChange = onToggle,
+                colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Color(0xFF34C759), checkedThumbColor = Color.White))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(if (on) R.string.dash_on else R.string.dash_off), style = DialerTheme.typography.display, color = fg)
+        number?.let {
+            Spacer(Modifier.height(2.dp))
+            Text(formatNumber(it), style = DialerTheme.typography.callout, color = fg.copy(alpha = 0.9f))
         }
         val left = config?.minutesLeft
         val sub = when {
@@ -292,38 +304,64 @@ private fun AssistantHero(s: AssistantSettings, config: AssistantConfig?, onTogg
             else -> null
         }
         sub?.let {
-            Spacer(Modifier.height(10.dp))
-            Text(it, style = DialerTheme.typography.footnote, color = fg)
+            Spacer(Modifier.height(14.dp))
+            Text(it, style = DialerTheme.typography.footnote, color = fg,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(fg.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 5.dp))
         }
     }
 }
 
-/** "Right now I'm…": one tap changes what callers hear; saved at once. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** A green dot that breathes while the assistant is answering calls. */
+@Composable
+private fun LivePulse(on: Boolean) {
+    val reduced = DialerTheme.motion.reduced
+    val alpha = if (on && !reduced) androidx.compose.animation.core.rememberInfiniteTransition(label = "live").animateFloat(0.35f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1100), androidx.compose.animation.core.RepeatMode.Reverse), label = "a").value else 1f
+    Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background((if (on) Color(0xFF34C759) else Color(0xFF8E8E93)).copy(alpha = alpha)))
+}
+
+/** "Right now I'm…": coloured status chips in a row; one tap changes what callers hear. */
 @Composable
 private fun QuickStatus(profile: AssistantProfile, onPick: (Availability) -> Unit) {
     val colors = DialerTheme.colors
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Text(stringResource(R.string.assistant_right_now), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary)
-        Spacer(Modifier.height(8.dp))
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Text(stringResource(R.string.assistant_right_now), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Availability.entries.forEach { a ->
-                PillButton(stringResource(availabilityLabel(a)), { onPick(a) },
-                    style = if (profile.availability == a) PillStyle.Filled else PillStyle.Soft,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp))
+                val (icon, tint) = availabilityStyle(a)
+                val sel = profile.availability == a
+                Column(
+                    Modifier.width(84.dp).clip(RoundedCornerShape(18.dp)).background(if (sel) tint.copy(alpha = 0.16f) else colors.surface)
+                        .border(if (sel) 2.dp else 0.dp, if (sel) tint else Color.Transparent, RoundedCornerShape(18.dp))
+                        .clickable { onPick(a) }.padding(vertical = 12.dp, horizontal = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tint), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(availabilityLabel(a)), style = DialerTheme.typography.caption, color = colors.textPrimary, maxLines = 2,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
             }
         }
     }
 }
 
-/** A big, tappable square for the main actions. */
+/** A widget-style tile: a tinted icon square, a title and a short line under it. */
 @Composable
-private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, tint: Color = Color(0xFF007AFF), sub: String? = null, onClick: () -> Unit) {
     val colors = DialerTheme.colors
-    Column(modifier.height(96.dp).clip(RoundedCornerShape(20.dp)).background(colors.surface).clickable(onClick = onClick).padding(16.dp),
+    Column(modifier.height(112.dp).clip(RoundedCornerShape(22.dp)).background(colors.surface).clickable(onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
-        androidx.compose.material3.Icon(icon, null, Modifier.height(24.dp), tint = colors.accent)
-        Text(label, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 2)
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tint), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(icon, null, Modifier.size(20.dp), tint = Color.White)
+        }
+        Column {
+            Text(label, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 1)
+            sub?.let { Text(it, style = DialerTheme.typography.caption, color = colors.textSecondary, maxLines = 1) }
+        }
     }
 }
 
@@ -386,54 +424,79 @@ private fun Note(text: String) {
 private fun MessageCard(m: AssistantMessage, vm: AssistantMessagesViewModel) {
     val colors = DialerTheme.colors
     var open by remember(m.id) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(colors.surface)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(colors.surface)
         .clickable { open = !open }.padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            com.gitdailer.core.designsystem.component.ContactAvatar(m.callerName ?: m.caller, null, m.caller, 44.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(if (m.outbound) R.string.assistant_filter_out else R.string.assistant_filter_in),
-                    style = DialerTheme.typography.footnote, color = colors.textTertiary)
-                Text(m.callerName ?: m.caller, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary)
-                if (m.callerName != null) Text(m.caller, style = DialerTheme.typography.footnote, color = colors.textSecondary)
+                Text(m.callerName ?: m.caller, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 1)
+                Text(
+                    listOfNotNull(stringResource(if (m.outbound) R.string.assistant_filter_out else R.string.assistant_filter_in),
+                        m.startedAt?.replace('T', ' ')?.take(16)).joinToString(" · "),
+                    style = DialerTheme.typography.caption, color = colors.textSecondary,
+                )
             }
-            if (m.urgent) Text(stringResource(R.string.assistant_urgent), color = colors.danger, style = DialerTheme.typography.footnote,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(colors.warningSoft).padding(horizontal = 8.dp, vertical = 2.dp))
+            if (m.urgent) Text(stringResource(R.string.assistant_urgent), color = Color.White, style = DialerTheme.typography.caption,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFFFF3B30)).padding(horizontal = 8.dp, vertical = 3.dp))
         }
         // One line while collapsed (the summary, else the reason, else what the caller said first); all of it when open.
         (m.summary ?: m.reason ?: m.transcript.firstOrNull { !it.fromAgent }?.text)?.let { full ->
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
             Text(if (open) full else oneLine(full), style = DialerTheme.typography.body, color = colors.textPrimary)
         }
-        m.reply?.let { Text(stringResource(R.string.assistant_reply, it), style = DialerTheme.typography.body, color = colors.textPrimary) }
-        m.followUpAction?.let { Text(stringResource(R.string.assistant_next, it), style = DialerTheme.typography.footnote, color = colors.accent) }
-        if (m.outbound && m.reached == false) Text(stringResource(R.string.assistant_not_reached), style = DialerTheme.typography.footnote, color = colors.danger)
-        m.callbackNumber?.let { Text(stringResource(R.string.assistant_callback_number, it), style = DialerTheme.typography.footnote, color = colors.textSecondary) }
-        m.callbackTime?.let { Text(stringResource(R.string.assistant_callback, it), style = DialerTheme.typography.footnote, color = colors.accent) }
-        m.startedAt?.let { Text(it.replace('T', ' ').take(16), style = DialerTheme.typography.footnote, color = colors.textTertiary) }
-        if (open && m.transcript.isNotEmpty()) {
+        m.reply?.let { Text(stringResource(R.string.assistant_reply, it), style = DialerTheme.typography.body, color = colors.textPrimary, modifier = Modifier.padding(top = 4.dp)) }
+        val chips = listOfNotNull(
+            m.callbackTime?.let { stringResource(R.string.assistant_callback, it) to colors.accent },
+            m.followUpAction?.let { stringResource(R.string.assistant_next, it) to Color(0xFFAF52DE) },
+            m.callbackNumber?.let { stringResource(R.string.assistant_callback_number, it) to colors.textSecondary },
+            if (m.outbound && m.reached == false) stringResource(R.string.assistant_not_reached) to colors.danger else null,
+        )
+        if (chips.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
+            chips.forEach { (t, c) ->
+                Text(t, style = DialerTheme.typography.footnote, color = c,
+                    modifier = Modifier.padding(vertical = 2.dp).clip(RoundedCornerShape(10.dp)).background(c.copy(alpha = 0.1f)).padding(horizontal = 10.dp, vertical = 4.dp))
+            }
+        }
+        if (open && m.transcript.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            // The conversation as chat bubbles: the caller on the left, your assistant on the right.
             m.transcript.forEach { t ->
-                Text((if (t.fromAgent) stringResource(R.string.assistant_agent) else stringResource(R.string.assistant_caller)) + ": " + t.text,
-                    style = DialerTheme.typography.footnote, color = colors.textSecondary, modifier = Modifier.padding(vertical = 2.dp))
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = if (t.fromAgent) Arrangement.End else Arrangement.Start) {
+                    Text(t.text, style = DialerTheme.typography.footnote, color = if (t.fromAgent) Color.White else colors.textPrimary,
+                        modifier = Modifier.fillMaxWidth(0.8f).wrapContentWidth(if (t.fromAgent) Alignment.End else Alignment.Start)
+                            .clip(RoundedCornerShape(16.dp)).background(if (t.fromAgent) Color(0xFF5E5CE6) else colors.background).padding(horizontal = 12.dp, vertical = 8.dp))
+                }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.assistant_call_back), { vm.callBack(m) }, style = PillStyle.Soft, icon = DialerIcons.Call)
-            PillButton(stringResource(R.string.assistant_message), { vm.message(m) }, style = PillStyle.Soft, icon = DialerIcons.Message)
-            PillButton(stringResource(R.string.assistant_delete), { vm.delete(m) }, style = PillStyle.Plain)
-        }
-        PillButton(stringResource(R.string.assistant_save_contact), { vm.saveToContact(m) }, style = PillStyle.Plain, icon = DialerIcons.Note)
-        if (!m.outbound) {
-            val lists by vm.lists.collectAsStateWithLifecycle()
-            val n = AssistantCodes.normalise(m.caller)
-            val isVip = n != null && n in lists.vip
-            val isSpam = n != null && n in lists.spam
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillButton(stringResource(if (isVip) R.string.assistant_unvip else R.string.assistant_vip), { vm.vip(m, !isVip) }, style = PillStyle.Plain, icon = DialerIcons.Star)
-                PillButton(stringResource(if (isSpam) R.string.assistant_real else R.string.assistant_spam),
-                    { if (isSpam) vm.real(m) else vm.spam(m) }, style = PillStyle.Plain)
+        Spacer(Modifier.height(12.dp))
+        val lists by vm.lists.collectAsStateWithLifecycle()
+        val n = AssistantCodes.normalise(m.caller)
+        val isVip = n != null && n in lists.vip
+        val isSpam = n != null && n in lists.spam
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            RoundAction(DialerIcons.Call, stringResource(R.string.assistant_call_back), Color(0xFF34C759)) { vm.callBack(m) }
+            RoundAction(DialerIcons.Message, stringResource(R.string.assistant_message), Color(0xFF007AFF)) { vm.message(m) }
+            RoundAction(DialerIcons.PersonAdd, stringResource(R.string.assistant_save_contact), Color(0xFFFF9500)) { vm.saveToContact(m) }
+            if (!m.outbound) {
+                RoundAction(if (isVip) DialerIcons.Star else DialerIcons.StarOutline, stringResource(if (isVip) R.string.assistant_unvip else R.string.assistant_vip), Color(0xFFFFCC00)) { vm.vip(m, !isVip) }
+                RoundAction(DialerIcons.Shield, stringResource(if (isSpam) R.string.assistant_real else R.string.assistant_spam), if (isSpam) Color(0xFF8E8E93) else Color(0xFFFF3B30)) { if (isSpam) vm.real(m) else vm.spam(m) }
             }
+            RoundAction(DialerIcons.Delete, stringResource(R.string.assistant_delete), Color(0xFF8E8E93)) { vm.delete(m) }
         }
+    }
+}
+
+/** A round tinted icon with a tiny label under it, like the action row on an iOS contact card. */
+@Composable
+private fun RoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, onClick: () -> Unit) {
+    Column(Modifier.width(54.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(38.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+        }
+        Text(label, style = DialerTheme.typography.caption, color = DialerTheme.colors.textSecondary, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
     }
 }
 
