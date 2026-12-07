@@ -1,3 +1,53 @@
+# ▶▶ NOW: 1.2.0 (7) DEVICE TEST RESULTS → fix + add, then build 1.2.1 (versionCode 8) ONCE
+
+Owner tested 1.2.0 (7) signed on the OnePlus MT2111 (Android 14) on 2026-12-07. vc7 is NOT uploaded; still use **versionCode 8 / 1.2.1**
+(wear 100008) so nothing collides. Rules: fix only what's listed, never touch working features, failing test first where possible,
+`testDebugUnitTest lintDebug` green, list the permission diff vs 1.2.0 (7) in READY. Build into `release/1.2.1-8/` (same five files).
+
+**Passed (don't touch):** 1, 3, 4, 6, 7 (search, contact icons, star, My details page, Smart features list), 15 Ask about contact,
+16 smart search, 17 inbox summaries, 18 calendar status, 19 spam reasons, 20 duplicates, 21 7 pm digest, 22 assistant restyle,
+25 swipe call/message, 26 voice commands, 28 timeline, 30 focus modes. Not yet tested by owner: 23 tilt photo, 24 pulse + Reply.
+
+**P0: crashes (fix first)**
+- **12 Note Tidy and 13 Translate crash the app**: native SIGSEGV (null pointer) in `liblitertlm_jni.so` on `callback_thread`, during
+  generation. Full tombstones: `docs/device-logs/1.2.0-7-crash-tidy-translate.txt` (+ `1.2.0-7-ai-context.txt`). Likely the generation
+  callback runs after the engine/session is closed or released (or two generations at once, or a cancelled coroutine). Make the AI wrapper
+  crash-proof: one session at a time (mutex), never close while a callback can still fire, keep a strong reference to the callback object,
+  timeout plus fallback to the plain-code result. An AI failure must NEVER close the app: plain result + small "AI unavailable" note.
+- **13 Translate** must ask the language: a sheet with Hindi / English (default = the other one from the detected language).
+
+**P1: broken**
+- **8 Insights**: the Recents ✨ sparkle icon does nothing; Insights never opens. (So 9 relationship health/tags/quiet hours/promises,
+  10 140/1600/1800 purpose, 11 "Text them" were untestable: make sure they work once it opens.)
+- **5 Summarise**: works but too slow. Show the plain-code summary instantly and refine with AI in the background (shimmer), with a timeout.
+  Output is **bullet points** (3–5 short bullets), not a paragraph.
+- **2 Recents top bar**: too many icons and the "Recents" title overflows. Keep at most 2 icons visible (search, ✨ Insights); move the
+  rest into a ⋮ overflow menu; the title must never wrap or clip (largeTitle collapses; ellipsize).
+- **14 Birthday**: in the date/time picker, the "select date" and "time" text overflows (fix for small widths, large fonts). And there's no
+  obvious way to open the birthday card: show it on the contact page when a birthday is within 7 days (and on the birthday), plus an
+  "Birthday wishes" action in the contact's ⋮ menu any time a birthday is saved.
+
+**P2: improvements the owner asked for (Claude designs, owner reviews on device)**
+- **27 Widgets**: make "Call next" richer (photo, reason "promised to call back", one tap to call). Add a **"Today" insights widget**
+  (missed calls to return, call-back promises due, birthdays today, spam blocked count) in 2×2 and 4×2, and a small **Quick dial** widget
+  (4 favourites), and a **Missed calls** widget (latest missed calls with a call-back button each). Owner chose all four.
+  Glance/RemoteViews, Material You colours, dark mode. No new permissions.
+- **29 Wrapped "Play your year"** (owner chose "cinematic story"): more cinematic: full-screen story pages with smoother motion (shared-element, spring), animated
+  counters, gradient backgrounds that follow the accent colour, share card image at the end. Keep it on-device.
+
+**P3: NEW: WhatsApp / Teams / other app calls in Recents** (owner: "one unified Recents, a setting for which to show")
+- Android exposes no call log for these apps, so use a **NotificationListenerService**: when WhatsApp, WhatsApp Business, Teams, Google
+  Meet, Signal or Telegram post an incoming-call or missed-call notification, save an entry (app, name/title, time, missed or incoming)
+  in our own Room table. Nothing leaves the phone.
+- Recents shows them merged, with the app's icon badge; tap → open that app (chat deep link when the notification has a contentIntent).
+- Settings → Recents → "Calls from other apps": a master switch (OFF by default) plus a switch per app. Turning it on explains what is
+  read, then opens the system Notification access screen. Turning it off deletes the saved entries.
+- Limits to state in the UI: only calls that rang on this phone after you turn it on; outgoing calls and call length aren't available.
+- This is a new permission (BIND_NOTIFICATION_LISTENER_SERVICE service); list it in READY. The owner must update Data safety
+  (PDF Office) before upload: "App activity / Other actions": collected, optional, on-device only, not shared.
+
+When done: mark READY at the top, push to **claude/premium-android-dialer-mhmjn8**. The PC signs, installs and the owner tests again.
+
 # ✅ READY: 1.2.0 (7), approved AI features + futuristic UI (cloud session, 2026-12-07)
 
 - `testDebugUnitTest` + `lintDebug` green: **306 tests, 0 failures** (one test updated: incoming call now has 3 actions, Reply added).
