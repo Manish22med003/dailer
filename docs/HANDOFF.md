@@ -1,4 +1,57 @@
-# ▶▶ NOW: 1.2.0 (7) DEVICE TEST RESULTS → fix + add, then build 1.2.1 (versionCode 8) ONCE
+# ✅ READY: 1.2.1 (8), device-test fixes + widgets + Wrapped + calls from other apps (cloud session, 2026-12-07)
+
+- `testDebugUnitTest` + `lintDebug` green: **360 tests, 0 failures** (3 UI tests updated: Settings and Call statistics now open
+  from the Recents ⋮ menu; the one-time app-calls screen is answered first).
+- Checked: phone versionCode 8 / versionName 1.2.1, watch 100008. **`aapt2 dump permissions` identical to 1.2.0 (7)** (no new uses-permission).
+- **New manifest entries (list for Play / Data safety):**
+  - `AppCallListener` service, protected by `android.permission.BIND_NOTIFICATION_LISTENER_SERVICE` (exported, as Android requires).
+    Works only after the user turns on Notification access. **Owner: update Data safety before upload** ("App activity / Other actions":
+    collected, optional, processed on device only, not shared).
+  - `<queries>` for the six apps (com.whatsapp, com.whatsapp.w4b, com.microsoft.teams, com.google.android.apps.tachyon,
+    org.thoughtcrime.securesms, org.telegram.messenger): only to show their names and icons.
+  - `androidx.core.content.FileProvider` (`com.gitdailer.phone.share`, not exported): shares the Wrapped card image from the cache.
+  - `TodayWidget` and `MissedCallsWidget` receivers (exported=false).
+- Files in `release/1.2.1-8/` (unsigned): `git-dailer-1.2.1-8-unsigned.aab`, `git-dailer-1.2.1-8-unsigned.apk`,
+  `git-dailer-wear-1.2.1-100008-unsigned.aab`, `mapping.zip`, `mapping-wear.txt`. Sign on the PC. **Not tested on a device.**
+- Database version 4 → 5 (new `app_calls` table, explicit migration, tested; no destructive fallback).
+
+**P0**
+- 12/13 AI crash: `LocalModelEngine` rewritten as recommended: Backend.CPU only, synchronous `sendMessage` only (no async callback
+  thread at all), a fresh conversation per request closed after it returns, every load/generate/close on ONE worker thread (so the
+  engine can never be closed mid-generation), a request while busy returns null at once (plain result), the caller waits ≤ 20 s but
+  the generation is never cancelled, 60 s idle close on the same thread. Extra R8 keep rules for the JNI callback classes.
+  `OnDeviceAi.complete` never throws. Tidy shows "AI unavailable right now. Did a simple tidy instead." when AI can't help;
+  Tidy/Translate can no longer leave the dialog stuck busy. Device test please: Tidy then Translate back to back, and leave mid-AI.
+- 13 Translate asks the language: Hindi / English sheet, the suggested one (opposite of the note's language) first.
+  (litertlm stays 0.20.1, which has the same synchronous API; not downgraded to 0.16.1.)
+
+**P1**
+- 8 Insights: root cause, the Insights route was never registered in navigation, so the ✨ tap did nothing. Wired; "Text them" waits ≤ 8 s.
+- 5 Summarise: plain-code bullets (2–5 "•" points) show instantly, AI refines in the background (shimmer + "Refining with on-device AI…", 20 s).
+- 2 Recents top bar: ✨ Insights + ⋮ (Statistics, Conversations, Clear history, Settings). Large titles are one line, ellipsized, everywhere.
+- 14 Birthday: date picker title/headline one line and scrollable (editor + "Pick a date and time"; time uses compact keyboard entry).
+  Card shows when a birthday is within 7 days ("today", "tomorrow", "in N days"); "Birthday wishes" in the contact ⋮ menu whenever a birthday is saved.
+- 23 Tilt glass: it was wired but leaned only ~1–2° on real tilts. Now amplified (×3, up to 14°), parallax drift, brighter sheen, clipped to the
+  photo circle; one-time "Tilt your phone" hint under a contact photo. (Off when Reduce motion is on in the app.)
+- 24 Ring pulse: root cause, with a full-screen contact photo (the owner's case) the avatar AND the pulse were hidden. Now the rings ripple over
+  full-screen photos/video too, accent + white, three beats; a still glow ring when animations are off. Lock screen uses the same screen.
+
+**P2**
+- Widgets (Material You colours on Android 12+, dark mode, no new permissions): Call next (photo, "Promised to call back" first),
+  Quick dial (the favourites widget, now with photos), new **Today** (2×2 / 4×2 responsive: to call back, promises due, birthdays, spam blocked),
+  new **Missed calls** (latest waiting callers, Call back button each).
+- Wrapped "Play your year": spring slide/scale page transitions, gradients that follow the accent colour, drifting light, spring counters,
+  close button, last page = share card (totals only, no names) + Share.
+
+**P3: calls from other apps (FREE)**
+- WhatsApp, WhatsApp Business, Teams, Google Meet, Signal, Telegram: incoming and missed call notifications are saved (app, name, time,
+  missed/incoming) in our own table; message text is never stored; nothing leaves the phone; kept 90 days.
+- Recents merges them by time with the app's icon on the avatar; tap opens the chat (notification link while alive) or the app; long press: Open / Remove.
+- One-time ask on the home screen after the update (and right after onboarding for new users): Allow → Notification access screen; Not now → never asked again.
+- Settings → "Recents: calls from other apps": master switch + one per app (turning one off deletes its entries), access status, limits stated.
+- Detection is by notification category/full-screen/words (tested); real notifications from each app still need checking on the device.
+
+# (DONE, see READY 1.2.1 (8) above) 1.2.0 (7) DEVICE TEST RESULTS → fix + add, then build 1.2.1 (versionCode 8) ONCE
 
 Owner tested 1.2.0 (7) signed on the OnePlus MT2111 (Android 14) on 2026-12-07. vc7 is NOT uploaded; still use **versionCode 8 / 1.2.1**
 (wear 100008) so nothing collides. Rules: fix only what's listed, never touch working features, failing test first where possible,
