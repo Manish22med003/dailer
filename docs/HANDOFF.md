@@ -1,4 +1,10 @@
-# 🚧 IN PROGRESS: 1.2.0 (7), approved AI features + futuristic UI (cloud session, 2026-12-07)
+# ✅ READY: 1.2.0 (7), approved AI features + futuristic UI (cloud session, 2026-12-07)
+
+- `testDebugUnitTest` + `lintDebug` green: **306 tests, 0 failures** (one test updated: incoming call now has 3 actions, Reply added).
+- Checked: phone versionCode 7 / versionName 1.2.0, watch 100007. **Permissions identical to 1.1.1 (6)** (`aapt2 dump permissions`, no diff).
+- Files in `release/1.2.0-7/` (unsigned): `git-dailer-1.2.0-7-unsigned.aab`, `git-dailer-1.2.0-7-unsigned.apk`,
+  `git-dailer-wear-1.2.0-100007-unsigned.aab`, `mapping.zip`, `mapping-wear.txt`. Sign on the PC. **Not tested on a device.**
+- versionCode 7 is safe whether or not 1.1.1 (6) was uploaded. The web history/contacts items of the "NEXT UPDATE (1.2)" plan below are NOT in this build.
 
 Everything the owner approved on 2026-12-06/07. All written and compiled in the cloud. **Not tested on a device.**
 Spam auto-update from a GIANT ROCK server list is **not built**: it still needs the owner's decision (Data safety + privacy page change).
