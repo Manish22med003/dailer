@@ -25,6 +25,7 @@ import javax.inject.Inject
 class NextCallWidget : AppWidgetProvider() {
     @Inject lateinit var callLog: CallLogRepository
     @Inject lateinit var contacts: ContactsRepository
+    @Inject lateinit var reminders: com.gitdailer.data.local.RemindersRepository
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -32,15 +33,20 @@ class NextCallWidget : AppWidgetProvider() {
         scope.launch {
             try {
                 val now = System.currentTimeMillis()
+                // Promised call-backs (pending reminders) come first, then SmartInsights' list.
+                val promised = runCatching { reminders.pending.first() }.getOrDefault(emptyList())
+                    .filter { !it.done && !it.number.isNullOrBlank() && it.dueAt < now + 86_400_000L }.mapNotNull { it.number?.let(WidgetKit::digits) }.toSet()
                 val list = runCatching {
                     if (!callLog.hasReadPermission()) return@runCatching emptyList()
                     val all = contacts.contacts.first()
-                    val byDigits = HashMap<String, String>()
-                    all.forEach { c -> c.phones.forEach { p -> byDigits.putIfAbsent(p.number.filter(Char::isDigit).takeLast(9), c.displayName) } }
+                    val byDigits = HashMap<String, com.gitdailer.core.model.ContactSummary>()
+                    all.forEach { c -> c.phones.forEach { p -> byDigits.putIfAbsent(WidgetKit.digits(p.number), c) } }
                     val calls = callLog.since(now - 182L * 86_400_000L, 4000)
-                    SmartInsights.callToday(calls, now, limit = 3) { byDigits.containsKey(it.filter(Char::isDigit).takeLast(9)) }
-                        .map { it to (byDigits[it.number.filter(Char::isDigit).takeLast(9)] ?: it.name ?: it.number) }
+                    SmartInsights.callToday(calls, now, limit = 6) { byDigits.containsKey(WidgetKit.digits(it)) }
+                        .sortedByDescending { WidgetKit.digits(it.number) in promised }.take(3)
+                        .map { s -> val c = byDigits[WidgetKit.digits(s.number)]; Triple(s, c?.displayName ?: s.name ?: s.number, c?.thumbnailUri ?: c?.photoUri) }
                 }.getOrDefault(emptyList())
+                val px = WidgetKit.dp(context, 34)
                 ids.forEach { id ->
                     val v = RemoteViews(context.packageName, R.layout.widget_next)
                     v.setViewVisibility(R.id.next_empty, if (list.isEmpty()) View.VISIBLE else View.GONE)
@@ -50,10 +56,10 @@ class NextCallWidget : AppWidgetProvider() {
                         val item = list.getOrNull(i)
                         v.setViewVisibility(row, if (item == null) View.GONE else View.VISIBLE)
                         if (item != null) {
-                            val (s, label) = item
-                            v.setTextViewText(initials, label.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }.ifEmpty { "#" })
+                            val (s, label, photo) = item
+                            WidgetKit.avatar(context, v, initials, PHOTOS[i], label, photo, px)
                             v.setTextViewText(name, label)
-                            v.setTextViewText(reason, when (s.reason) {
+                            v.setTextViewText(reason, if (WidgetKit.digits(s.number) in promised) context.getString(R.string.widget_next_promised) else when (s.reason) {
                                 SmartInsights.Reason.MISSED -> context.getString(R.string.widget_next_missed, s.detail)
                                 SmartInsights.Reason.OVERDUE -> context.getString(R.string.widget_next_overdue, s.detail)
                                 SmartInsights.Reason.BEST_TIME_NOW -> context.getString(R.string.widget_next_best)
@@ -73,6 +79,7 @@ class NextCallWidget : AppWidgetProvider() {
     private data class Row(val row: Int, val initials: Int, val name: Int, val reason: Int)
 
     companion object {
+        private val PHOTOS = intArrayOf(R.id.next_photo0, R.id.next_photo1, R.id.next_photo2)
         private val ROWS = listOf(
             Row(R.id.next0, R.id.next_initials0, R.id.next_name0, R.id.next_reason0),
             Row(R.id.next1, R.id.next_initials1, R.id.next_name1, R.id.next_reason1),

@@ -269,6 +269,7 @@
     <string name="voice_no_match">No contact called “%1$s”</string>
     <string name="voice_unavailable">Voice input isn’t available on this phone</string>
     <string name="swipe_message">Message</string>
+    <string name="story_close">Close</string>
     <string name="story_play">Play your year</string>
     <string name="story_calls_unit">calls</string>
     <string name="story_calls">That’s how many calls you had in %1$d.</string>
@@ -281,5 +282,9 @@
     <string name="story_top">with %1$s, your most-talked-to person.</string>
     <string name="story_longest">Your longest call, with %1$s.</string>
     <string name="story_busiest">on your busiest day.</string>
+    <string name="story_share_title">Your %1$d, ready to share</string>
+    <string name="story_share">Share</string>
+    <string name="story_card_title">My %1$d in calls</string>
+    <string name="story_card_foot">Git Dailer · made on my phone</string>
     <string name="story_foot">Your %1$d in calls · made on this phone</string>
 </resources>

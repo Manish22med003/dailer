@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget colours. Android 12+ uses the wallpaper (Material You) colours from values-v31. -->
+<resources>
+    <color name="w_surface">#F7FFFFFF</color>
+    <color name="w_tile">#FFF1F2F6</color>
+    <color name="w_text">#FF1C1C1E</color>
+    <color name="w_text2">#FF6C6C70</color>
+    <color name="w_accent">#FF0A84FF</color>
+    <color name="w_on_accent">#FFFFFFFF</color>
+    <color name="w_call">#FF34C759</color>
+    <color name="w_danger">#FFFF3B30</color>
+</resources>

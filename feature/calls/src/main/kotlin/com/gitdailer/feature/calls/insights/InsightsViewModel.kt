@@ -98,7 +98,7 @@ class InsightsViewModel @Inject constructor(
     fun draftMissed(p: InsightPerson, done: (String) -> Unit) = viewModelScope.launch {
         val name = p.contact?.displayName
         val out = if (runCatching { ai.refresh().active != null }.getOrDefault(false))
-            AiSummaries.clean(ai.complete(com.gitdailer.data.calllog.stats.AiWriter.missedCallPrompt(name), timeoutMs = 15_000), max = 200) else null
+            AiSummaries.clean(ai.complete(com.gitdailer.data.calllog.stats.AiWriter.missedCallPrompt(name), timeoutMs = 8_000), max = 200) else null
         done(out ?: com.gitdailer.data.calllog.stats.AiWriter.missedCall(name))
     }
 

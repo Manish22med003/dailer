@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Home-screen widget: your first four favourites, one tap to call. */
+/** "Quick dial" home-screen widget: your first four favourites with their photos, one tap to call. */
 @AndroidEntryPoint
 class FavouritesWidget : AppWidgetProvider() {
     @Inject lateinit var contacts: ContactsRepository
@@ -35,6 +35,8 @@ class FavouritesWidget : AppWidgetProvider() {
                     val pos = order.order.first().withIndex().associate { it.value to it.index }
                     all.sortedWith(compareBy({ pos[it.lookupKey] ?: Int.MAX_VALUE }, { it.sortKey.lowercase() })).take(4)
                 }.getOrDefault(emptyList())
+                val px = WidgetKit.dp(context, 48)
+                val photos = favs.map { WidgetKit.roundPhoto(context, it.thumbnailUri ?: it.photoUri, px) }
                 ids.forEach { id ->
                     val v = RemoteViews(context.packageName, R.layout.widget_favourites)
                     v.setViewVisibility(R.id.widget_empty, if (favs.isEmpty()) View.VISIBLE else View.GONE)
@@ -46,6 +48,9 @@ class FavouritesWidget : AppWidgetProvider() {
                         v.setViewVisibility(slot, if (c == null) View.INVISIBLE else View.VISIBLE)
                         if (c != null) {
                             v.setTextViewText(initials, c.initials)
+                            val photo = photos.getOrNull(i)
+                            if (photo != null) v.setImageViewBitmap(PHOTOS[i], photo)
+                            v.setViewVisibility(PHOTOS[i], if (photo != null) View.VISIBLE else View.GONE)
                             v.setTextViewText(name, c.displayName.substringBefore(' '))
                             val number = (c.phones.firstOrNull { it.isPrimary } ?: c.phones.first()).number
                             val call = Intent(context, CallActionReceiver::class.java).setAction(CallNotifications.ACTION_CALL_BACK)
@@ -61,6 +66,7 @@ class FavouritesWidget : AppWidgetProvider() {
     }
 
     companion object {
+        private val PHOTOS = intArrayOf(R.id.photo0, R.id.photo1, R.id.photo2, R.id.photo3)
         private val SLOTS = listOf(
             Triple(R.id.slot0, R.id.initials0, R.id.name0), Triple(R.id.slot1, R.id.initials1, R.id.name1),
             Triple(R.id.slot2, R.id.initials2, R.id.name2), Triple(R.id.slot3, R.id.initials3, R.id.name3),

@@ -51,6 +51,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.asImageBitmap
+import com.gitdailer.core.designsystem.component.PillButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -565,9 +569,11 @@ private data class Slide(val value: Long, val unit: String, val line: String)
  * The year as a story: full-screen slides that advance on their own (tap right for next, left for back),
  * with progress bars on top, numbers that count up and a slowly shifting gradient. Still when motion is reduced.
  */
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
 @Composable
 private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: String?, onClose: () -> Unit) {
     val reduced = DialerTheme.motion.reduced
+    val context = androidx.compose.ui.platform.LocalContext.current
     val slides = buildList {
         add(Slide(w.calls.toLong(), stringResource(R.string.story_calls_unit), stringResource(R.string.story_calls, w.year)))
         add(Slide(w.talkSeconds / 3600, stringResource(R.string.story_hours_unit), stringResource(R.string.story_hours, (w.talkSeconds % 3600) / 60)))
@@ -576,24 +582,40 @@ private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: Strin
         w.longestWith?.let { add(Slide(w.longestSeconds / 60, stringResource(R.string.story_min_unit), stringResource(R.string.story_longest, it))) }
         if (w.busiestDayCalls > 0) add(Slide(w.busiestDayCalls.toLong(), stringResource(R.string.story_calls_unit), stringResource(R.string.story_busiest)))
         aiLine?.let { add(Slide(-1, "", it)) }
+        add(Slide(SHARE_SLIDE, "", stringResource(R.string.story_share_title, w.year)))
     }
     var index by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    var forward by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+    fun go(to: Int) { if (to in slides.indices) { forward = to > index; index = to } else if (to > slides.lastIndex) onClose() }
     val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    val last = index == slides.lastIndex
     androidx.compose.runtime.LaunchedEffect(index) {
         progress.snapTo(0f)
+        if (last) { progress.snapTo(1f); return@LaunchedEffect } // the share card waits for the user
         progress.animateTo(1f, androidx.compose.animation.core.tween(5000, easing = androidx.compose.animation.core.LinearEasing))
-        if (index < slides.lastIndex) index++ else onClose()
+        go(index + 1)
     }
-    val hue = if (reduced) 0f else androidx.compose.animation.core.rememberInfiniteTransition(label = "hue").animateFloat(0f, 1f,
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(9000), androidx.compose.animation.core.RepeatMode.Reverse), label = "h").value
-    val palettes = listOf(0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF375F, 0xFFFF9F0A, 0xFF30D158, 0xFF0A84FF).map { androidx.compose.ui.graphics.Color(it) }
-    val a = palettes[index % palettes.size]; val b = palettes[(index + 1) % palettes.size]
+    val drift = if (reduced) 0f else androidx.compose.animation.core.rememberInfiniteTransition(label = "drift").animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(9000, easing = androidx.compose.animation.core.LinearEasing)), label = "d").value
+    // Gradients follow the app's accent colour: each page turns its hue a little further.
+    val accent = DialerTheme.colors.accent
+    val pageA by androidx.compose.animation.animateColorAsState(storyHue(accent, index * 38f), androidx.compose.animation.core.spring(stiffness = 60f), label = "a")
+    val pageB by androidx.compose.animation.animateColorAsState(storyHue(accent, index * 38f + 70f).copy(alpha = 1f), androidx.compose.animation.core.spring(stiffness = 60f), label = "b")
     androidx.compose.ui.window.Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         androidx.compose.foundation.layout.Box(
             Modifier.fillMaxSize()
-                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, androidx.compose.ui.graphics.lerp(a, b, 0.5f + hue / 2), b)))
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(pageA, androidx.compose.ui.graphics.lerp(pageA, pageB, 0.5f), pageB)))
+                .drawBehind {
+                    // Two soft light blobs that drift slowly: depth without distraction.
+                    val t = drift * 2f * Math.PI.toFloat()
+                    listOf(0f to 0.35f, 2.1f to 0.25f).forEach { (off, alpha) ->
+                        val c = androidx.compose.ui.geometry.Offset(size.width * (0.5f + 0.35f * kotlin.math.cos(t + off)), size.height * (0.45f + 0.25f * kotlin.math.sin(t * 0.7f + off)))
+                        drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = alpha), androidx.compose.ui.graphics.Color.Transparent), c, size.minDimension * 0.6f),
+                            radius = size.minDimension * 0.6f, center = c)
+                    }
+                }
                 .pointerInput(index) {
-                    detectTapGestures { o -> if (o.x < size.width / 3) { if (index > 0) index-- } else if (index < slides.lastIndex) index++ else onClose() }
+                    detectTapGestures { o -> if (o.x < size.width / 3) go(index - 1) else if (!last) go(index + 1) }
                 },
         ) {
             val white = androidx.compose.ui.graphics.Color.White
@@ -605,22 +627,87 @@ private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: Strin
                     }
                 }
             }
-            val slide = slides[index]
-            Column(Modifier.align(androidx.compose.ui.Alignment.Center).padding(32.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                if (slide.value >= 0) {
-                    val shown = androidx.compose.runtime.remember(index) { androidx.compose.animation.core.Animatable(if (reduced) slide.value.toFloat() else 0f) }
-                    androidx.compose.runtime.LaunchedEffect(index) { shown.animateTo(slide.value.toFloat(), androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-                    Text(shown.value.toLong().toString(), color = white, fontSize = 96.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
-                    Text(slide.unit, style = DialerTheme.typography.title, color = white.copy(alpha = 0.9f))
-                    Spacer(Modifier.height(18.dp))
-                } else {
-                    Icon(DialerIcons.Sparkle, stringResource(R.string.ask_on_device_ai), tint = white, modifier = Modifier.size(40.dp))
-                    Spacer(Modifier.height(16.dp))
+            BareIconButton(DialerIcons.Close, stringResource(R.string.story_close), onClose, tint = white,
+                modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(top = 52.dp, end = 8.dp))
+            androidx.compose.animation.AnimatedContent(
+                targetState = index,
+                transitionSpec = {
+                    val dir = if (forward) 1 else -1
+                    if (reduced) androidx.compose.animation.fadeIn() togetherWith androidx.compose.animation.fadeOut()
+                    else (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 300f)) { it / 3 * dir } +
+                        androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 300f), initialScale = 0.85f) +
+                        androidx.compose.animation.fadeIn()) togetherWith
+                        (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.spring(stiffness = 300f)) { -it / 3 * dir } +
+                            androidx.compose.animation.scaleOut(targetScale = 1.1f) + androidx.compose.animation.fadeOut())
+                },
+                modifier = Modifier.align(androidx.compose.ui.Alignment.Center),
+                label = "slide",
+            ) { i ->
+                val slide = slides[i]
+                Column(Modifier.padding(32.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    when {
+                        slide.value == SHARE_SLIDE -> {
+                            Text(slide.line, style = DialerTheme.typography.title, color = white, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Spacer(Modifier.height(20.dp))
+                            ShareCardPreview(w)
+                            Spacer(Modifier.height(24.dp))
+                            PillButton(stringResource(R.string.story_share), { shareWrapped(context, w, accent.toArgbCompat()) }, style = com.gitdailer.core.designsystem.component.PillStyle.Glass, icon = DialerIcons.Share)
+                        }
+                        slide.value >= 0 -> {
+                            val shown = androidx.compose.runtime.remember(i) { androidx.compose.animation.core.Animatable(if (reduced) slide.value.toFloat() else 0f) }
+                            androidx.compose.runtime.LaunchedEffect(i) { shown.animateTo(slide.value.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 25f)) }
+                            Text(java.text.NumberFormat.getIntegerInstance().format(shown.value.toLong()), color = white, fontSize = 96.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black, maxLines = 1)
+                            Text(slide.unit, style = DialerTheme.typography.title, color = white.copy(alpha = 0.9f))
+                            Spacer(Modifier.height(18.dp))
+                            Text(slide.line, style = DialerTheme.typography.title, color = white, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        else -> {
+                            Icon(DialerIcons.Sparkle, stringResource(R.string.ask_on_device_ai), tint = white, modifier = Modifier.size(40.dp))
+                            Spacer(Modifier.height(16.dp))
+                            Text(slide.line, style = DialerTheme.typography.title, color = white, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
                 }
-                Text(slide.line, style = DialerTheme.typography.title, color = white, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             Text(stringResource(R.string.story_foot, w.year), style = DialerTheme.typography.footnote, color = white.copy(alpha = 0.75f),
                 modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(32.dp))
         }
     }
+}
+
+private const val SHARE_SLIDE = -2L
+
+/** The accent colour turned around the colour wheel by [degrees], kept bright enough for white text. */
+private fun storyHue(accent: androidx.compose.ui.graphics.Color, degrees: Float): androidx.compose.ui.graphics.Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(accent.toArgbCompat(), hsv)
+    hsv[0] = (hsv[0] + degrees) % 360f
+    hsv[1] = hsv[1].coerceIn(0.55f, 0.9f)
+    hsv[2] = hsv[2].coerceIn(0.55f, 0.85f)
+    return androidx.compose.ui.graphics.Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+private fun androidx.compose.ui.graphics.Color.toArgbCompat(): Int =
+    android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
+
+/** The card the user can share, drawn the same way as the shared image. */
+@Composable
+private fun ShareCardPreview(w: com.gitdailer.data.calllog.stats.Wrapped) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val accent = DialerTheme.colors.accent.toArgbCompat()
+    val bmp = androidx.compose.runtime.remember(w) { WrappedCard.draw(context, w, accent, 540) }
+    androidx.compose.foundation.Image(bmp.asImageBitmap(), null, Modifier.size(240.dp, 300.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)))
+}
+
+private fun shareWrapped(context: android.content.Context, w: com.gitdailer.data.calllog.stats.Wrapped, accent: Int) {
+    runCatching {
+        val bmp = WrappedCard.draw(context, w, accent, 1080)
+        val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
+        val file = java.io.File(dir, "git-dailer-${w.year}.png")
+        file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".share", file)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png").putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure { com.gitdailer.core.common.AppLog.w("share wrapped", it) }
 }
