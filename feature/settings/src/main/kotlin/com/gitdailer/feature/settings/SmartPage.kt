@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import com.gitdailer.core.designsystem.component.GroupedSection
 import com.gitdailer.core.designsystem.component.RowSeparator
 import com.gitdailer.core.designsystem.component.SectionHeader
+import com.gitdailer.core.designsystem.theme.DialerTheme
 import com.gitdailer.core.designsystem.component.SettingsNavRow
 import com.gitdailer.core.designsystem.component.SettingsToggleRow
 import com.gitdailer.core.designsystem.icon.DialerIcons
