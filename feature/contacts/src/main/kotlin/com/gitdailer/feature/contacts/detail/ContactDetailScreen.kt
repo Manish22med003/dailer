@@ -146,7 +146,7 @@ fun ContactDetailScreen(
             item { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(56.dp)) }
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ContactAvatar(c.displayName, c.photoUri ?: c.thumbnailUri, c.lookupKey, 120.dp)
+                    com.gitdailer.core.designsystem.component.TiltGlass { ContactAvatar(c.displayName, c.photoUri ?: c.thumbnailUri, c.lookupKey, 120.dp) }
                     Spacer(Modifier.height(14.dp))
                     Text(c.displayName, style = DialerTheme.typography.display, color = colors.textPrimary, textAlign = TextAlign.Center)
                     val org = listOfNotNull(c.organization?.title, c.organization?.company).filter { it.isNotBlank() }.joinToString(" · ")

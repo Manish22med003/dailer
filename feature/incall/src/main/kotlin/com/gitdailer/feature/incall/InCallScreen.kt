@@ -32,6 +32,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -254,7 +256,7 @@ private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onM
             Spacer(Modifier.height(16.dp))
         }
         if (!hasMedia) {
-            ContactAvatar(c.displayName, c.photoUri, c.lookupKey ?: c.number, 104.dp)
+            RingPulse(active = c.state.isIncomingRinging) { ContactAvatar(c.displayName, c.photoUri, c.lookupKey ?: c.number, 104.dp) }
             Spacer(Modifier.height(18.dp))
         }
         val behaviour by vm.behaviour.collectAsStateWithLifecycle()
@@ -558,5 +560,34 @@ private fun RedialBar(c: CallSnapshot, vm: InCallViewModel, onClose: () -> Unit)
             stringResource(if (auto && !cancelled) R.string.cancel else R.string.close), { if (auto && !cancelled) cancelled = true else onClose() },
             Modifier.weight(1f), style = com.gitdailer.core.designsystem.component.PillStyle.Soft,
         )
+    }
+}
+
+/**
+ * Ringtone visualiser: while a call rings, soft rings ripple out from the photo with a "ba-dum" beat,
+ * in time with the usual ring-and-vibrate rhythm (about 1 s on, 1 s off). Still when motion is reduced.
+ */
+@Composable
+private fun RingPulse(active: Boolean, content: @Composable () -> Unit) {
+    val reduced = DialerTheme.motion.reduced
+    Box(contentAlignment = Alignment.Center) {
+        if (active && !reduced) {
+            val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "ring")
+            val phase by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2000, easing = androidx.compose.animation.core.LinearEasing)), label = "phase")
+            androidx.compose.foundation.Canvas(Modifier.size(200.dp)) {
+                val r0 = 52.dp.toPx()
+                // Two beats per cycle (0.0 and 0.18), then a rest: the ring-ring of a phone.
+                listOf(0f, 0.18f).forEach { start ->
+                    val p = ((phase - start + 1f) % 1f) / 0.6f
+                    if (p in 0f..1f) {
+                        val eased = 1f - (1f - p) * (1f - p)
+                        drawCircle(Color.White.copy(alpha = 0.35f * (1f - p)), radius = r0 + eased * (size.minDimension / 2 - r0),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = (3f - 2f * p).dp.toPx()))
+                    }
+                }
+            }
+        }
+        val scale by androidx.compose.animation.core.animateFloatAsState(if (active && !reduced) 1.04f else 1f, label = "beat")
+        Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { content() }
     }
 }
