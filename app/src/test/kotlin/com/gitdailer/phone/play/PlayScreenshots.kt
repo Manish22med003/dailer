@@ -113,7 +113,7 @@ class PlayScreenshots {
             waitText("Asha Rao"); save("01-keypad")
             compose.onNodeWithContentDescription("Recents").performClick(); waitText("Vikram Shah"); save("02-recents")
             compose.onNodeWithContentDescription("Contacts").performClick(); waitText("Asha Rao")
-            compose.onAllNodesWithText("Asha Rao")[0].performClick(); waitText("revised quote", substring = true)
+            compose.onAllNodesWithText("Asha Rao")[0].performClick(); waitText("Summarise", substring = true)
             compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.8f, endY = bottom * 0.55f) }
             compose.mainClock.advanceTimeBy(1_000); save("03-contact")
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }
