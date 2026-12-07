@@ -176,4 +176,10 @@
     <string name="c_ask_not_understood">I couldn’t answer that from your calls. Try “how many calls this week”. Questions about notes need on-device AI.</string>
     <string name="ask_foot_ai">Written by on-device AI from your notes · may be wrong</string>
     <string name="ask_foot_basic">From your call history, on this phone</string>
+    <string name="timeline">Timeline</string>
+    <string name="tl_incoming">They called · %1$s</string>
+    <string name="tl_outgoing">You called · %1$s</string>
+    <string name="tl_missed">Call didn’t connect</string>
+    <string name="tl_more">Show all %1$d</string>
+    <string name="tl_less">Show fewer</string>
 </resources>

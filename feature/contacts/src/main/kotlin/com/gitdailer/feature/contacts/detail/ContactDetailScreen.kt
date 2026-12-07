@@ -48,6 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -289,6 +294,11 @@ fun ContactDetailScreen(
             if (aiBrief != com.gitdailer.core.ui.AiBrief.Unavailable && (s.notes.isNotEmpty() || s.allCalls.isNotEmpty())) {
                 item(key = "ai_brief") { com.gitdailer.core.ui.AiBriefCard(aiBrief, vm::summarise) }
                 item(key = "ask") { AskCard(s.contact?.displayName.orEmpty(), vm::ask) }
+            }
+            val timeline = timelineOf(s.allCalls, s.notes, followUps)
+            if (timeline.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.timeline)) }
+                item(key = "timeline") { Timeline(timeline) }
             }
             item { SectionHeader(stringResource(R.string.private_notes)) { BareIconButton(DialerIcons.Add, stringResource(R.string.add_private_note), { newNote = true }) } }
             item {
@@ -631,3 +641,66 @@ private fun AskCard(name: String, onAsk: (String, (String?, Boolean) -> Unit) ->
         }
     }
 }
+
+/** One moment with this person: a call, a note or a follow-up. */
+internal data class Moment(val at: Long, val kind: Kind, val text: String, val seconds: Long = 0) {
+    enum class Kind { INCOMING, OUTGOING, MISSED, NOTE, FOLLOW_UP }
+}
+
+/** Calls, notes and follow-ups with this person, newest first. Pure, so it is tested. */
+internal fun timelineOf(calls: List<com.gitdailer.core.model.CallLogEntry>, notes: List<com.gitdailer.core.model.ContactNote>, followUps: List<com.gitdailer.core.model.Reminder>): List<Moment> = buildList {
+    calls.forEach { c ->
+        val kind = when (c.type) {
+            com.gitdailer.core.model.CallType.OUTGOING -> Moment.Kind.OUTGOING
+            com.gitdailer.core.model.CallType.INCOMING, com.gitdailer.core.model.CallType.ANSWERED_EXTERNALLY -> if (c.durationSeconds > 0) Moment.Kind.INCOMING else Moment.Kind.MISSED
+            else -> Moment.Kind.MISSED
+        }
+        add(Moment(c.date, kind, "", c.durationSeconds))
+    }
+    notes.forEach { add(Moment(it.updatedAt, Moment.Kind.NOTE, it.text)) }
+    followUps.forEach { add(Moment(it.dueAt, Moment.Kind.FOLLOW_UP, it.note.orEmpty())) }
+}.sortedByDescending { it.at }
+
+/** A vertical timeline with coloured dots, the 8 latest moments first and the rest on demand. */
+@Composable
+private fun Timeline(moments: List<Moment>) {
+    val colors = DialerTheme.colors
+    val context = LocalContext.current
+    var all by rememberSaveable { mutableStateOf(false) }
+    val shown = if (all) moments.take(200) else moments.take(8)
+    GroupedSection {
+        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            shown.forEachIndexed { i, m ->
+                val (tint, label) = when (m.kind) {
+                    Moment.Kind.INCOMING -> colors.accent to stringResource(R.string.tl_incoming, minutesText(m.seconds))
+                    Moment.Kind.OUTGOING -> colors.call to stringResource(R.string.tl_outgoing, minutesText(m.seconds))
+                    Moment.Kind.MISSED -> colors.missed to stringResource(R.string.tl_missed)
+                    Moment.Kind.NOTE -> androidx.compose.ui.graphics.Color(0xFFFF9500) to m.text
+                    Moment.Kind.FOLLOW_UP -> androidx.compose.ui.graphics.Color(0xFFAF52DE) to (m.text.ifBlank { stringResource(R.string.followup_call_back) })
+                }
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 16.dp)) {
+                    // Rail: a line through every dot, the dot coloured by kind.
+                    Box(Modifier.width(20.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.width(2.dp).fillMaxHeight().padding(top = if (i == 0) 14.dp else 0.dp, bottom = if (i == shown.lastIndex) 0.dp else 0.dp)
+                            .background(if (i == shown.lastIndex && !(moments.size > shown.size)) androidx.compose.ui.graphics.Color.Transparent else colors.separator))
+                        Box(Modifier.padding(top = 10.dp).size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tint))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                        Text(label, style = DialerTheme.typography.body, color = colors.textPrimary, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(android.text.format.DateUtils.formatDateTime(context, m.at,
+                            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_ALL),
+                            style = DialerTheme.typography.caption, color = colors.textSecondary)
+                    }
+                }
+            }
+            if (moments.size > 8) {
+                Text(stringResource(if (all) R.string.tl_less else R.string.tl_more, moments.size),
+                    style = DialerTheme.typography.bodyStrong, color = colors.accent,
+                    modifier = Modifier.fillMaxWidth().clickable { all = !all }.padding(horizontal = 16.dp, vertical = 12.dp))
+            }
+        }
+    }
+}
+
+private fun minutesText(s: Long): String = if (s < 60) "${s}s" else "${s / 60} min"
