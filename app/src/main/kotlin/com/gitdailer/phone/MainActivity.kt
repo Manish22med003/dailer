@@ -163,6 +163,7 @@ class MainActivity : ComponentActivity() {
         com.gitdailer.feature.memory.ui.MemoryLock.onStop()
         runCatching { googleBackup.refresh(BuildConfig.VERSION_NAME) }
         runCatching { FavouritesWidget.refresh(this) }
+        runCatching { NextCallWidget.refresh(this) }
         runCatching { wear.push() }
     }
 

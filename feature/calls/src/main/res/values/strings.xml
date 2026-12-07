@@ -263,4 +263,8 @@
     <string name="insights_quiet_body">You declined or missed %1$d calls at night in the last 60 days. Set it in Settings → Spam &amp; protection → Quiet hours.</string>
     <string name="insights_privacy">Everything here is worked out on your phone from your call history. Nothing is uploaded.</string>
     <string name="insights_text_them">Text them</string>
+    <string name="voice_command">Voice command</string>
+    <string name="voice_prompt">Try “call Mom”, “text Rahul” or “missed calls yesterday”</string>
+    <string name="voice_no_match">No contact called “%1$s”</string>
+    <string name="voice_unavailable">Voice input isn’t available on this phone</string>
 </resources>

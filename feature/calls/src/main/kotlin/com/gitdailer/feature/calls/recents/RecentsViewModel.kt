@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
@@ -202,6 +203,14 @@ class RecentsViewModel @Inject constructor(
      */
     val queryText = androidx.compose.runtime.mutableStateOf("")
     fun setQuery(q: String) { queryText.value = q; query.value = q }
+    /** For "call Mom" by voice: the contact's main number and lookup key, or null if no name matches. */
+    suspend fun findContact(who: String): Pair<String, String>? {
+        val all = contacts.contacts.first().filter { it.phones.isNotEmpty() }
+        val name = com.gitdailer.data.calllog.stats.VoiceCommand.match(who, all.map { it.displayName }) ?: return null
+        val c = all.first { it.displayName == name }
+        return (c.phones.firstOrNull { it.isPrimary } ?: c.phones.first()).number to c.lookupKey
+    }
+
     fun showMore() { limit.value += CallLogRepository.DEFAULT_LIMIT }
     fun delete(ids: List<Long>) = viewModelScope.launch { callLog.delete(ids) }
     fun clearAll() = viewModelScope.launch { callLog.deleteAll() }

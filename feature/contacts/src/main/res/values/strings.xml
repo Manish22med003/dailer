@@ -161,19 +161,19 @@
     <string name="followup_remove">Remove follow-up</string>
     <string name="contact_conversations">Conversations</string>
     <string name="contact_ask_assistant">Ask my assistant to call</string>
-    <string name="note_tidy">Tidy</string>
+    <string name="c_note_tidy">Tidy</string>
     <string name="note_translate">Translate</string>
     <string name="note_translate_needs_ai">Translation needs on-device AI. Turn it on in Settings → Smart features.</string>
     <string name="birthday_today">It\'s %1$s\'s birthday</string>
     <string name="birthday_send">Send wishes</string>
     <string name="ask_title">Ask about %1$s</string>
-    <string name="ask_hint">e.g. how long did we talk this month?</string>
+    <string name="c_ask_hint">e.g. how long did we talk this month?</string>
     <string name="ask_go">Ask</string>
     <string name="ask_s_last">When did we last talk?</string>
     <string name="ask_s_time">How long did we talk this month?</string>
     <string name="ask_s_missed">How many missed calls?</string>
     <string name="ask_s_notes">What did we agree?</string>
-    <string name="ask_not_understood">I couldn’t answer that from your calls. Try “how many calls this week”. Questions about notes need on-device AI.</string>
+    <string name="c_ask_not_understood">I couldn’t answer that from your calls. Try “how many calls this week”. Questions about notes need on-device AI.</string>
     <string name="ask_foot_ai">Written by on-device AI from your notes · may be wrong</string>
     <string name="ask_foot_basic">From your call history, on this phone</string>
 </resources>

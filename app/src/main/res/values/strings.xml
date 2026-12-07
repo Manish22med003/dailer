@@ -49,6 +49,14 @@
     <string name="widget_name">Favourites</string>
     <string name="widget_description">Call your favourites in one tap</string>
     <string name="widget_empty">Add favourites in Git Dailer</string>
+    <string name="widget_next_name">Call next</string>
+    <string name="widget_next_description">Missed calls to return and who to call today</string>
+    <string name="widget_next_title">Call next</string>
+    <string name="widget_next_empty">All caught up. No calls waiting.</string>
+    <string name="widget_next_call">Call</string>
+    <string name="widget_next_missed">Missed %1$d× · waiting for you</string>
+    <string name="widget_next_overdue">Haven’t talked in %1$d days</string>
+    <string name="widget_next_best">Usually free around now</string>
     <string name="widget_call">Call %1$s</string>
     <string name="lock_title">Call history is locked</string>
     <string name="lock_desc">Unlock to see your calls. The keypad still works.</string>

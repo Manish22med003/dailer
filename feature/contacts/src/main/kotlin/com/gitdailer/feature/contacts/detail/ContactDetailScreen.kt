@@ -545,7 +545,7 @@ private fun NoteDialog(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
                 // Tidy (spelling and grammar) and Translate (Hindi ⇄ English), written on the phone.
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.note_tidy),
+                    com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.c_note_tidy),
                         { working = true; onTidy(text) { text = it; working = false } }, enabled = text.isNotBlank() && !working,
                         style = com.gitdailer.core.designsystem.component.PillStyle.Soft, icon = DialerIcons.Sparkle,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
@@ -592,7 +592,7 @@ private fun AskCard(name: String, onAsk: (String, (String?, Boolean) -> Unit) ->
     var question by rememberSaveable { mutableStateOf("") }
     var answer by remember { mutableStateOf<Pair<String?, Boolean>?>(null) }
     var busy by remember { mutableStateOf(false) }
-    val notUnderstood = stringResource(R.string.ask_not_understood)
+    val notUnderstood = stringResource(R.string.c_ask_not_understood)
     fun go(q: String) {
         if (q.isBlank() || busy) return
         question = q; busy = true; answer = null
@@ -608,7 +608,7 @@ private fun AskCard(name: String, onAsk: (String, (String?, Boolean) -> Unit) ->
                 }
                 OutlinedTextField(
                     question, { question = it }, singleLine = true,
-                    placeholder = { Text(stringResource(R.string.ask_hint)) },
+                    placeholder = { Text(stringResource(R.string.c_ask_hint)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { go(question) }),
                     trailingIcon = { BareIconButton(DialerIcons.Sparkle, stringResource(R.string.ask_go), onClick = { go(question) }) },

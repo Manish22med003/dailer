@@ -68,6 +68,10 @@ import com.gitdailer.core.designsystem.theme.DialerTheme
 import com.gitdailer.core.model.CallType
 import com.gitdailer.core.ui.ActionSheet
 import com.gitdailer.core.ui.CallRequest
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.launch
 import com.gitdailer.core.ui.Formatters
 import com.gitdailer.core.ui.SheetAction
 import com.gitdailer.core.ui.SimBadge
@@ -100,6 +104,34 @@ fun RecentsScreen(
 
     LifecycleResumeEffect(Unit) { vm.onVisible(); onPauseOrDispose { } }
 
+    // Voice commands: "call Mom", "text Rahul", "who should I call today", or a search like "missed calls yesterday".
+    val scope = rememberCoroutineScope()
+    val noMatch = stringResource(R.string.voice_no_match)
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val spoken = res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return@rememberLauncherForActivityResult
+        when (val cmd = com.gitdailer.data.calllog.stats.VoiceCommand.parse(spoken)) {
+            is com.gitdailer.data.calllog.stats.VoiceCommand.Call -> scope.launch {
+                vm.findContact(cmd.who)?.let { (n, k) -> launcher.call(CallRequest(n, k)) }
+                    ?: android.widget.Toast.makeText(context, String.format(noMatch, cmd.who), android.widget.Toast.LENGTH_SHORT).show()
+            }
+            is com.gitdailer.data.calllog.stats.VoiceCommand.Message -> scope.launch {
+                vm.findContact(cmd.who)?.let { (n, _) ->
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + android.net.Uri.encode(n)))) }
+                } ?: android.widget.Toast.makeText(context, String.format(noMatch, cmd.who), android.widget.Toast.LENGTH_SHORT).show()
+            }
+            com.gitdailer.data.calllog.stats.VoiceCommand.Insights -> onOpenInsights()
+            is com.gitdailer.data.calllog.stats.VoiceCommand.Search -> vm.setQuery(cmd.text)
+        }
+    }
+    val voiceHint = stringResource(R.string.voice_prompt)
+    val startVoice: () -> Unit = {
+        runCatching {
+            voice.launch(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, voiceHint))
+        }.onFailure { android.widget.Toast.makeText(context, R.string.voice_unavailable, android.widget.Toast.LENGTH_SHORT).show() }
+    }
+
     fun call(r: RecentRow) { if (!r.isPrivate) launcher.call(CallRequest(r.number, r.contact?.lookupKey)) }
 
     Box(Modifier.fillMaxSize()) {
@@ -120,7 +152,10 @@ fun RecentsScreen(
                 }
                 return@LazyColumn
             }
-            item(key = "search") { SearchField(vm.queryText.value, vm::setQuery, stringResource(R.string.search_recents), Modifier.padding(vertical = 6.dp)) }
+            item(key = "search") {
+                SearchField(vm.queryText.value, vm::setQuery, stringResource(R.string.search_recents), Modifier.padding(vertical = 6.dp),
+                    trailing = { com.gitdailer.core.designsystem.component.BareIconButton(DialerIcons.Mic, stringResource(R.string.voice_command), onClick = startVoice) })
+            }
             item(key = "filters") {
                 val options = buildList {
                     add(stringResource(R.string.filter_all)); add(stringResource(R.string.filter_missed)); add(stringResource(R.string.filter_unknown))
