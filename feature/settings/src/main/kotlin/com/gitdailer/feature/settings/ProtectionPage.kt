@@ -3,6 +3,8 @@ package com.gitdailer.feature.settings
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -116,6 +118,8 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                     icon = DialerIcons.Shield, iconTint = SettingsRed)
             }
         }
+        item { SectionHeader(stringResource(R.string.focus_modes)) }
+        item { FocusModePicker(FocusMode.of(p)) { m -> settingsVm.protection { m.applyTo(it) } } }
         item { Spacer(Modifier.height(20.dp)) }
         item {
             GroupedSection {
@@ -335,5 +339,43 @@ private fun RuleEditorDialog(initial: BlockRule, onDismiss: () -> Unit, onSave: 
             rule = if (which == 0) rule.copy(startMinute = m) else rule.copy(endMinute = m)
             timeFor = null
         }
+    }
+}
+
+/** Three big tiles: Everyone, Focus, Sleep. The selected one glows; "Custom" when settings were changed by hand. */
+@Composable
+private fun FocusModePicker(current: FocusMode?, onPick: (FocusMode) -> Unit) {
+    val colors = DialerTheme.colors
+    Column {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FocusMode.entries.forEach { m ->
+                val (icon, tint, title) = when (m) {
+                    FocusMode.EVERYONE -> Triple(DialerIcons.Group, androidx.compose.ui.graphics.Color(0xFF34C759), R.string.focus_everyone)
+                    FocusMode.FOCUS -> Triple(DialerIcons.Work, androidx.compose.ui.graphics.Color(0xFF5856D6), R.string.focus_focus)
+                    FocusMode.SLEEP -> Triple(DialerIcons.Bell, androidx.compose.ui.graphics.Color(0xFFAF52DE), R.string.focus_sleep)
+                }
+                val on = current == m
+                Column(
+                    Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                        .background(if (on) tint.copy(alpha = 0.18f) else colors.surface)
+                        .border(if (on) 2.dp else 0.dp, if (on) tint else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                        .clickable(role = Role.RadioButton) { onPick(m) }.padding(vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(icon, null, tint = tint)
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(title), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary)
+                }
+            }
+        }
+        Text(
+            stringResource(when (current) {
+                FocusMode.EVERYONE -> R.string.focus_everyone_desc
+                FocusMode.FOCUS -> R.string.focus_focus_desc
+                FocusMode.SLEEP -> R.string.focus_sleep_desc
+                null -> R.string.focus_custom_desc
+            }),
+            style = DialerTheme.typography.footnote, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+        )
     }
 }

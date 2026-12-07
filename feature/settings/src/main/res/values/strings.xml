@@ -369,4 +369,12 @@
     <string name="aif_brief_where">On the call screen, automatically</string>
     <string name="aif_spam">Spam guard</string>
     <string name="aif_spam_where">Incoming calls, automatically (warns, never blocks)</string>
+    <string name="focus_modes">Focus mode</string>
+    <string name="focus_everyone">Everyone</string>
+    <string name="focus_focus">Focus</string>
+    <string name="focus_sleep">Sleep</string>
+    <string name="focus_everyone_desc">Every call rings.</string>
+    <string name="focus_focus_desc">Only contacts ring. Unknown and hidden numbers are silenced, still shown in Recents. Anyone who calls twice in 3 minutes rings.</string>
+    <string name="focus_sleep_desc">During your quiet hours only contacts ring. Anyone who calls twice in 3 minutes rings.</string>
+    <string name="focus_custom_desc">Custom: you changed the settings below by hand. Tap a mode to use it.</string>
 </resources>
