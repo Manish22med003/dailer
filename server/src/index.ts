@@ -201,10 +201,11 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
       return nothing(204);
     }
     case "POST call": {
-      if (status !== "active" || !u.number) return nothing(404);
+      // Same status codes as before; the body now names the reason so the app can say it.
+      if (status !== "active" || !u.number) return json({ error: status === "paused_no_minutes" ? "paused_no_minutes" : "not_active" }, 404);
       const to = norm(body?.to);
-      if (!to) return nothing(400);
-      if (JSON.parse(u.spam_json).includes(to)) return nothing(400);
+      if (!to) return json({ error: "invalid_number" }, 400);
+      if (JSON.parse(u.spam_json).includes(to)) return json({ error: "spam_number" }, 400);
       const hour = Number(new Date().toLocaleString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }));
       if (hour < 9 || hour >= 21) return json({ error: "outside_hours" }, 425); // personal calls only 9 am–9 pm
       const p = JSON.parse(u.profile_json || "{}");
