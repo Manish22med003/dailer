@@ -31,6 +31,7 @@ import com.gitdailer.core.ai.OnDeviceAi
 import com.gitdailer.core.ai.ModelDownloadState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import com.gitdailer.core.designsystem.component.GroupedSection
 import com.gitdailer.core.designsystem.component.RowSeparator
 import com.gitdailer.core.designsystem.component.SectionHeader
@@ -218,6 +219,39 @@ internal fun SmartPage(onBack: () -> Unit) {
             }
         }
         item { Footnote(stringResource(R.string.ai_privacy)) }
+        // Every AI feature and where to find it, so none is hidden.
+        item { SectionHeader(stringResource(R.string.ai_features)) }
+        item {
+            GroupedSection {
+                AI_FEATURES.forEachIndexed { i, (title, where) ->
+                    if (i > 0) RowSeparator(inset = 60.dp)
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        com.gitdailer.core.designsystem.component.SettingsIcon(DialerIcons.Sparkle, SettingsPurple)
+                        Spacer(Modifier.width(16.dp))
+                        androidx.compose.foundation.layout.Column {
+                            androidx.compose.material3.Text(stringResource(title), style = DialerTheme.typography.body, color = DialerTheme.colors.textPrimary)
+                            androidx.compose.material3.Text(stringResource(where), style = DialerTheme.typography.footnote, color = DialerTheme.colors.textSecondary)
+                        }
+                    }
+                }
+            }
+        }
+        item { Footnote(stringResource(R.string.ai_features_foot)) }
         item { Spacer(Modifier.height(12.dp)) }
     }
 }
+
+private val AI_FEATURES = listOf(
+    R.string.aif_summary to R.string.aif_summary_where,
+    R.string.aif_wrapped to R.string.aif_wrapped_where,
+    R.string.aif_replies to R.string.aif_replies_where,
+    R.string.aif_followups to R.string.aif_followups_where,
+    R.string.aif_notes to R.string.aif_notes_where,
+    R.string.aif_minutes to R.string.aif_minutes_where,
+    R.string.aif_ask to R.string.aif_ask_where,
+    R.string.aif_brief to R.string.aif_brief_where,
+    R.string.aif_spam to R.string.aif_spam_where,
+)

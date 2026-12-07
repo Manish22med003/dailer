@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="contacts_title">Contacts</string>
-    <string name="contacts_search_hint">Search name, number or company</string>
+    <string name="contacts_search_hint">Search name or number</string>
     <string name="new_contact">New contact</string>
     <string name="contacts_empty_title">No contacts yet</string>
     <string name="contacts_empty_body">Add people you call so their names appear in recents and on incoming calls.</string>

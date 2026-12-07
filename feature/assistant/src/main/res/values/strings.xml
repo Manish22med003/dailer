@@ -156,4 +156,20 @@
     <string name="assistant_shareable">What your assistant may share (optional)</string>
     <string name="assistant_shareable_hint">For example office hours, website or shop address. Your assistant never shares anything else about you.</string>
     <string name="assistant_one_tap_failed">Your phone didn\'t allow this. Open your phone\'s Settings → Calls → Call forwarding, or try again.</string>
+    <string name="details_about">About you</string>
+    <string name="details_name">Name</string>
+    <string name="details_business">Business</string>
+    <string name="details_mobile">Mobile</string>
+    <string name="details_required">Required</string>
+    <string name="details_optional">Optional</string>
+    <string name="details_about_foot">Your assistant introduces you by name. Your mobile is used to put urgent and VIP calls through.</string>
+    <string name="details_voice">Voice</string>
+    <string name="details_voice_foot">Pick yours. Your assistant speaks with a matching voice.</string>
+    <string name="details_callers_hear">What callers hear</string>
+    <string name="details_note_placeholder">For example: I\'m in a meeting until 5.</string>
+    <string name="details_right_now">Right now</string>
+    <string name="details_back_on">Back on</string>
+    <string name="details_back_placeholder">Optional</string>
+    <string name="details_share">Your assistant may share</string>
+    <string name="details_share_placeholder">Office address, website, opening hours…</string>
 </resources>

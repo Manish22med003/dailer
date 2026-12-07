@@ -118,7 +118,7 @@ fun RecentsScreen(
                 }
                 return@LazyColumn
             }
-            item(key = "search") { SearchField(state.query, vm::setQuery, stringResource(R.string.search_recents), Modifier.padding(vertical = 6.dp)) }
+            item(key = "search") { SearchField(vm.queryText.value, vm::setQuery, stringResource(R.string.search_recents), Modifier.padding(vertical = 6.dp)) }
             item(key = "filters") {
                 val options = buildList {
                     add(stringResource(R.string.filter_all)); add(stringResource(R.string.filter_missed)); add(stringResource(R.string.filter_unknown))

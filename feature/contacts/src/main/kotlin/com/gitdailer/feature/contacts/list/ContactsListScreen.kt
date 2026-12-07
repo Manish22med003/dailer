@@ -87,7 +87,7 @@ fun ContactsListScreen(
                 }
             }
             item(key = "search") {
-                if (state.hasPermission) SearchField(state.query, vm::setQuery, stringResource(R.string.contacts_search_hint), Modifier.padding(vertical = 6.dp))
+                if (state.hasPermission) SearchField(vm.queryText.value, vm::setQuery, stringResource(R.string.contacts_search_hint), Modifier.padding(vertical = 6.dp))
             }
             if (!state.hasPermission) {
                 item(key = "perm") { PermissionPrompt(DialerIcons.Contacts, stringResource(R.string.contacts_list_permission_title), stringResource(R.string.contacts_list_permission_body), stringResource(R.string.allow), requestPermission) }

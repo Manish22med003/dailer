@@ -189,7 +189,12 @@ class RecentsViewModel @Inject constructor(
 
     fun refreshPermission() { permission.value = callLog.hasReadPermission() }
     fun setFilter(f: RecentFilter) { filter.value = f }
-    fun setQuery(q: String) { query.value = q }
+    /**
+     * What the search box shows. Held as Compose state and updated on the main thread right away: feeding
+     * the box from [state] (filtered on a background thread) made keyboards lose typed letters.
+     */
+    val queryText = androidx.compose.runtime.mutableStateOf("")
+    fun setQuery(q: String) { queryText.value = q; query.value = q }
     fun showMore() { limit.value += CallLogRepository.DEFAULT_LIMIT }
     fun delete(ids: List<Long>) = viewModelScope.launch { callLog.delete(ids) }
     fun clearAll() = viewModelScope.launch { callLog.deleteAll() }

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.gitdailer.core.designsystem.glass.glass
 import com.gitdailer.core.designsystem.theme.DialerTheme
 
@@ -195,13 +196,13 @@ fun CapsuleAction(
     ) {
         Icon(icon, null, tint = if (highlight) colors.onAccent else colors.accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
-        Text(
+        // Shrinks a long label ("Message", "WhatsApp") to fit instead of cutting it to "Mes…".
+        androidx.compose.foundation.text.BasicText(
             label,
-            style = DialerTheme.typography.caption,
-            color = if (highlight) colors.onAccent else colors.accent,
+            style = DialerTheme.typography.caption.copy(color = if (highlight) colors.onAccent else colors.accent, textAlign = TextAlign.Center),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = DialerTheme.typography.caption.fontSize),
         )
     }
 }

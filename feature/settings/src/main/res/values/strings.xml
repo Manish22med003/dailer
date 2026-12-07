@@ -325,4 +325,24 @@
     <string name="network_yes">Yes</string>
     <string name="network_no">No</string>
     <string name="network_refresh">Refresh</string>
+    <string name="ai_features">What AI does</string>
+    <string name="ai_features_foot">Each one works without AI too, using built-in rules; AI makes the wording smarter. Anything AI writes has an AI label.</string>
+    <string name="aif_summary">Contact summary</string>
+    <string name="aif_summary_where">Open a contact or a call → Summarise</string>
+    <string name="aif_wrapped">Calls Wrapped line</string>
+    <string name="aif_wrapped_where">Recents → chart icon → Your year in calls</string>
+    <string name="aif_replies">Smart decline replies</string>
+    <string name="aif_replies_where">Incoming call → Reply</string>
+    <string name="aif_followups">Follow-up reminders</string>
+    <string name="aif_followups_where">After a call → suggested call-back</string>
+    <string name="aif_notes">After-call notes</string>
+    <string name="aif_notes_where">After a call → speak or type a note</string>
+    <string name="aif_minutes">Minutes from a recording</string>
+    <string name="aif_minutes_where">Share a recording to Git Dailer (Android 13+)</string>
+    <string name="aif_ask">Ask about your calls</string>
+    <string name="aif_ask_where">Recents → chart icon → Ask</string>
+    <string name="aif_brief">Call brief</string>
+    <string name="aif_brief_where">On the call screen, automatically</string>
+    <string name="aif_spam">Spam guard</string>
+    <string name="aif_spam_where">Incoming calls, automatically (warns, never blocks)</string>
 </resources>

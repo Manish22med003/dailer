@@ -54,7 +54,7 @@ import com.gitdailer.core.designsystem.icon.DialerIcons
 import com.gitdailer.core.designsystem.theme.DialerTheme
 
 @Composable
-private fun Frame(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+internal fun Frame(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
     val listState = rememberLazyListState()
     Box(Modifier.fillMaxSize().background(DialerTheme.colors.background)) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
@@ -99,8 +99,14 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
         true -> Unit
     }
 
-    var editOpen by rememberSaveable { mutableStateOf(false) }
+    var detailsOpen by rememberSaveable { mutableStateOf(false) }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
+    // "My details" is its own page (not a form under the dashboard); system back returns here.
+    if (detailsOpen) {
+        androidx.activity.compose.BackHandler { detailsOpen = false }
+        AssistantDetailsPage(s.profile, vm, onBack = { detailsOpen = false })
+        return
+    }
 
     Frame(stringResource(R.string.assistant_title), onBack) {
         // 1. Hero: one glance tells you everything.
@@ -113,7 +119,7 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Tile(stringResource(R.string.assistant_messages), DialerIcons.Message, Modifier.weight(1f), onOpenMessages)
-                    Tile(stringResource(R.string.dash_edit), DialerIcons.Note, Modifier.weight(1f)) { editOpen = !editOpen }
+                    Tile(stringResource(R.string.dash_edit), DialerIcons.Person, Modifier.weight(1f)) { detailsOpen = true }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Tile(stringResource(R.string.setup_again), DialerIcons.Sparkle, Modifier.weight(1f)) { vm.runSetupAgain() }
@@ -121,10 +127,6 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
                     else Tile(stringResource(R.string.assistant_how), DialerIcons.Sparkle, Modifier.weight(1f)) { howItWorks = true }
                 }
             }
-        }
-        if (editOpen) {
-            item { SectionHeader(stringResource(R.string.assistant_you)) }
-            item { ProfileCard(s.profile, vm) }
         }
         // 4. Everything else, tucked away.
         item {
@@ -322,75 +324,6 @@ private fun Tile(label: String, icon: androidx.compose.ui.graphics.vector.ImageV
         verticalArrangement = Arrangement.SpaceBetween) {
         androidx.compose.material3.Icon(icon, null, Modifier.height(24.dp), tint = colors.accent)
         Text(label, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 2)
-    }
-}
-
-/** "Your assistant": name, business, a note for callers and the voice (B6.3 short wizard, inline). */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun ProfileCard(saved: AssistantProfile, vm: CallAssistantViewModel) {
-    val colors = DialerTheme.colors
-    var name by rememberSaveable(saved.ownerName) { mutableStateOf(saved.ownerName) }
-    var business by rememberSaveable(saved.businessName) { mutableStateOf(saved.businessName) }
-    var note by rememberSaveable(saved.ownerNote) { mutableStateOf(saved.ownerNote) }
-    var voice by rememberSaveable(saved.voice) { mutableStateOf(saved.voice) }
-    var availability by rememberSaveable(saved.availability) { mutableStateOf(saved.availability) }
-    var backOn by rememberSaveable(saved.backOn) { mutableStateOf(saved.backOn) }
-    var shareable by rememberSaveable(saved.shareableInfo) { mutableStateOf(saved.shareableInfo) }
-    var myNumber by rememberSaveable(saved.myNumber) { mutableStateOf(saved.myNumber) }
-    var nameError by remember { mutableStateOf(false) }
-    var savedOk by remember { mutableStateOf(false) }
-    val notes = listOf(R.string.assistant_note_meeting, R.string.assistant_note_driving, R.string.assistant_note_busy)
-    val noteTexts = notes.map { stringResource(it) }
-    Column(Modifier.padding(horizontal = 16.dp)) {
-        OutlinedTextField(name, { name = it.take(AssistantProfile.MAX_NAME); nameError = false; savedOk = false }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.assistant_your_name)) }, isError = nameError)
-        if (nameError) Text(stringResource(R.string.assistant_name_needed), color = colors.danger, style = DialerTheme.typography.footnote)
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(business, { business = it.take(AssistantProfile.MAX_BUSINESS); savedOk = false }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.assistant_business_name)) })
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(note, { note = it.take(AssistantProfile.MAX_NOTE); savedOk = false }, Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.assistant_caller_note)) })
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            noteTexts.forEach { t ->
-                PillButton(t, { note = t; savedOk = false }, style = PillStyle.Plain, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp))
-            }
-        }
-        Text(stringResource(R.string.assistant_voice), style = DialerTheme.typography.footnote, color = colors.textSecondary)
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AssistantVoice.entries.forEach { v ->
-                PillButton(stringResource(if (v == AssistantVoice.FEMALE) R.string.assistant_voice_female else R.string.assistant_voice_male),
-                    { voice = v; savedOk = false }, style = if (voice == v) PillStyle.Filled else PillStyle.Soft)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.assistant_right_now), style = DialerTheme.typography.footnote, color = colors.textSecondary)
-        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Availability.entries.forEach { a ->
-                PillButton(stringResource(availabilityLabel(a)), { availability = a; savedOk = false },
-                    style = if (availability == a) PillStyle.Filled else PillStyle.Soft, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp))
-            }
-        }
-        OutlinedTextField(backOn, { backOn = it.take(AssistantProfile.MAX_BACK_ON); savedOk = false }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.assistant_back_on)) })
-        val backChips = listOf(R.string.assistant_back_today, R.string.assistant_back_tomorrow, R.string.assistant_back_monday).map { stringResource(it) }
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            backChips.forEach { t -> PillButton(t, { backOn = t; savedOk = false }, style = PillStyle.Plain, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) }
-        }
-        OutlinedTextField(shareable, { shareable = it.take(AssistantProfile.MAX_SHAREABLE); savedOk = false }, Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.assistant_shareable)) }, minLines = 2)
-        Text(stringResource(R.string.assistant_shareable_hint), style = DialerTheme.typography.footnote, color = colors.textTertiary)
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(myNumber, { myNumber = it.take(16); savedOk = false }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.assistant_my_number)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-        Spacer(Modifier.height(8.dp))
-        PillButton(stringResource(R.string.assistant_save), {
-            vm.saveProfile(AssistantProfile(name, business, note, voice, availability, backOn, shareable, myNumber)) { ok -> nameError = !ok; savedOk = ok }
-        }, style = PillStyle.Soft)
-        if (savedOk) Text(stringResource(R.string.assistant_profile_saved, AssistantProfile.cleanName(name).orEmpty()),
-            style = DialerTheme.typography.footnote, color = colors.textSecondary)
     }
 }
 
@@ -625,7 +558,7 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
     }
 }
 
-private fun availabilityLabel(a: Availability): Int = when (a) {
+internal fun availabilityLabel(a: Availability): Int = when (a) {
     Availability.UNAVAILABLE -> R.string.assistant_av_unavailable
     Availability.BUSY -> R.string.assistant_av_busy
     Availability.IN_MEETING -> R.string.assistant_av_meeting

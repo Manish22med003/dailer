@@ -160,10 +160,11 @@ fun ContactDetailScreen(
                     appCalls.firstOrNull { it.kind == com.gitdailer.core.model.ThirdPartyAction.Kind.VIDEO }?.let { a ->
                         CapsuleAction(DialerIcons.Video, stringResource(R.string.video), { com.gitdailer.core.ui.AppCalls.launch(context, a) }, Modifier.weight(1f))
                     }
-                    val email = c.emails.firstOrNull()
-                    CapsuleAction(DialerIcons.Mail, stringResource(R.string.mail), { email?.let { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", it.value, null))) } }, Modifier.weight(1f), enabled = email != null)
-                    CapsuleAction(if (c.starred) DialerIcons.Star else DialerIcons.StarOutline,
-                        stringResource(if (c.starred) R.string.favourite_remove else R.string.favourite_add), { vm.toggleStar() }, Modifier.weight(1f), highlight = c.starred)
+                    // Mail only when there is an address (a faded, disabled button was hard to read). Favourite is the
+                    // star in the top bar, so the row keeps at most five buttons and the labels fit.
+                    c.emails.firstOrNull()?.let { email ->
+                        CapsuleAction(DialerIcons.Mail, stringResource(R.string.mail), { open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email.value, null))) }, Modifier.weight(1f))
+                    }
                 }
             }
             if (c.isReadOnly) item { Text(stringResource(R.string.read_only_contact), style = DialerTheme.typography.footnote, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 24.dp)) }
@@ -396,7 +397,11 @@ fun ContactDetailScreen(
         CollapsingGlassBar(
             title = c?.displayName.orEmpty(), listState = listState,
             navigation = { BareIconButton(DialerIcons.Back, stringResource(R.string.back), onBack) },
-            actions = { if (c != null && !c.isReadOnly) BareIconButton(DialerIcons.Edit, stringResource(R.string.edit), { onEdit(c.lookupKey) }) },
+            actions = {
+                if (c != null) BareIconButton(if (c.starred) DialerIcons.Star else DialerIcons.StarOutline,
+                    stringResource(if (c.starred) R.string.favourite_remove else R.string.favourite_add), { vm.toggleStar() })
+                if (c != null && !c.isReadOnly) BareIconButton(DialerIcons.Edit, stringResource(R.string.edit), { onEdit(c.lookupKey) })
+            },
         )
     }
 

@@ -66,7 +66,7 @@ class ContactDetailViewModel @Inject constructor(
     val aiBrief: StateFlow<AiBrief> = _aiBrief
 
     init {
-        viewModelScope.launch { if (runCatching { ai.refresh().active != null }.getOrDefault(false)) _aiBrief.value = AiBrief.Idle }
+        viewModelScope.launch { _aiBrief.value = if (runCatching { ai.refresh().active != null }.getOrDefault(false)) AiBrief.Idle else AiBrief.IdleBasic }
     }
 
     /** "Summarise with AI": open promises, follow-ups and the rhythm of your calls, from notes and history. */
@@ -79,8 +79,8 @@ class ContactDetailViewModel @Inject constructor(
             val prompt = com.gitdailer.data.calllog.stats.AiSummaries.contactPrompt(
                 name, s.allCalls, s.notes.sortedByDescending { it.updatedAt }.map { it.text }, System.currentTimeMillis(),
             )
-            val out = prompt?.let { com.gitdailer.data.calllog.stats.AiSummaries.clean(ai.complete(it, timeoutMs = 20_000)) }
-            _aiBrief.value = out?.let { AiBrief.Ready(it) } ?: AiBrief.Failed
+            _aiBrief.value = com.gitdailer.core.ui.AiBriefs.run(prompt,
+                com.gitdailer.data.calllog.stats.AiSummaries.basicContactSummary(s.allCalls, s.notes.sortedByDescending { it.updatedAt }.map { it.text }, System.currentTimeMillis())) { com.gitdailer.data.calllog.stats.AiSummaries.clean(ai.complete(it, timeoutMs = 45_000)) }
         }
     }
 

@@ -66,7 +66,7 @@ class CallDetailsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            if (runCatching { ai.refresh().active != null }.getOrDefault(false)) _aiBrief.value = com.gitdailer.core.ui.AiBrief.Idle
+            _aiBrief.value = if (runCatching { ai.refresh().active != null }.getOrDefault(false)) com.gitdailer.core.ui.AiBrief.Idle else com.gitdailer.core.ui.AiBrief.IdleBasic
         }
     }
 
@@ -82,8 +82,8 @@ class CallDetailsViewModel @Inject constructor(
                 runCatching { notesRepo.notesFor(k).first() }.getOrNull()
             }.orEmpty().sortedByDescending { it.updatedAt }.map { it.text }
             val prompt = com.gitdailer.data.calllog.stats.AiSummaries.contactPrompt(s.contact?.displayName ?: s.title, s.entries, notes, System.currentTimeMillis())
-            val out = prompt?.let { com.gitdailer.data.calllog.stats.AiSummaries.clean(ai.complete(it, timeoutMs = 20_000)) }
-            _aiBrief.value = out?.let { com.gitdailer.core.ui.AiBrief.Ready(it) } ?: com.gitdailer.core.ui.AiBrief.Failed
+            _aiBrief.value = com.gitdailer.core.ui.AiBriefs.run(prompt,
+                com.gitdailer.data.calllog.stats.AiSummaries.basicContactSummary(s.entries, notes, System.currentTimeMillis())) { com.gitdailer.data.calllog.stats.AiSummaries.clean(ai.complete(it, timeoutMs = 45_000)) }
         }
     }
 
