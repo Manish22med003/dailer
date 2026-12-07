@@ -47,7 +47,13 @@ class CallAssistantViewModel @Inject constructor(
     val simList: StateFlow<List<SimAccount>> = sims.accounts
     val config: StateFlow<AssistantConfig?> = repo.config
 
-    init { viewModelScope.launch { repo.loadConfig() }; AssistantPush.register(repo, viewModelScope) }
+    init {
+        viewModelScope.launch { repo.loadConfig() }; AssistantPush.register(repo, viewModelScope)
+        viewModelScope.launch { runCatching { repo.applyCalendar() } }
+    }
+
+    fun hasCalendarPermission() = repo.hasCalendarPermission()
+    fun setFollowCalendar(on: Boolean) = viewModelScope.launch { repo.setFollowCalendar(on) }
 
     fun setTransfer(urgent: Boolean? = null, vip: Boolean? = null) = viewModelScope.launch { repo.setTransfer(urgent, vip) }
 

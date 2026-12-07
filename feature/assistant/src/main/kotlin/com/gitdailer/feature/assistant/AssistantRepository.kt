@@ -45,6 +45,8 @@ data class AssistantSettings(
     /** Numbers always put through, and numbers marked spam (also on the phone's block list). */
     val vip: Set<String> = emptySet(),
     val spam: Set<String> = emptySet(),
+    /** "Follow my calendar": in a meeting while a busy calendar event is on (times only, never titles). */
+    val followCalendar: Boolean = false,
 ) {
     fun busySims(): Set<String> = confirmed.filter { it.endsWith("|" + ForwardType.BUSY.name) }.map { it.substringBefore('|') }.toSet()
 
@@ -71,6 +73,7 @@ class AssistantRepository @Inject constructor(
     private val contacts: ContactsRepository,
     private val reminders: com.gitdailer.telecom.ReminderScheduler,
     private val blocked: com.gitdailer.data.blocking.BlockedNumbersRepository,
+    private val calendar: com.gitdailer.data.local.replies.CalendarBusyReader,
 ) : AssistantRoutingSource {
     private object K {
         val enabled = booleanPreferencesKey("enabled")
@@ -99,6 +102,9 @@ class AssistantRepository @Inject constructor(
         val vip = stringSetPreferencesKey("vip")
         val spam = stringSetPreferencesKey("spam")
         val reminded = stringSetPreferencesKey("reminded")
+        val followCalendar = booleanPreferencesKey("follow_calendar")
+        /** Set while the calendar put the status on; holds the user's own status to restore ("wire|backOn"). */
+        val calendarRestore = stringPreferencesKey("calendar_restore")
     }
 
     /** True once the guided setup was finished; until then the Call assistant page shows the setup. */
@@ -122,6 +128,7 @@ class AssistantRepository @Inject constructor(
             AssistantProfile(p[K.ownerName].orEmpty(), p[K.businessName].orEmpty(), p[K.ownerNote].orEmpty(), AssistantVoice.from(p[K.voice]),
                 Availability.from(p[K.availability]), p[K.backOn].orEmpty(), p[K.shareable].orEmpty(), p[K.myNumber].orEmpty()),
             p[K.transferUrgent] ?: true, p[K.transferVip] ?: true, p[K.vip].orEmpty(), p[K.spam].orEmpty(),
+            p[K.followCalendar] ?: false,
         )
     }
 
@@ -137,6 +144,41 @@ class AssistantRepository @Inject constructor(
         }
         withContext(Dispatchers.IO) { AssistantClient.putProfile(token(), p.toJson()) }
         return true
+    }
+
+    fun hasCalendarPermission() = calendar.hasPermission()
+
+    suspend fun setFollowCalendar(on: Boolean) {
+        store.edit { it[K.followCalendar] = on }
+        applyCalendar()
+    }
+
+    /**
+     * Puts "In a meeting, back after 3:30 PM" on while a busy calendar event is on, and puts the user's
+     * own status back afterwards. Runs when the assistant page opens and with the 30-minute sync.
+     */
+    suspend fun applyCalendar(now: Long = System.currentTimeMillis()) {
+        val s = settings.first()
+        val restore = store.data.first()[K.calendarRestore]
+        val until = if (s.followCalendar && s.enabled && calendar.hasPermission()) {
+            val blocks = withContext(Dispatchers.IO) { calendar.around(now) }
+                .map { CalendarStatus.Block(it.startsAt.toInstant().toEpochMilli(), it.endsAt.toInstant().toEpochMilli(), it.allDay) }
+            CalendarStatus.busyUntil(blocks, now)
+        } else null
+        val p = s.profile
+        if (!p.isValid) return
+        if (until != null) {
+            val back = CalendarStatus.backOnText(until, now)
+            if (p.availability == Availability.IN_MEETING && p.backOn == back) return
+            if (restore == null) store.edit { it[K.calendarRestore] = p.availability.wire + "|" + p.backOn }
+            saveProfile(p.copy(availability = Availability.IN_MEETING, backOn = back))
+        } else if (restore != null) {
+            store.edit { it.remove(K.calendarRestore) }
+            // Only undo what the calendar set; if the user changed the status since, keep theirs.
+            if (p.availability == Availability.IN_MEETING) {
+                saveProfile(p.copy(availability = Availability.from(restore.substringBefore('|')), backOn = restore.substringAfter('|', "")))
+            }
+        }
     }
 
     /** Marks every conditional forward on [simKey] as on or off after the user confirms the operator's replies. */

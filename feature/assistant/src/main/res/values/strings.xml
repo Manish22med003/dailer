@@ -172,4 +172,6 @@
     <string name="details_back_placeholder">Optional</string>
     <string name="details_share">Your assistant may share</string>
     <string name="details_share_placeholder">Office address, website, opening hours…</string>
+    <string name="details_calendar">Follow my calendar</string>
+    <string name="details_calendar_foot">During a busy calendar event your assistant says you’re in a meeting and when you’re free, then goes back to your own status. Only event times are read, never titles. Checked when you open this page and about every 30 minutes.</string>
 </resources>

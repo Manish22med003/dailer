@@ -34,6 +34,7 @@ class AssistantSyncWorker(context: Context, params: WorkerParameters) : Coroutin
     override suspend fun doWork(): Result {
         val repo = EntryPointAccessors.fromApplication(applicationContext, AssistantEntryPoint::class.java).assistantRepository()
         runCatching { repo.refresh().take(5).forEach { notify(applicationContext, it) } }
+        runCatching { repo.applyCalendar() }
         return Result.success()
     }
 

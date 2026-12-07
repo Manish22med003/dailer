@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -128,6 +129,7 @@ internal fun AssistantDetailsPage(saved: AssistantProfile, vm: CallAssistantView
             }
         }
         item { Chips(backChips) { backOn = it; edited() } }
+        item { CalendarToggle(vm) }
 
         // What it may share
         item { SectionHeader(stringResource(R.string.details_share)) }
@@ -222,4 +224,23 @@ private fun availabilityStyle(a: Availability): Pair<ImageVector, Color> = when 
     Availability.TRAVELLING -> DialerIcons.Roaming to Color(0xFF32ADE6)
     Availability.UNWELL -> DialerIcons.Warning to Color(0xFFFF2D55)
     Availability.SLEEPING -> DialerIcons.Bell to Color(0xFFAF52DE)
+}
+
+/** "Follow my calendar" switch; asks for calendar access the first time. */
+@Composable
+private fun CalendarToggle(vm: CallAssistantViewModel) {
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) vm.setFollowCalendar(true)
+    }
+    Column(Modifier.padding(top = 8.dp)) {
+        GroupedSection {
+            com.gitdailer.core.designsystem.component.SettingsToggleRow(
+                stringResource(R.string.details_calendar), settings.followCalendar,
+                { on -> if (on && !vm.hasCalendarPermission()) launcher.launch(android.Manifest.permission.READ_CALENDAR) else vm.setFollowCalendar(on) },
+                icon = DialerIcons.Calendar, iconTint = Color(0xFFFF3B30),
+            )
+        }
+        Foot(stringResource(R.string.details_calendar_foot))
+    }
 }
