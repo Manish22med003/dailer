@@ -116,6 +116,31 @@ What changed since the first vc6 build (all in `feature/assistant`):
    plans/how it works), and everything else under "More settings". New strings `dash_*`. Uses `FlowRow` (opt-in `ExperimentalLayoutApi`).
 3. Server-side only, nothing for you to build: Play purchase verification (`server/src/play.ts`), web theme = app theme.
 
+# 📋 NEXT UPDATE (1.3), owner-approved 2026-12-07. NOT in 1.2.1 (8): start only after 1.2.1 is READY and the owner says go
+
+Owner picked all of these (one build):
+1. **Auto status from driving and bedtime** (Activity Recognition for driving, if no new permission is needed; otherwise ask the owner
+   first. Bedtime from Digital Wellbeing / DND schedule or the app's own sleep hours). The assistant says "driving" or "sleeping".
+2. **Web call history + missed calls + contacts + export** (the 1.2 web plan below, unchanged: opt-in, server-stored, 90 days, VCF/CSV).
+3. **Phase 3 business:** call-and-book, appointments, business mode, FAQ answers for the assistant.
+4. **Scam shield (live warning):** on the in-call screen, warn when the call matches scam patterns (OTP, KYC, "account blocked", "courier
+   customs", "police/CBI", digital arrest). On-device only. Uses the call-screening signals plus the assistant transcript when the AI
+   answers. No call recording or new mic permission unless the owner approves it separately.
+5. **Caller "why" card:** on the incoming-call screen, show the last assistant note, a pending call-back promise and the last call's
+   tag for that number.
+6. **Busy smart replies + reminder:** decline with a quick reply ("In a meeting, will call at 4") and auto-create a call-back reminder.
+7. **Family / elderly mode:** big buttons, only contacts can ring (others go to the assistant or are silenced), scam-call alert sent to
+   a chosen family member (SMS via the user's own SMS app or a WhatsApp share intent, no new permission).
+8. **Shared spam list, auto-updated (no paid server):** reuse the existing Cloudflare Worker + D1 at dailer.giantrock.org (free tier).
+   - Sources: (a) crowd: numbers marked Spam in the app by ≥3 different users within 30 days (the app already sends its spam list
+     to the server for assistant users; extend it to all signed-in users who opt in); (b) rule-based series (140 telemarketing,
+     1600 regulated: already on-device); (c) optional open data: Indian mobile prefixes by operator/circle (github.com/hstsethi/in-mob-prefix,
+     CC BY 4.0) and an official government helplines list (CC BY 4.0, from the datameet community) as a "verified, never spam" allow-list.
+   - Server: a daily cron builds `spam-list.json` (number, score, reason, count) and serves `GET /api/spam/list?since=` (delta).
+   - App: WorkManager once a day (Wi-Fi or any network, battery not low) downloads the delta into Room; warn-only, the user can override.
+   - **Needs before shipping:** owner OK on the Data safety change (phone numbers marked spam are shared with the GIANT ROCK server,
+     anonymously, optional), the privacy page updated, and a "Share my spam reports" switch (on only after consent).
+
 # 📋 NEXT UPDATE (1.2), owner-approved 2026-12-05. Not in 1.1.1 (6)
 
 One update (owner: build once):
