@@ -97,6 +97,7 @@ fun RecentsScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val launcher = rememberCallLauncher()
     val listState = rememberLazyListState()
     var menuFor by remember { mutableStateOf<RecentRow?>(null) }
@@ -140,7 +141,7 @@ fun RecentsScreen(
             r.isOtherApp -> when (vm.callBackOtherApp(r)) {
                 com.gitdailer.data.local.AppCallLinks.CallBack.CALLED -> Unit
                 com.gitdailer.data.local.AppCallLinks.CallBack.OPENED ->
-                    Toast.makeText(context, context.getString(R.string.app_call_open_to_call_back, r.appLabel.orEmpty()), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, res.getString(R.string.app_call_open_to_call_back, r.appLabel.orEmpty()), Toast.LENGTH_LONG).show()
                 com.gitdailer.data.local.AppCallLinks.CallBack.FAILED -> Toast.makeText(context, R.string.app_call_open_failed, Toast.LENGTH_SHORT).show()
             }
             !r.isPrivate -> launcher.call(CallRequest(r.number, r.contact?.lookupKey))

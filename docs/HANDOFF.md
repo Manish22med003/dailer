@@ -1,4 +1,29 @@
-# ✅ READY: 1.2.1 (8) THIRD build: second device test items A, B, C (cloud session, 2026-12-07)
+# ✅ READY: 1.2.1 (8) FOURTH build: third device test items D and E (cloud session, 2026-12-08)
+
+Still **versionCode 8 / 1.2.1** (wear 100008). Replaces the files in `release/1.2.1-8/`. **Not tested on a device.**
+The desktop's "▶▶ NOW: 1.2.1 (8) third device test" section was **not on origin** when this was built (the desktop's local commits
+have still not been pushed: on the PC run `git pull` first, then push-dailer.cmd). Items follow the owner's forwarded screenshots.
+Nothing else was changed.
+
+- **D. Tap a WhatsApp call in Recents = call back on WhatsApp.** For a saved contact the app uses the contact's WhatsApp call data row
+  (`vnd.com.whatsapp.voip.call`, else `vnd.com.whatsapp.video.call`) with ACTION_VIEW + setPackage("com.whatsapp"), exactly like WhatsApp's own
+  entry on the contact card. Same for WhatsApp Business (`w4b`), Signal, Telegram and Google Meet when they put a call row on the contact;
+  Teams has none. Otherwise it opens the chat (notification link) or the app with the toast **"Open WhatsApp to call back"**.
+  Long-press still offers **"Open in WhatsApp"** (opens the chat) and **"Remove"**. Tests: voice row before video, other apps' rows ignored, intent goes only to that app.
+- **E. Speed/smoothness, zero UI/feature/behaviour change.** Added a baseline profile for Git Dailer's own code and coroutines
+  (`app/src/main/baseline-prof.txt`): Android compiles those classes ahead of time (at Play install; for a sideloaded APK through
+  ProfileInstaller, which was already in the app) instead of interpreting them the first time each screen opens.
+  **Measured here:** profile in the release APK **13,906 → 17,236 bytes (same in the AAB's bundle metadata for Play)** (before it held only the libraries' own profiles; none of the app's code).
+  **Not measured here:** start-up time. No emulator in the cloud, so there are no real before/after timings. Safety valve: no code path was touched, so this carries no behaviour risk. Owner/desktop, to measure on the phone:
+  1. install the build, open it once, wait about 1 min, then `adb shell cmd package compile -m speed-profile -f com.gitdailer.phone`
+  2. 5 times: `adb shell am force-stop com.gitdailer.phone` then `adb shell am start -W -n com.gitdailer.phone/.MainActivity`, note `TotalTime`
+  3. compare with the same steps on the previous APK.
+  Every existing test passes unchanged.
+
+- `testDebugUnitTest` + `lintDebug` green: **382 tests, 0 failures** (5 new for D; no existing test edited).
+- Checked: versionCode 8 / 1.2.1; **`aapt2 dump permissions` identical to 1.2.0 (7)**; no new manifest entries. Same five files in `release/1.2.1-8/` (unsigned; sign on the PC).
+
+# (SUPERSEDED by the fourth build above) READY: 1.2.1 (8) THIRD build: second device test items A, B, C (cloud session, 2026-12-07)
 
 Still **versionCode 8 / 1.2.1** (wear 100008). Replaces the files in `release/1.2.1-8/`. **Not tested on a device.**
 The desktop's "▶▶ NOW: 1.2.1 (8) second device test" section (commit 163e163) had **not reached origin** when this was built
