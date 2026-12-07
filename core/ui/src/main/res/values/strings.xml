@@ -43,6 +43,7 @@
     <string name="ai_brief_run_basic">Summarise</string>
     <string name="ai_brief_title_basic">Summary</string>
     <string name="ai_brief_hint_basic">Talk time, when you usually talk and your latest note, in a few lines.</string>
+    <string name="ai_brief_refining">Refining with on-device AI…</string>
     <string name="ai_brief_foot_basic">From your calls and notes · tap to refresh</string>
     <string name="ai_brief_foot">Written by on-device AI · tap to refresh</string>
 </resources>

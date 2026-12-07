@@ -81,9 +81,12 @@ class CallDetailsViewModel @Inject constructor(
             val notes = s.contact?.takeUnless { it.isWork }?.lookupKey?.let { k ->
                 runCatching { notesRepo.notesFor(k).first() }.getOrNull()
             }.orEmpty().sortedByDescending { it.updatedAt }.map { it.text }
-            val prompt = com.gitdailer.data.calllog.stats.AiSummaries.contactPrompt(s.contact?.displayName ?: s.title, s.entries, notes, System.currentTimeMillis())
-            _aiBrief.value = com.gitdailer.core.ui.AiBriefs.run(prompt,
-                com.gitdailer.data.calllog.stats.AiSummaries.basicContactSummary(s.entries, notes, System.currentTimeMillis())) { com.gitdailer.data.calllog.stats.AiSummaries.clean(ai.complete(it, timeoutMs = 45_000)) }
+            val prompt = com.gitdailer.data.calllog.stats.AiSummaries.contactBulletsPrompt(s.contact?.displayName ?: s.title, s.entries, notes, System.currentTimeMillis())
+            val basic = com.gitdailer.data.calllog.stats.AiSummaries.basicContactBullets(s.entries, notes, System.currentTimeMillis())
+            val aiReady = runCatching { ai.status.value.active != null }.getOrDefault(false)
+            com.gitdailer.core.ui.AiBriefs.runFast(prompt, basic, aiReady, { _aiBrief.value = it }) {
+                com.gitdailer.data.calllog.stats.AiSummaries.cleanBullets(ai.complete(it, timeoutMs = 20_000))
+            }
         }
     }
 

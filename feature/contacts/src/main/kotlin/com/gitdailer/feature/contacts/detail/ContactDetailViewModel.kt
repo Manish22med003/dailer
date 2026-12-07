@@ -76,11 +76,14 @@ class ContactDetailViewModel @Inject constructor(
         val name = s.contact?.displayName ?: return
         _aiBrief.value = AiBrief.Working
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            val prompt = com.gitdailer.data.calllog.stats.AiSummaries.contactPrompt(
+            val prompt = com.gitdailer.data.calllog.stats.AiSummaries.contactBulletsPrompt(
                 name, s.allCalls, s.notes.sortedByDescending { it.updatedAt }.map { it.text }, System.currentTimeMillis(),
             )
-            _aiBrief.value = com.gitdailer.core.ui.AiBriefs.run(prompt,
-                com.gitdailer.data.calllog.stats.AiSummaries.basicContactSummary(s.allCalls, s.notes.sortedByDescending { it.updatedAt }.map { it.text }, System.currentTimeMillis())) { com.gitdailer.data.calllog.stats.AiSummaries.clean(ai.complete(it, timeoutMs = 45_000)) }
+            val basic = com.gitdailer.data.calllog.stats.AiSummaries.basicContactBullets(s.allCalls, s.notes.sortedByDescending { it.updatedAt }.map { it.text }, System.currentTimeMillis())
+            val aiReady = runCatching { ai.status.value.active != null }.getOrDefault(false)
+            com.gitdailer.core.ui.AiBriefs.runFast(prompt, basic, aiReady, { _aiBrief.value = it }) {
+                com.gitdailer.data.calllog.stats.AiSummaries.cleanBullets(ai.complete(it, timeoutMs = 20_000))
+            }
         }
     }
 

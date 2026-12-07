@@ -78,5 +78,10 @@ class AiWriterTest {
         assertThat(AiWriter.oneLine("Wants a callback about the flat. Urgent before 5.")).isEqualTo("Wants a callback about the flat.")
         assertThat(AiWriter.isDevanagari("कल फोन करना")).isTrue()
         assertThat(AiWriter.translatePrompt("call tomorrow")).contains("Hindi")
+        // The user picks the language; the default is the opposite of the note's own.
+        assertThat(AiWriter.defaultTargetHindi("call tomorrow")).isTrue()
+        assertThat(AiWriter.defaultTargetHindi("कल फोन करना")).isFalse()
+        assertThat(AiWriter.translatePrompt("call tomorrow", toHindi = false)).contains("into English")
+        assertThat(AiWriter.translatePrompt("कल फोन करना", toHindi = true)).contains("into Hindi")
     }
 }

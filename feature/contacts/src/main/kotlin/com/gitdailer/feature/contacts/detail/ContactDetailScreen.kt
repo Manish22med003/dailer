@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -117,6 +118,8 @@ fun ContactDetailScreen(
         }
     }
     var confirmDelete by remember { mutableStateOf(false) }
+    var pickDateTime by remember { mutableStateOf(false) }
+    var drafting by remember { mutableStateOf(false) }
     var noteEditor by remember { mutableStateOf<ContactNote?>(null) }
     var newNote by rememberSaveable { mutableStateOf(false) }
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -135,6 +138,17 @@ fun ContactDetailScreen(
     }
 
     val c = s.contact
+    val wishTo = c?.let { it.phones.firstOrNull { p -> p.isPrimary } ?: it.phones.firstOrNull() }
+    val hasBirthday = c?.events?.any { it.type == android.provider.ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY } == true
+    val sendWishes: () -> Unit = {
+        if (c != null && wishTo != null && !drafting) {
+            drafting = true
+            vm.aiText(com.gitdailer.data.calllog.stats.AiWriter.birthdayPrompt(c.displayName), com.gitdailer.data.calllog.stats.AiWriter.birthday(c.displayName)) { text, _ ->
+                drafting = false
+                open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", wishTo.number, null)).putExtra("sms_body", text))
+            }
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         if (c == null) {
             if (!s.loading) {
@@ -147,6 +161,7 @@ fun ContactDetailScreen(
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     com.gitdailer.core.designsystem.component.TiltGlass { ContactAvatar(c.displayName, c.photoUri ?: c.thumbnailUri, c.lookupKey, 120.dp) }
+                    TiltHint(show = (c.photoUri ?: c.thumbnailUri) != null)
                     Spacer(Modifier.height(14.dp))
                     Text(c.displayName, style = DialerTheme.typography.display, color = colors.textPrimary, textAlign = TextAlign.Center)
                     val org = listOfNotNull(c.organization?.title, c.organization?.company).filter { it.isNotBlank() }.joinToString(" · ")
@@ -267,27 +282,20 @@ fun ContactDetailScreen(
                     }
                 }
             }
-            // Birthday today: a card with a drafted wish, sent by SMS from the user's own messaging app.
-            val today = java.time.LocalDate.now()
-            val birthdayToday = c.events.any { e ->
-                e.type == android.provider.ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY &&
-                    e.startDate.takeLast(5) == "%02d-%02d".format(today.monthValue, today.dayOfMonth)
-            }
-            val wishTo = c.phones.firstOrNull { it.isPrimary } ?: c.phones.firstOrNull()
-            if (birthdayToday && wishTo != null) item(key = "birthday") {
-                var drafting by remember { mutableStateOf(false) }
+            // Birthday within 7 days (or today): a card with a drafted wish, sent from the user's own messaging app.
+            val daysToBirthday = Birthdays.daysUntil(c.events.filter { it.type == android.provider.ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY }.map { it.startDate })
+            if (daysToBirthday != null && daysToBirthday <= 7 && wishTo != null) item(key = "birthday") {
                 com.gitdailer.core.designsystem.component.GroupedSection(Modifier.padding(vertical = 8.dp)) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(DialerIcons.Cake, null, tint = colors.accent)
                         Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.birthday_today, c.displayName), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, modifier = Modifier.weight(1f))
-                        com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.birthday_send), {
-                            drafting = true
-                            vm.aiText(com.gitdailer.data.calllog.stats.AiWriter.birthdayPrompt(c.displayName), com.gitdailer.data.calllog.stats.AiWriter.birthday(c.displayName)) { text, _ ->
-                                drafting = false
-                                open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", wishTo.number, null)).putExtra("sms_body", text))
-                            }
-                        }, enabled = !drafting, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp))
+                        Text(when (daysToBirthday) {
+                            0 -> stringResource(R.string.birthday_today, c.displayName)
+                            1 -> stringResource(R.string.birthday_tomorrow, c.displayName)
+                            else -> stringResource(R.string.birthday_in_days, c.displayName, daysToBirthday)
+                        }, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                        com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.birthday_send), sendWishes,
+                            enabled = !drafting, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp))
                     }
                 }
             }
@@ -439,6 +447,15 @@ fun ContactDetailScreen(
                 if (c != null) BareIconButton(if (c.starred) DialerIcons.Star else DialerIcons.StarOutline,
                     stringResource(if (c.starred) R.string.favourite_remove else R.string.favourite_add), { vm.toggleStar() })
                 if (c != null && !c.isReadOnly) BareIconButton(DialerIcons.Edit, stringResource(R.string.edit), { onEdit(c.lookupKey) })
+                if (hasBirthday && wishTo != null) Box {
+                    var menu by remember { mutableStateOf(false) }
+                    BareIconButton(DialerIcons.MoreVert, stringResource(R.string.more_info), { menu = true })
+                    androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false },
+                        modifier = Modifier.background(colors.surfaceElevated)) {
+                        androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.birthday_wishes)) },
+                            leadingIcon = { Icon(DialerIcons.Cake, null) }, onClick = { menu = false; sendWishes() })
+                    }
+                }
             },
         )
     }
@@ -461,15 +478,15 @@ fun ContactDetailScreen(
             add(SheetAction(stringResource(R.string.schedule_1h), DialerIcons.Bell) { vm.scheduleCall(at(now.plusHours(1)), done) })
             tonight?.let { t -> add(SheetAction(stringResource(R.string.schedule_tonight), DialerIcons.Bell) { vm.scheduleCall(at(t), done) }) }
             add(SheetAction(stringResource(R.string.schedule_tomorrow), DialerIcons.Bell) { vm.scheduleCall(at(tomorrow), done) })
-            add(SheetAction(stringResource(R.string.schedule_pick), DialerIcons.Calendar) {
-                android.app.DatePickerDialog(context, { _, y, m, d ->
-                    android.app.TimePickerDialog(context, { _, h, min ->
-                        val t = java.time.ZonedDateTime.of(y, m + 1, d, h, min, 0, 0, now.zone)
-                        if (t.isAfter(java.time.ZonedDateTime.now())) vm.scheduleCall(at(t), done)
-                    }, now.hour, now.minute, android.text.format.DateFormat.is24HourFormat(context)).show()
-                }, now.year, now.monthValue - 1, now.dayOfMonth).apply { datePicker.minDate = System.currentTimeMillis() - 1000 }.show()
-            })
+            add(SheetAction(stringResource(R.string.schedule_pick), DialerIcons.Calendar) { pickDateTime = true })
         }) { scheduleSheet = false }
+    }
+    if (pickDateTime) {
+        val done = { android.widget.Toast.makeText(context, R.string.schedule_done, android.widget.Toast.LENGTH_SHORT).show() }
+        FutureDateTimeDialog(onDismiss = { pickDateTime = false }) { t ->
+            pickDateTime = false
+            if (t.isAfter(java.time.ZonedDateTime.now())) vm.scheduleCall(t.toInstant().toEpochMilli(), done)
+        }
     }
     if (keepSheet) {
         ActionSheet(stringResource(R.string.keep_contact), stringResource(R.string.keep_sub), listOf(
@@ -496,10 +513,17 @@ fun ContactDetailScreen(
         val existing = noteEditor
         NoteDialog(
             initial = existing?.text.orEmpty(),
-            onTidy = { t, set -> vm.aiText(com.gitdailer.data.calllog.stats.AiWriter.tidyPrompt(t), com.gitdailer.data.calllog.stats.AiWriter.tidy(t)) { r, _ -> r?.let(set) } },
-            onTranslate = { t, set ->
-                vm.aiText(com.gitdailer.data.calllog.stats.AiWriter.translatePrompt(t), null) { r, _ ->
-                    if (r != null) set(r) else Toast.makeText(context, R.string.note_translate_needs_ai, Toast.LENGTH_LONG).show()
+            // Each callback always calls set (with the old text when AI can't help), so the dialog never stays busy.
+            onTidy = { t, set ->
+                vm.aiText(com.gitdailer.data.calllog.stats.AiWriter.tidyPrompt(t), com.gitdailer.data.calllog.stats.AiWriter.tidy(t)) { r, byAi ->
+                    set(r ?: t)
+                    if (!byAi) Toast.makeText(context, R.string.ai_unavailable_plain, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onTranslate = { t, toHindi, set ->
+                vm.aiText(com.gitdailer.data.calllog.stats.AiWriter.translatePrompt(t, toHindi), null) { r, _ ->
+                    set(r ?: t)
+                    if (r == null) Toast.makeText(context, R.string.note_translate_needs_ai, Toast.LENGTH_LONG).show()
                 }
             },
             onSave = { vm.saveNote(it, existing?.id ?: 0); newNote = false; noteEditor = null },
@@ -539,13 +563,37 @@ private fun InfoRow(
 private fun NoteDialog(
     initial: String,
     onTidy: (String, (String) -> Unit) -> Unit,
-    onTranslate: (String, (String) -> Unit) -> Unit,
+    onTranslate: (String, Boolean, (String) -> Unit) -> Unit,
     onSave: (String) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf(initial) }
     var working by remember { mutableStateOf(false) }
+    var pickLanguage by remember { mutableStateOf(false) }
+    if (pickLanguage) {
+        // Ask which language; the suggested one (opposite of the note's) comes first and is highlighted.
+        val toHindiFirst = com.gitdailer.data.calllog.stats.AiWriter.defaultTargetHindi(text)
+        val choices = if (toHindiFirst) listOf(true, false) else listOf(false, true)
+        AlertDialog(
+            onDismissRequest = { pickLanguage = false },
+            title = { Text(stringResource(R.string.translate_to)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    choices.forEachIndexed { i, toHindi ->
+                        com.gitdailer.core.designsystem.component.PillButton(
+                            stringResource(if (toHindi) R.string.lang_hindi else R.string.lang_english),
+                            { pickLanguage = false; working = true; onTranslate(text, toHindi) { text = it; working = false } },
+                            style = if (i == 0) com.gitdailer.core.designsystem.component.PillStyle.Filled else com.gitdailer.core.designsystem.component.PillStyle.Soft,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { pickLanguage = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.private_notes)) },
@@ -560,7 +608,7 @@ private fun NoteDialog(
                         style = com.gitdailer.core.designsystem.component.PillStyle.Soft, icon = DialerIcons.Sparkle,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
                     com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.note_translate),
-                        { working = true; onTranslate(text) { text = it; working = false }.also { } }, enabled = text.isNotBlank() && !working,
+                        { pickLanguage = true }, enabled = text.isNotBlank() && !working,
                         style = com.gitdailer.core.designsystem.component.PillStyle.Soft, icon = DialerIcons.Globe,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
                 }
@@ -704,3 +752,23 @@ private fun Timeline(moments: List<Moment>) {
 }
 
 private fun minutesText(s: Long): String = if (s < 60) "${s}s" else "${s / 60} min"
+
+
+/** One-time "tilt your phone" hint under a contact photo; fades out after a few seconds and never shows again. */
+@Composable
+private fun TiltHint(show: Boolean) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (!show || DialerTheme.motion.reduced) return
+    val prefs = remember { context.getSharedPreferences("ui_hints", android.content.Context.MODE_PRIVATE) }
+    var visible by remember { mutableStateOf(!prefs.getBoolean("tilt_hint_shown", false)) }
+    LaunchedEffect(visible) {
+        if (visible) { prefs.edit().putBoolean("tilt_hint_shown", true).apply(); kotlinx.coroutines.delay(4_000); visible = false }
+    }
+    androidx.compose.animation.AnimatedVisibility(visible, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
+        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(DialerIcons.Sparkle, null, tint = DialerTheme.colors.accent, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.tilt_hint), style = DialerTheme.typography.caption, color = DialerTheme.colors.textSecondary)
+        }
+    }
+}

@@ -229,6 +229,7 @@
     <string name="assistant_unread">AI messages: %1$d</string>
     <string name="calls_ask_assistant">Ask my assistant to call</string>
     <string name="insights_title">Insights</string>
+    <string name="more_options">More options</string>
     <string name="insights_open">Insights</string>
     <string name="insights_by_ai">Written by on-device AI</string>
     <string name="insights_on_phone">Worked out on this phone</string>

@@ -139,11 +139,22 @@ fun RecentsScreen(
             item(key = "top") { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(44.dp)) }
             item(key = "title") {
                 LargeTitle(stringResource(R.string.recents_title)) {
-                    onOpenConversations?.let { BareIconButton(DialerIcons.Mic, stringResource(R.string.conversations_open), it) }
+                    // At most two icons (owner, 1.2.1): Insights and an overflow menu holding everything else.
                     if (state.hasPermission) BareIconButton(DialerIcons.Sparkle, stringResource(R.string.insights_open), onOpenInsights)
-                    if (state.hasPermission) BareIconButton(DialerIcons.Dashboard, stringResource(R.string.stats_open), onOpenStats)
-                    if (state.hasPermission && state.rows.isNotEmpty()) BareIconButton(DialerIcons.Delete, stringResource(R.string.clear_history), { confirmClear = true })
-                    BareIconButton(DialerIcons.Settings, stringResource(R.string.settings), onOpenSettings)
+                    Box {
+                        var menu by remember { mutableStateOf(false) }
+                        BareIconButton(DialerIcons.MoreVert, stringResource(R.string.more_options), { menu = true })
+                        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false },
+                            modifier = Modifier.background(DialerTheme.colors.surfaceElevated)) {
+                            @Composable fun item(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) =
+                                androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(label)) }, leadingIcon = { Icon(icon, null) },
+                                    onClick = { menu = false; onClick() })
+                            if (state.hasPermission) item(R.string.stats_open, DialerIcons.Dashboard, onOpenStats)
+                            onOpenConversations?.let { item(R.string.conversations_open, DialerIcons.Mic, it) }
+                            if (state.hasPermission && state.rows.isNotEmpty()) item(R.string.clear_history, DialerIcons.Delete) { confirmClear = true }
+                            item(R.string.settings, DialerIcons.Settings, onOpenSettings)
+                        }
+                    }
                 }
             }
             if (!state.hasPermission) {

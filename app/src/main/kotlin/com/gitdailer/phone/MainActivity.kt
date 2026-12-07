@@ -216,6 +216,7 @@ private object Routes {
     const val EDITOR = "editor?lookupKey={lookupKey}&number={number}"
     const val SETTINGS = "settings"
     const val STATS = "stats"
+    const val INSIGHTS = "insights"
     const val ASSISTANT = "callAssistant"
     const val ASSISTANT_MESSAGES = "assistantMessages"
     const val ASSISTANT_PLANS = "assistantPlans"
@@ -318,6 +319,11 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             ) {
                 ProGate(pro) { com.gitdailer.feature.calls.minutes.MinutesScreen(onClose = { nav.popBackStack() }) }
             }
+            composable(Routes.INSIGHTS) {
+                HistoryGate(historyLocked) {
+                    com.gitdailer.feature.calls.insights.InsightsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
+                }
+            }
             composable(Routes.STATS) {
                 ProGate(pro) {
                     HistoryGate(historyLocked) {
@@ -385,6 +391,7 @@ private fun Home(tab: Tab, onTab: (Tab) -> Unit, prefill: String?, onPrefillCons
                     Tab.RECENTS -> HistoryGate(historyLocked, padding) {
                         RecentsScreen(padding, onOpenDetails = { nav.navigate(Routes.details(it)) }, onOpenContact = openContact,
                             onAddContact = addContact, onOpenSettings = openSettings, onOpenStats = { nav.navigate(Routes.STATS) },
+                            onOpenInsights = { nav.navigate(Routes.INSIGHTS) },
                             onOpenConversations = { nav.navigate(MemoryRoutes.HOME) },
                             assistantUnread = assistantUnread, onOpenAssistantMessages = { nav.navigate(Routes.ASSISTANT_MESSAGES) })
                     }

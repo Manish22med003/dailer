@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -100,22 +99,29 @@ class OnDeviceAi @Inject constructor(
      * Runs [prompt] on the best ready engine. Returns null instead of throwing, and gives up after
      * [timeoutMs] so a slow phone never blocks the UI path that called it.
      */
-    suspend fun complete(prompt: String, timeoutMs: Long = 8_000): String? {
+    suspend fun complete(prompt: String, timeoutMs: Long = 8_000): String? = try {
         val s = if (_status.value.nano == NanoState.UNKNOWN) refresh() else _status.value
-        val engine = s.active ?: return null
-        return withContext(io) {
-            lock.withLock {
-                withTimeoutOrNull(timeoutMs) {
-                    runCatching {
-                        when (engine) {
-                            AiEngineKind.GEMINI_NANO -> nano.generate(prompt)
-                            AiEngineKind.LOCAL_MODEL -> local.generate(prompt)
-                        }
-                    }.onFailure { AppLog.w("on-device generation failed", it) }.getOrNull()
-                }
-            }?.trim()?.takeIf { it.isNotEmpty() }
-        }
+        when (s.active) {
+            null -> null
+            // The local engine guards itself: one request at a time, never cancelled mid-generation.
+            AiEngineKind.LOCAL_MODEL -> local.generate(prompt, timeoutMs.coerceAtMost(MAX_WAIT_MS))
+            AiEngineKind.GEMINI_NANO -> withContext(io) {
+                // Busy with another request: answer null now (the caller keeps its plain result) instead of queueing.
+                if (!lock.tryLock()) return@withContext null
+                try { withTimeoutOrNull(timeoutMs) { runCatching { nano.generate(prompt) }.onFailure { AppLog.w("nano generation failed", it) }.getOrNull() } }
+                finally { lock.unlock() }
+            }
+        }?.trim()?.takeIf { it.isNotEmpty() }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (t: Throwable) {
+        // An AI failure never takes the app down: the caller shows its plain-code result.
+        AppLog.w("on-device AI failed", t); null
     }
 
-    private companion object { const val KEY_ENABLED = "enabled" }
+    private companion object {
+        const val KEY_ENABLED = "enabled"
+        /** The longest any screen waits for the model. */
+        const val MAX_WAIT_MS = 20_000L
+    }
 }

@@ -43,8 +43,11 @@ object AiWriter {
         return letters.isNotEmpty() && letters.count { it in 'ऀ'..'ॿ' } * 2 >= letters.length
     }
 
-    fun translatePrompt(text: String): String {
-        val to = if (isDevanagari(text)) "English" else "Hindi (Devanagari script)"
+    /** The language a note should be translated into by default: the opposite of the one it is written in. */
+    fun defaultTargetHindi(text: String): Boolean = !isDevanagari(text)
+
+    fun translatePrompt(text: String, toHindi: Boolean = defaultTargetHindi(text)): String {
+        val to = if (toHindi) "Hindi (Devanagari script)" else "English"
         return """
             Translate this note into $to. Keep names, numbers and times as they are. Reply with the translation only.
             Note: $text

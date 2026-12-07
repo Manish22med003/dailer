@@ -41,7 +41,35 @@ object AiSummaries {
      * The summary built without AI, so the card always has an answer: talk time, when you last spoke, how
      * often and when you usually talk, calls that didn't connect, and the latest note. Null with no data.
      */
-    fun basicContactSummary(calls: List<CallLogEntry>, notes: List<String>, now: Long, zone: ZoneId = ZoneId.systemDefault()): String? {
+    fun basicContactSummary(calls: List<CallLogEntry>, notes: List<String>, now: Long, zone: ZoneId = ZoneId.systemDefault()): String? =
+        basicLines(calls, notes, now, zone)?.joinToString(" ")?.takeIf { it.isNotBlank() }
+
+    /** The same plain-code summary as 2–5 short bullets ("• …"), shown instantly by Summarise. */
+    fun basicContactBullets(calls: List<CallLogEntry>, notes: List<String>, now: Long, zone: ZoneId = ZoneId.systemDefault()): String? {
+        val lines = basicLines(calls, notes, now, zone) ?: return null
+        // The first line holds two facts; split it so the list reads as short points.
+        val split = lines.flatMapIndexed { i, l -> if (i == 0 && l.contains(". Last talked")) l.split(Regex("(?<=\\.) (?=Last talked)")) else listOf(l) }
+        return split.take(5).joinToString("\n") { "• " + it.trim().removeSuffix(".") }.takeIf { it.isNotBlank() }
+    }
+
+    /** Asks the model for 3–5 short bullets about [name] (the Summarise card). */
+    fun contactBulletsPrompt(name: String, calls: List<CallLogEntry>, notes: List<String>, now: Long, zone: ZoneId = ZoneId.systemDefault()): String? =
+        contactPrompt(name, calls, notes, now, zone)?.replace(
+            "Write 2 or 3 short sentences that remind the user what matters about $name before calling.",
+            "Write 3 to 5 short bullet points (each line starts with \"- \", under 12 words) that remind the user what matters about $name before calling.",
+        )
+
+    /** Turns model output into "• " bullets: 3–5 kept (2 accepted), preamble and junk dropped. Null when unusable. */
+    fun cleanBullets(raw: String?): String? {
+        val points = raw?.lines()?.map { it.trim() }
+            ?.filter { Regex("^([-*•]|\\d+[.)])\\s+").containsMatchIn(it) }
+            ?.map { it.replace(Regex("^([-*•]|\\d+[.)])\\s+"), "").trim().removeSurrounding("**").removeSuffix(".") }
+            ?.filter { it.length in 3..140 && !it.contains("http", true) && !it.contains('{') && !it.contains('<') }
+            .orEmpty().take(5)
+        return if (points.size >= 2) points.joinToString("\n") { "• $it" } else null
+    }
+
+    private fun basicLines(calls: List<CallLogEntry>, notes: List<String>, now: Long, zone: ZoneId): List<String>? {
         if (calls.isEmpty() && notes.isEmpty()) return null
         val talked = calls.filter { (it.type == CallType.INCOMING || it.type == CallType.OUTGOING) && it.durationSeconds > 0 }
         val lines = mutableListOf<String>()
@@ -74,7 +102,7 @@ object AiSummaries {
         notes.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { n ->
             lines += "Latest note: “${if (n.length > 140) n.take(139).trimEnd() + "…" else n}”"
         }
-        return lines.joinToString(" ").takeIf { it.isNotBlank() }
+        return lines.takeIf { it.isNotEmpty() }
     }
 
     private fun plural(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}s"

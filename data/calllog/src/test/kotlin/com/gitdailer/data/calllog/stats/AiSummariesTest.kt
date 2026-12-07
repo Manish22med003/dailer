@@ -44,4 +44,25 @@ class AiSummariesTest {
         assertNull(AiSummaries.basicContactSummary(emptyList(), emptyList(), now))
         assertEquals("Latest note: “Hi there”", AiSummaries.basicContactSummary(emptyList(), listOf("Hi there"), now))
     }
+
+    @Test fun summariseIsBulletPoints() {
+        val day = 86_400_000L
+        val now = 40 * day
+        val calls = listOf(e(now - day, CallType.OUTGOING, 16 * 60), e(now - 2 * day, CallType.INCOMING, 300), e(now - 3 * day, CallType.INCOMING, 120))
+        val b = AiSummaries.basicContactBullets(calls, listOf("Call back about the flat"), now, ZoneId.of("UTC"))!!
+        val lines = b.lines()
+        assertTrue(b, lines.size in 2..5)
+        assertTrue(b, lines.all { it.startsWith("• ") })
+        assertNull(AiSummaries.basicContactBullets(emptyList(), emptyList(), now))
+        assertTrue(AiSummaries.contactBulletsPrompt("Asha", calls, emptyList(), now, ZoneId.of("UTC"))!!.contains("bullet"))
+    }
+
+    @Test fun cleanBulletsKeepsThreeToFive() {
+        assertEquals("• Promised the invoice by Friday\n• Usually talks in the evening\n• Missed one call this week",
+            AiSummaries.cleanBullets("Here you go:\n- Promised the invoice by Friday\n* Usually talks in the evening\n1. Missed one call this week"))
+        assertEquals(5, AiSummaries.cleanBullets((1..8).joinToString("\n") { "- Point number $it here" })!!.lines().size)
+        assertNull(AiSummaries.cleanBullets("Just one line of text without bullets"))
+        assertNull(AiSummaries.cleanBullets(null))
+        assertNull(AiSummaries.cleanBullets("- see https://x.y\n- {json: 1}"))
+    }
 }

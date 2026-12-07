@@ -5,21 +5,44 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.gitdailer.core.common.AppLog
 import com.google.ai.edge.litertlm.Backend
-import com.google.ai.edge.litertlm.Content
-import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
-import kotlinx.coroutines.flow.takeWhile
+import com.google.ai.edge.litertlm.Content
+import com.google.ai.edge.litertlm.ConversationConfig
+import com.google.ai.edge.litertlm.SamplerConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
  * A small open model (Git Dailer AI = Qwen3 0.6B, 343 MB) downloaded in the app or imported by the
- * user, run with LiteRT-LM on the GPU when possible, else the CPU. Warmed up ahead of use and released when AI is turned off.
+ * user, run with LiteRT-LM on the CPU.
+ *
+ * Crash-proof by design (1.2.0 crashed in `liblitertlm_jni.so` on the async callback thread):
+ *  - Only the synchronous `sendMessage` API is used, so no native callback thread exists to race or to
+ *    call into renamed (R8) Java methods.
+ *  - Every engine operation (load, generate, close) runs on ONE worker thread, so the engine is never
+ *    closed while it is generating, and only one request runs at a time.
+ *  - A request that arrives while another is running gets null at once (the caller shows its plain result).
+ *  - The caller waits up to its timeout; the generation itself is never cancelled mid-way.
+ *  - The engine is closed after 60 s idle, on the same worker thread.
  */
 internal class LocalModelEngine(private val context: Context) {
     private val prefs = context.getSharedPreferences("on_device_ai", Context.MODE_PRIVATE)
     private val dir: File get() = File(context.filesDir, "models").apply { mkdirs() }
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ai-engine").apply { isDaemon = true } }
+    private val dispatcher = worker.asCoroutineDispatcher()
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+    // Touched only on the worker thread.
     private var engine: Engine? = null
+    private var idleClose: Job? = null
 
     fun modelFile(): File? = dir.listFiles()?.firstOrNull { it.isFile && it.extension in EXTENSIONS }
 
@@ -56,48 +79,66 @@ internal class LocalModelEngine(private val context: Context) {
 
     fun delete() { release(); dir.listFiles()?.forEach { it.delete() } }
 
-    @Synchronized
-    fun release() { runCatching { engine?.close() }; engine = null }
+    /** Closes the engine (waits for a running generation to finish first). Never call from the worker thread. */
+    fun release() {
+        runCatching { worker.submit { closeNow() }.get() }.onFailure { AppLog.w("model release", it) }
+    }
 
     /** Loads the model now so the first real request doesn't pay the multi-second load. */
-    @Synchronized
-    fun warmUp() { runCatching { load() }.onFailure { AppLog.w("model warm-up failed", it) } }
+    fun warmUp() {
+        scope.launch { runCatching { load() }.onFailure { AppLog.w("model warm-up failed", it) }; scheduleIdleClose() }
+    }
 
-    @Synchronized
+    private fun closeNow() {
+        idleClose?.cancel(); idleClose = null
+        runCatching { engine?.close() }.onFailure { AppLog.w("model close", it) }
+        engine = null
+    }
+
+    private fun scheduleIdleClose() {
+        idleClose?.cancel()
+        idleClose = scope.launch { delay(IDLE_CLOSE_MS); closeNow() }
+    }
+
     private fun load(): Engine? {
         engine?.let { return it }
         val file = modelFile() ?: return null
-        // The GPU is several times faster where it works; fall back to the CPU on phones where it doesn't.
-        // The flag is cleared before trying and set again only on success, so a native crash in a GPU
-        // driver costs one attempt, never a crash loop.
-        if (prefs.getBoolean(KEY_GPU_OK, true)) {
-            prefs.edit().putBoolean(KEY_GPU_OK, false).commit()
-            runCatching { Engine(config(file, Backend.GPU())).also { it.initialize() } }
-                .onSuccess { prefs.edit().putBoolean(KEY_GPU_OK, true).apply(); engine = it; return it }
-                .onFailure { AppLog.w("gpu backend unavailable, using cpu", it) }
-        }
+        // CPU only: the GPU delegate is the least stable part on mid-range phones.
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
-        return Engine(config(file, Backend.CPU(threadCount = threads))).also { it.initialize(); engine = it }
+        return Engine(EngineConfig(file.path, Backend.CPU(threadCount = threads), maxNumTokens = MAX_TOKENS, cacheDir = context.cacheDir.path))
+            .also { it.initialize(); engine = it }
     }
 
-    private fun config(file: File, backend: Backend) =
-        EngineConfig(file.path, backend, maxNumTokens = MAX_TOKENS, cacheDir = context.cacheDir.path)
-
-    /** Streams the answer and stops after [maxChars], so a rambling model can't hold the user up. */
-    suspend fun generate(prompt: String, maxChars: Int = 1_500): String? {
-        val e = load() ?: return null
-        val out = StringBuilder()
-        e.createConversation().use { conv ->
-            // "/no_think" turns off Qwen3's reasoning mode (ignored by other models); any stray reasoning is stripped.
-            conv.sendMessageAsync(Contents.of(Content.Text("$prompt /no_think")))
-                .takeWhile { out.length < maxChars }
-                .collect { m -> m.contents.contents.filterIsInstance<Content.Text>().forEach { out.append(it.text) } }
+    /**
+     * Answers [prompt], or null when the model is missing, busy with another request, fails, or takes
+     * longer than [timeoutMs] (the generation then finishes in the background and is thrown away).
+     */
+    suspend fun generate(prompt: String, timeoutMs: Long, maxChars: Int = 1_500): String? {
+        if (modelFile() == null) return null
+        if (!busy.compareAndSet(false, true)) return null
+        val job = scope.async {
+            try {
+                idleClose?.cancel()
+                val e = load() ?: return@async null
+                // A fresh conversation per request, closed only after sendMessage has returned.
+                // "/no_think" turns off Qwen3's reasoning mode (ignored by other models).
+                val reply = e.createConversation(ConversationConfig(samplerConfig = SamplerConfig(1, 1.0, 0.0, 0))).use { conv ->
+                    conv.sendMessage("$prompt /no_think").contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
+                }
+                stripReasoning(reply).take(maxChars)
+            } catch (t: Throwable) {
+                AppLog.w("local generation failed", t); null
+            } finally {
+                busy.set(false)
+                scheduleIdleClose()
+            }
         }
-        return stripReasoning(out.toString())
+        // Waiting is cancellable; the job is not cancelled with it (it runs in this engine's own scope).
+        return withTimeoutOrNull(timeoutMs) { job.await() }
     }
 
     companion object {
-        private const val KEY_GPU_OK = "gpu_ok"
+        private const val IDLE_CLOSE_MS = 60_000L
         /** Prompt + answer budget; our prompts are short, and a smaller cache loads and runs faster. */
         private const val MAX_TOKENS = 1_280
         private val EXTENSIONS = setOf("litertlm", "task")

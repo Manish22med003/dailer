@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,11 +31,28 @@ sealed interface AiBrief {
     data object Idle : AiBrief
     data object IdleBasic : AiBrief
     data object Working : AiBrief
-    data class Ready(val text: String, val ai: Boolean = true) : AiBrief
+    /** [refining]: the plain summary is shown while the on-device AI rewrites it in the background. */
+    data class Ready(val text: String, val ai: Boolean = true, val refining: Boolean = false) : AiBrief
     data object Failed : AiBrief
 }
 
 object AiBriefs {
+    /**
+     * Shows the plain-code [basic] bullets at once (marked refining when AI may improve them), then the AI
+     * version if it arrives in time; otherwise the plain one stays. Never throws.
+     */
+    suspend fun runFast(prompt: String?, basic: String?, aiReady: Boolean, emit: (AiBrief) -> Unit, complete: suspend (String) -> String?) {
+        val refine = aiReady && prompt != null
+        emit(if (basic != null) AiBrief.Ready(basic, ai = false, refining = refine) else if (refine) AiBrief.Working else AiBrief.Failed)
+        if (!refine) return
+        val written = runCatching { complete(prompt!!) }.getOrNull()
+        emit(when {
+            written != null -> AiBrief.Ready(written, ai = true)
+            basic != null -> AiBrief.Ready(basic, ai = false)
+            else -> AiBrief.Failed
+        })
+    }
+
     /** Tries the on-device AI with [prompt]; falls back to the plain-code [basic] summary, so the user always gets one. */
     suspend fun run(prompt: String?, basic: String?, complete: suspend (String) -> String?): AiBrief {
         val written = prompt?.let { runCatching { complete(it) }.getOrNull() }
@@ -51,7 +71,7 @@ fun AiBriefCard(brief: AiBrief, onRun: () -> Unit, modifier: Modifier = Modifier
     val colors = DialerTheme.colors
     Column(modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         GroupedSection {
-            Column(Modifier.fillMaxWidth().clickable(enabled = brief != AiBrief.Working, onClick = onRun).padding(16.dp)) {
+            Column(Modifier.fillMaxWidth().clickable(enabled = brief != AiBrief.Working && !(brief is AiBrief.Ready && brief.refining), onClick = onRun).padding(16.dp)) {
                 val basic = brief == AiBrief.IdleBasic || (brief is AiBrief.Ready && !brief.ai)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (basic) DialerIcons.Dashboard else DialerIcons.Sparkle, null, tint = colors.accent)
@@ -78,7 +98,15 @@ fun AiBriefCard(brief: AiBrief, onRun: () -> Unit, modifier: Modifier = Modifier
                     Spacer(Modifier.padding(top = 8.dp))
                     LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent)
                 }
-                if (brief is AiBrief.Ready) {
+                if (brief is AiBrief.Ready && brief.refining) {
+                    // Soft shimmer bar while the on-device AI rewrites the plain bullets.
+                    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "refine")
+                    val a by t.animateFloat(0.25f, 0.9f, androidx.compose.animation.core.infiniteRepeatable(
+                        androidx.compose.animation.core.tween(800), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
+                    Spacer(Modifier.padding(top = 8.dp))
+                    LinearProgressIndicator(Modifier.fillMaxWidth().graphicsLayer { alpha = a }, color = colors.accent, trackColor = colors.accent.copy(alpha = 0.12f))
+                    Text(stringResource(R.string.ai_brief_refining), style = DialerTheme.typography.caption, color = colors.textSecondary, modifier = Modifier.padding(top = 6.dp))
+                } else if (brief is AiBrief.Ready) {
                     Text(stringResource(if (brief.ai) R.string.ai_brief_foot else R.string.ai_brief_foot_basic), style = DialerTheme.typography.caption, color = colors.textSecondary, modifier = Modifier.padding(top = 6.dp))
                 }
             }

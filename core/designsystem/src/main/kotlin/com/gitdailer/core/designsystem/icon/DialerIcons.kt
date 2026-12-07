@@ -60,6 +60,7 @@ object DialerIcons {
     val Share: ImageVector = Icons.Rounded.Share
     val Copy: ImageVector = Icons.Rounded.ContentCopy
     val More: ImageVector = Icons.Rounded.MoreHoriz
+    val MoreVert: ImageVector = Icons.Rounded.MoreVert
     val Settings: ImageVector = Icons.Rounded.Settings
     val Mute: ImageVector = Icons.Rounded.MicOff
     val Mic: ImageVector = Icons.Rounded.Mic

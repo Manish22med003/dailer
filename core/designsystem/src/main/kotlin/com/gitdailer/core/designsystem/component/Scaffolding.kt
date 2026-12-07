@@ -67,7 +67,9 @@ fun LargeTitle(text: String, modifier: Modifier = Modifier, actions: @Composable
             .padding(start = DialerTheme.dimens.gutter, end = 8.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = DialerTheme.typography.display, color = DialerTheme.colors.textPrimary, modifier = Modifier.weight(1f).semantics { heading() })
+        // One line, never wraps; large fonts or many actions ellipsize instead of clipping.
+        Text(text, style = DialerTheme.typography.display, color = DialerTheme.colors.textPrimary, maxLines = 1, softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         actions()
     }
 }

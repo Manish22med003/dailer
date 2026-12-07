@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.gitdailer.core.designsystem.theme.DialerTheme
 
 /**
@@ -30,7 +31,12 @@ import com.gitdailer.core.designsystem.theme.DialerTheme
  * real card in your hand. Uses the gravity sensor only while on screen; still when motion is reduced.
  */
 @Composable
-fun TiltGlass(modifier: Modifier = Modifier, maxDegrees: Float = 7f, content: @Composable BoxScope.() -> Unit) {
+fun TiltGlass(
+    modifier: Modifier = Modifier,
+    maxDegrees: Float = 14f,
+    shape: androidx.compose.ui.graphics.Shape = androidx.compose.foundation.shape.CircleShape,
+    content: @Composable BoxScope.() -> Unit,
+) {
     val reduced = DialerTheme.motion.reduced
     val context = LocalContext.current
     val rawX = remember { mutableFloatStateOf(0f) }
@@ -48,8 +54,9 @@ fun TiltGlass(modifier: Modifier = Modifier, maxDegrees: Float = 7f, content: @C
                     val gx = e.values[0] / SensorManager.GRAVITY_EARTH
                     val gy = e.values[1] / SensorManager.GRAVITY_EARTH
                     val b = base ?: (gx to gy).also { base = it }
-                    rawX.floatValue = (gx - b.first).coerceIn(-1f, 1f)
-                    rawY.floatValue = (gy - b.second).coerceIn(-1f, 1f)
+                    // Everyday tilts move gravity by only 0.1–0.3 g, so amplify them to make the lean clearly visible.
+                    rawX.floatValue = ((gx - b.first) * GAIN).coerceIn(-1f, 1f)
+                    rawY.floatValue = ((gy - b.second) * GAIN).coerceIn(-1f, 1f)
                 }
                 override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
             }
@@ -64,17 +71,27 @@ fun TiltGlass(modifier: Modifier = Modifier, maxDegrees: Float = 7f, content: @C
             .graphicsLayer {
                 rotationY = x.value * maxDegrees
                 rotationX = -y.value * maxDegrees
-                cameraDistance = 14f * density
+                // Parallax: the card drifts a few dp against the tilt.
+                translationX = -x.value * 6.dp.toPx()
+                translationY = y.value * 6.dp.toPx()
+                cameraDistance = 12f * density
+                this.shape = shape
+                clip = true
             }
             .drawWithContent {
                 drawContent()
                 if (!reduced) {
-                    // Sheen: a soft diagonal highlight that slides with the tilt.
-                    val cx = size.width * (0.5f - x.value * 0.6f)
-                    val cy = size.height * (0.5f + y.value * 0.6f)
-                    drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), Offset(cx, cy), size.maxDimension * 0.6f))
+                    // Sheen: a bright highlight that slides across the glass with the tilt, plus a faint rim.
+                    val cx = size.width * (0.5f - x.value * 0.8f)
+                    val cy = size.height * (0.5f + y.value * 0.8f)
+                    drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.08f), Color.Transparent),
+                        Offset(cx, cy), size.maxDimension * 0.55f))
+                    drawRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f), Color.Transparent, Color.White.copy(alpha = 0.10f)),
+                        Offset(cx - size.width, cy - size.height), Offset(cx + size.width, cy + size.height)))
                 }
             },
         content = content,
     )
 }
+
+private const val GAIN = 3f
