@@ -383,4 +383,6 @@
     <string name="dup_plain_name">%1$s: same name but different numbers. Could be one person with two numbers, or two people with the same name.</string>
     <string name="dup_plain_similar">%1$s look alike (a typo, an initial or a label). Check before linking.</string>
     <string name="dup_plain_sure">About %1$d%% sure. Linking keeps every number and email and can be undone.</string>
+    <string name="missed_digest">Evening missed-call digest</string>
+    <string name="missed_digest_sub">At 7 pm, who is still waiting for a call back</string>
 </resources>

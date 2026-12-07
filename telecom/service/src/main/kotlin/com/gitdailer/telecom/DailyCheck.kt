@@ -33,6 +33,7 @@ class DailyCheck @Inject constructor(
     private val settings: SettingsRepository,
     private val notifications: CallNotifications,
     private val intents: CallUiIntents,
+    private val callLog: com.gitdailer.data.calllog.CallLogRepository,
 ) {
     fun schedule(now: ZonedDateTime = ZonedDateTime.now()) {
         var next = now.toLocalDate().atTime(9, 0).atZone(now.zone)
@@ -41,6 +42,51 @@ class DailyCheck @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         runCatching { context.getSystemService(AlarmManager::class.java)?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), pi) }
             .onFailure { AppLog.w("daily check schedule", it) }
+        // Evening digest at 19:00, its own alarm.
+        var evening = now.toLocalDate().atTime(19, 0).atZone(now.zone)
+        if (!evening.isAfter(now)) evening = evening.plusDays(1)
+        val epi = PendingIntent.getBroadcast(context, 7002, Intent(context, DailyCheckReceiver::class.java).setAction(ACTION_EVENING),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        runCatching { context.getSystemService(AlarmManager::class.java)?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, evening.toInstant().toEpochMilli(), epi) }
+            .onFailure { AppLog.w("evening digest schedule", it) }
+    }
+
+    /** "Still waiting for a call back: Mom, Rahul and 1 more". Only when there is someone to call back. */
+    suspend fun evening() {
+        if (!runCatching { settings.behaviourNow().missedDigest }.getOrDefault(true) || !callLog.hasReadPermission()) return
+        val today = LocalDate.now(ZoneId.systemDefault())
+        val prefs = context.getSharedPreferences("daily_check", Context.MODE_PRIVATE)
+        if (prefs.getString("digest_for", null) == today.toString()) return
+        prefs.edit().putString("digest_for", today.toString()).apply()
+        val now = System.currentTimeMillis()
+        val calls = runCatching { callLog.since(now - 2 * 86_400_000L, 2000) }.getOrDefault(emptyList())
+        // Saved contacts and repeat callers only: one-off unknown numbers are mostly sales calls.
+        val waiting = com.gitdailer.data.calllog.stats.SmartInsights.missedDigest(calls, now, hours = 14).filter { it.name != null || it.times >= 2 }
+        if (waiting.isEmpty()) return
+        val names = waiting.map { it.name ?: it.number }
+        val text = when (names.size) {
+            1 -> names[0]
+            2 -> context.getString(R.string.digest_two, names[0], names[1])
+            else -> context.getString(R.string.digest_many, names[0], names[1], names.size - 2)
+        }
+        notifications.ensureChannels()
+        val open = PendingIntent.getActivity(context, 30_100, intents.recents(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val first = waiting.first()
+        val call = PendingIntent.getBroadcast(context, 30_101,
+            Intent(context, CallActionReceiver::class.java).setAction(CallNotifications.ACTION_CALL_BACK).putExtra(CallNotifications.EXTRA_NUMBER, first.number),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(context, CallNotifications.CH_REMINDERS)
+            .setSmallIcon(R.drawable.ic_stat_call)
+            .setContentTitle(context.resources.getQuantityString(R.plurals.digest_title, waiting.size, waiting.size))
+            .setContentText(text)
+            .setContentIntent(open)
+            .addAction(R.drawable.ic_stat_call, context.getString(R.string.digest_call, first.name ?: first.number), call)
+            .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .build()
+        notifications.notifySafely(30_100, n)
     }
 
     suspend fun run() {
@@ -54,6 +100,8 @@ class DailyCheck @Inject constructor(
             temporary.set(key, null)
         }
     }
+
+    companion object { const val ACTION_EVENING = "com.gitdailer.telecom.EVENING_DIGEST" }
 
     private suspend fun birthdays() {
         val today = LocalDate.now(ZoneId.systemDefault())
@@ -88,7 +136,7 @@ class DailyCheckReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         scope.launch {
-            try { check.run() } catch (e: Exception) { AppLog.w("daily check", e) } finally {
+            try { if (intent.action == DailyCheck.ACTION_EVENING) check.evening() else check.run() } catch (e: Exception) { AppLog.w("daily check", e) } finally {
                 check.schedule()
                 pending.finish()
             }

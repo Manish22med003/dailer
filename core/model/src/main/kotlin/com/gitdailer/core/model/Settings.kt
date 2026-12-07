@@ -33,6 +33,8 @@ data class BehaviourSettings(
     val formatNumbers: Boolean = true,
     val groupCallLog: Boolean = true,
     val birthdayReminders: Boolean = true,
+    /** 7 pm notification listing missed callers you haven't called back yet. */
+    val missedDigest: Boolean = true,
     val privateLockScreen: Boolean = false,
     /** Ask for fingerprint, face or screen lock before showing Recents, call details and statistics. */
     val historyLock: Boolean = false,

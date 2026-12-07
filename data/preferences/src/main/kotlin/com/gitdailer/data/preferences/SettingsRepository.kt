@@ -90,6 +90,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.formatNumbers] = n.formatNumbers
         p[K.groupLog] = n.groupCallLog
         p[K.birthdays] = n.birthdayReminders
+        p[K.missedDigest] = n.missedDigest
         p[K.privateLock] = n.privateLockScreen
         p[K.historyLock] = n.historyLock
         p[K.announce] = n.announceCallers
@@ -161,6 +162,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val formatNumbers = booleanPreferencesKey("format_numbers")
         val groupLog = booleanPreferencesKey("group_log")
         val birthdays = booleanPreferencesKey("birthdays")
+        val missedDigest = booleanPreferencesKey("missed_digest")
         val privateLock = booleanPreferencesKey("private_lock")
         val floatingCall = booleanPreferencesKey("floating_call")
         val historyLock = booleanPreferencesKey("history_lock")
@@ -222,6 +224,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             formatNumbers = this[K.formatNumbers] ?: d.formatNumbers,
             groupCallLog = this[K.groupLog] ?: d.groupCallLog,
             birthdayReminders = this[K.birthdays] ?: d.birthdayReminders,
+            missedDigest = this[K.missedDigest] ?: d.missedDigest,
             privateLockScreen = this[K.privateLock] ?: d.privateLockScreen,
             historyLock = this[K.historyLock] ?: d.historyLock,
             announceCallers = this[K.announce] ?: d.announceCallers,

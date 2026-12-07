@@ -266,6 +266,9 @@ internal fun CallingPage(onBack: () -> Unit) {
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.birthday_reminders), b.birthdayReminders, { v -> vm.behaviour { it.copy(birthdayReminders = v) } },
                     icon = DialerIcons.Cake, iconTint = SettingsRed)
+                RowSeparator(inset = 60.dp)
+                SettingsToggleRow(stringResource(R.string.missed_digest), b.missedDigest, { v -> vm.behaviour { it.copy(missedDigest = v) } },
+                    icon = DialerIcons.Missed, iconTint = SettingsRed, subtitle = stringResource(R.string.missed_digest_sub))
             }
         }
         item { Spacer(Modifier.height(20.dp)) }

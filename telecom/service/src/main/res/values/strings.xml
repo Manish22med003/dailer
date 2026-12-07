@@ -67,4 +67,11 @@
         <item>Driving. Call you soon.</item>
         <item>Please text me.</item>
     </string-array>
+    <string name="digest_two">%1$s and %2$s</string>
+    <string name="digest_many">%1$s, %2$s and %3$d more</string>
+    <string name="digest_call">Call %1$s</string>
+    <plurals name="digest_title">
+        <item quantity="one">%d person is waiting for a call back</item>
+        <item quantity="other">%d people are waiting for a call back</item>
+    </plurals>
 </resources>
