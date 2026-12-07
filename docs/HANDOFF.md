@@ -6,7 +6,14 @@ Owner tested 1.2.0 (7) signed on the OnePlus MT2111 (Android 14) on 2026-12-07. 
 
 **Passed (don't touch):** 1, 3, 4, 6, 7 (search, contact icons, star, My details page, Smart features list), 15 Ask about contact,
 16 smart search, 17 inbox summaries, 18 calendar status, 19 spam reasons, 20 duplicates, 21 7 pm digest, 22 assistant restyle,
-25 swipe call/message, 26 voice commands, 28 timeline, 30 focus modes. Not yet tested by owner: 23 tilt photo, 24 pulse + Reply.
+25 swipe call/message, 26 voice commands, 28 timeline, 30 focus modes, 24 Reply action on the incoming-call notification.
+
+**Also broken (owner, 2026-12-07):**
+- **23 Tilt glass contact photo**: owner sees no effect on a contact with a photo. Check it is wired (sensor listener registered,
+  not disabled by reduce-motion or a power-saver check), make the effect clearly visible (a few dp parallax plus a light sheen), and also
+  show a subtle one-time hint the first time ("tilt your phone").
+- **24 Ringing pulse**: the pulse visualiser doesn't show on an incoming call (the Reply action does). Make sure it renders on our in-call /
+  incoming screen (InCallService UI) on Android 14 OnePlus, including when the screen is locked.
 
 **P0: crashes (fix first)**
 - **12 Note Tidy and 13 Translate crash the app**: native SIGSEGV (null pointer) in `liblitertlm_jni.so` on `callback_thread`, during
