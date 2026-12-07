@@ -8,6 +8,7 @@ import android.provider.CallLog
 import android.provider.ContactsContract
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import com.gitdailer.phone.dismissAppCallsAsk
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -118,10 +119,10 @@ class PlayScreenshots {
             compose.mainClock.advanceTimeBy(1_000); save("03-contact")
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }
             compose.onNodeWithContentDescription("Recents").performClick(); compose.waitForIdle()
-            compose.onNodeWithContentDescription("Call statistics").performClick(); waitText("Talk time")
+            run { compose.dismissAppCallsAsk(); compose.onNodeWithContentDescription("More options").performClick(); compose.waitForIdle(); compose.onNodeWithText("Call statistics").performClick() }; waitText("Talk time")
             save("05-statistics")
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
-            compose.onAllNodesWithContentDescription("Settings")[0].performClick(); waitText("Spam & protection")
+            run { compose.dismissAppCallsAsk(); compose.onNodeWithContentDescription("More options").performClick(); compose.waitForIdle(); compose.onNodeWithText("Settings").performClick() }; waitText("Spam & protection")
             compose.onNodeWithText("Spam & protection").performClick(); compose.waitForIdle(); save("06-protection")
 
             // A demo call in the app's call state, then the in-call screen.
@@ -140,4 +141,5 @@ class PlayScreenshots {
             waitText("Asha Rao"); save("04-in-call")
         }
     }
+
 }

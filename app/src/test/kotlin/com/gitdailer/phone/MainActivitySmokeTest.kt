@@ -55,7 +55,7 @@ class MainActivitySmokeTest {
         if (compose.onAllNodesWithText("Not now").fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithText("Not now").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Recents").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Recents").performClick()
-        compose.onAllNodesWithContentDescription("Settings")[0].performClick()
+        run { compose.dismissAppCallsAsk(); compose.onNodeWithContentDescription("More options").performClick(); compose.waitForIdle(); compose.onNodeWithText("Settings").performClick() }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Appearance").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
 
@@ -79,4 +79,5 @@ class MainActivitySmokeTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Diagnostics").fetchSemanticsNodes().isNotEmpty() }
         listOf("Permissions", "Diagnostics", "About", "Open-source licences").forEach { visit(it, home = "Diagnostics") }
     }
+
 }

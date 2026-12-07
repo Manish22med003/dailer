@@ -62,7 +62,7 @@ open class ScreenshotCapture {
             compose.onNodeWithContentDescription("Contacts").performClick(); compose.waitForIdle(); save("3-contacts")
             compose.onNodeWithContentDescription("Favourites").performClick(); compose.waitForIdle(); save("4-favourites")
             compose.onNodeWithContentDescription("Recents").performClick(); compose.waitForIdle()
-            compose.onAllNodesWithContentDescription("Settings")[0].performClick(); compose.waitForIdle(); save("5-settings")
+            run { compose.dismissAppCallsAsk(); compose.onNodeWithContentDescription("More options").performClick(); compose.waitForIdle(); compose.onNodeWithText("Settings").performClick() }; compose.waitForIdle(); save("5-settings")
             compose.onNodeWithText("Appearance").performClick(); compose.waitForIdle(); save("6-appearance")
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
             compose.onNodeWithText("Smart features").performClick(); compose.waitForIdle(); save("6b-smart")
@@ -131,7 +131,7 @@ open class ScreenshotCapture {
         ActivityScenario.launch(MainActivity::class.java).use {
             skipOnboarding()
             compose.onNodeWithContentDescription("Recents").performClick(); compose.waitForIdle()
-            compose.onNodeWithContentDescription("Call statistics").performClick()
+            run { compose.dismissAppCallsAsk(); compose.onNodeWithContentDescription("More options").performClick(); compose.waitForIdle(); compose.onNodeWithText("Call statistics").performClick() }
             compose.waitUntil(5_000) { compose.onAllNodesWithText("Talk time").fetchSemanticsNodes().isNotEmpty() }
             compose.waitForIdle(); save("7-stats-week")
             compose.onNodeWithText("Month").performClick(); compose.waitForIdle(); save("8-stats-month")
@@ -149,4 +149,5 @@ open class ScreenshotCapture {
 @Config(sdk = [35], qualifiers = "w360dp-h740dp-xhdpi")
 class ScreenshotCaptureSmall : ScreenshotCapture() {
     override val suffix = "small"
+
 }
