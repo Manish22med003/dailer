@@ -137,7 +137,12 @@ fun RecentsScreen(
     LaunchedEffect(Unit) { vm.loadBirthdays() }
     fun call(r: RecentRow) {
         when {
-            r.isOtherApp -> if (!vm.openOtherApp(r)) Toast.makeText(context, R.string.app_call_open_failed, Toast.LENGTH_SHORT).show()
+            r.isOtherApp -> when (vm.callBackOtherApp(r)) {
+                com.gitdailer.data.local.AppCallLinks.CallBack.CALLED -> Unit
+                com.gitdailer.data.local.AppCallLinks.CallBack.OPENED ->
+                    Toast.makeText(context, context.getString(R.string.app_call_open_to_call_back, r.appLabel.orEmpty()), Toast.LENGTH_LONG).show()
+                com.gitdailer.data.local.AppCallLinks.CallBack.FAILED -> Toast.makeText(context, R.string.app_call_open_failed, Toast.LENGTH_SHORT).show()
+            }
             !r.isPrivate -> launcher.call(CallRequest(r.number, r.contact?.lookupKey))
         }
     }
@@ -261,7 +266,9 @@ fun RecentsScreen(
 
     menuFor?.takeIf { it.isOtherApp }?.let { r ->
         ActionSheet(r.title, r.appLabel, listOf(
-            SheetAction(stringResource(R.string.app_call_open, r.appLabel.orEmpty()), DialerIcons.Phone) { call(r) },
+            SheetAction(stringResource(R.string.app_call_open, r.appLabel.orEmpty()), DialerIcons.Phone) {
+                if (!vm.openOtherApp(r)) Toast.makeText(context, R.string.app_call_open_failed, Toast.LENGTH_SHORT).show()
+            },
             SheetAction(stringResource(R.string.delete_from_history), DialerIcons.Delete, destructive = true) { vm.removeOtherApp(r) },
         )) { menuFor = null }
     }
@@ -353,7 +360,7 @@ private fun RecentRowItem(r: RecentRow, onCall: () -> Unit, onInfo: () -> Unit, 
         onClick = if (r.isPrivate) onInfo else onCall,
         onLongClick = onLongPress,
         onClickLabel = when {
-            r.isOtherApp -> stringResource(R.string.app_call_open, r.appLabel.orEmpty())
+            r.isOtherApp -> stringResource(R.string.app_call_back_on, r.appLabel.orEmpty())
             r.isPrivate -> stringResource(R.string.details)
             else -> stringResource(R.string.call_number, r.title)
         },

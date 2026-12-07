@@ -211,6 +211,11 @@ class RecentsViewModel @Inject constructor(
     /** Opens the other app (its chat when the notification link is still alive). */
     fun openOtherApp(r: RecentRow): Boolean = r.appPackage?.let { com.gitdailer.data.local.AppCallLinks.open(context, it, r.appNotificationKey) } ?: false
 
+    /** Tap: call back in that app (saved contact's call row), else open its chat/app. */
+    fun callBackOtherApp(r: RecentRow): com.gitdailer.data.local.AppCallLinks.CallBack =
+        r.appPackage?.let { com.gitdailer.data.local.AppCallLinks.callBack(context, it, r.contact?.lookupKey, r.title, r.appNotificationKey) }
+            ?: com.gitdailer.data.local.AppCallLinks.CallBack.FAILED
+
     fun removeOtherApp(r: RecentRow) { viewModelScope.launch { appCalls.delete(r.appCallId) } }
 
     fun onVisible() {
