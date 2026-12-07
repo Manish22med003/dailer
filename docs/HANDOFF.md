@@ -40,8 +40,11 @@ Owner tested 1.2.0 (7) signed on the OnePlus MT2111 (Android 14) on 2026-12-07. 
   Meet, Signal or Telegram post an incoming-call or missed-call notification, save an entry (app, name/title, time, missed or incoming)
   in our own Room table. Nothing leaves the phone.
 - Recents shows them merged, with the app's icon badge; tap → open that app (chat deep link when the notification has a contentIntent).
-- Settings → Recents → "Calls from other apps": a master switch (OFF by default) plus a switch per app. Turning it on explains what is
-  read, then opens the system Notification access screen. Turning it off deletes the saved entries.
+- **Owner decision: ON by default.** Android still needs the user to grant Notification access, so: a friendly one-screen ask at
+  first launch after the update (and in onboarding for new users): what is read, nothing leaves the phone, [Allow] opens the system
+  Notification access screen, [Not now] skips (ask again only from Settings, never nag). Once granted, all apps are on.
+- Settings → Recents → "Calls from other apps": master switch plus one switch per app (all ON). Turning one off deletes its saved entries.
+- Apps (owner chose all): WhatsApp, WhatsApp Business, Microsoft Teams, Google Meet, Signal, Telegram.
 - Limits to state in the UI: only calls that rang on this phone after you turn it on; outgoing calls and call length aren't available.
 - This is a new permission (BIND_NOTIFICATION_LISTENER_SERVICE service); list it in READY. The owner must update Data safety
   (PDF Office) before upload: "App activity / Other actions": collected, optional, on-device only, not shared.
