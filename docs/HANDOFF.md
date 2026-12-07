@@ -147,6 +147,10 @@ Owner picked all of these (one build):
    - **Needs before shipping:** owner OK on the Data safety change (phone numbers marked spam are shared with the GIANT ROCK server,
      anonymously, optional), the privacy page updated, and a "Share my spam reports" switch (on only after consent).
 
+**Plan placement (owner, 2026-12-07):** FREE for everyone: other-app calls in Recents, all widgets, 7 pm digest (no Pro check in 1.2.1).
+PRO (free first year, then ₹299/yr; included in AI Assistant): scam shield, family mode, caller "why" card, busy smart replies, plus all
+AI features as before. Gate these behind the existing Pro check in 1.3.
+
 ## 1.3 also: Git Dailer + Kove "together" (owner approved ALL on 2026-12-07; ships with Git Dailer 1.3 + Kove 1.0.3)
 
 Rules: each app works fully alone; extras only when both are installed; no code moves between repos; nothing leaves the phone.
