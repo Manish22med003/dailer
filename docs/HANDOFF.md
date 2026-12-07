@@ -1,4 +1,29 @@
-# ✅ READY: 1.2.1 (8) REBUILT with the device-test fixes, items 1–7 (cloud session, 2026-12-07)
+# ✅ READY: 1.2.1 (8) THIRD build: second device test items A, B, C (cloud session, 2026-12-07)
+
+Still **versionCode 8 / 1.2.1** (wear 100008). Replaces the files in `release/1.2.1-8/`. **Not tested on a device.**
+The desktop's "▶▶ NOW: 1.2.1 (8) second device test" section (commit 163e163) had **not reached origin** when this was built
+(the desktop push was probably rejected because the branch had moved: run `git pull` then push again). Items follow the owner's forwarded text.
+
+- **A. WhatsApp/Teams call detection without the wording.** Any `category=call` notification from the six apps is a call:
+  full-screen or `android.callType` 1 = **incoming**, otherwise **outgoing**; missed = `missed_call` category or missed wording (as before).
+  Name = title, else the CallStyle call person, else **"Unknown"** (never "WhatsApp"). An answered call's "ongoing" notification, reposted
+  while you talk, merges into the same call (sliding 3-minute window), so it never becomes a second entry.
+  **INFO logs, tag `GitDailer`, for call notifications only** (package, category, callType, full-screen, whether title/person/text exist, result;
+  never names, numbers or text): `adb logcat -s GitDailer:I` while making/receiving a WhatsApp call.
+- **B. Database: the first build's v5 is untouched.** `MIGRATION_4_5` and `schemas/.../5.json` are restored byte-for-byte to the first
+  1.2.1 (8) build. The `outgoing` column comes from a **new `MIGRATION_5_6` (DB v6)**, `ALTER TABLE app_calls ADD COLUMN outgoing … DEFAULT 0`.
+  Tested: 4→5→6, and a v5 database from the first build keeps its rows. Rule written into the code: shipped/installed migrations are never edited.
+- **C. Real reason when an assistant call is refused** (was "Assistant calling isn't set up yet" for every refusal: the app threw the server's
+  error body away and treated any non-401 code as "not set up"). Now: **outside 9 am–9 pm** (phone time) Send is greyed out with
+  "Your assistant calls people only between 9 am and 9 pm."; spam/DND number; invalid number; not active; out of minutes; try again; no internet.
+  The server's reason is read from the error body (`error`, `reason` or `code`, e.g. `outside_hours`, `spam_number`, `invalid_number`,
+  `not_active`, `paused_no_minutes`, `rate_limited`, `not_set_up`); without one, 401 sign in, 402/403 not active, 400/422 invalid number,
+  404/501 not set up, other codes try again, no connection = no internet. **Desktop: please check these names match the server.**
+
+- `testDebugUnitTest` + `lintDebug` green: **377 tests, 0 failures** (new: category=call detection, caller name/Unknown, ongoing merge, 5→6 migration with first-build rows, refusal reasons, 9–9 hours).
+- Checked: versionCode 8 / 1.2.1; **`aapt2 dump permissions` identical to 1.2.0 (7)**; no new manifest entries. Same five files in `release/1.2.1-8/` (unsigned; sign on the PC).
+
+# (SUPERSEDED by the third build above) READY: 1.2.1 (8) REBUILT with the device-test fixes, items 1–7 (cloud session, 2026-12-07)
 
 Still **versionCode 8 / 1.2.1** (wear 100008): 8 was never uploaded. This rebuild replaces the files in `release/1.2.1-8/`.
 The "▶▶ NOW: 1.2.1 (8) DEVICE TEST RESULTS" section was not on origin when this was built, so items follow the list the owner forwarded.
