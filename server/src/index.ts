@@ -112,6 +112,12 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
       return json({
         number: u.number, status,
         minutes_left: unlimited ? 9999 : Math.max(0, allowance(env, u) - u.minutes_used),
+        // For the app's minutes card: credited = included this month + packs bought; used includes inbound and outbound calls.
+        minutes_unlimited: unlimited,
+        minutes_included: Number(env.INCLUDED_MINUTES || "100"),
+        minutes_bonus: u.bonus_minutes ?? 0,
+        minutes_total: allowance(env, u),
+        minutes_used: u.minutes_used,
         renews_at: g?.assistant_until ?? u.paid_until,
         sales_open: (await configValue(env, "sales_open")) === "true",
         pro_until: g?.pro_until ?? null,
