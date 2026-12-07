@@ -234,7 +234,8 @@
     <string name="bday_tomorrow">🎂 %1$s\'s birthday is tomorrow</string>
     <string name="bday_in_days">🎂 %1$s\'s birthday is in %2$d days</string>
     <string name="bday_send">Wish</string>
-    <string name="app_call_open">Open in %1$s</string>
+    <string name="app_call_open">Open %1$s</string>
+    <string name="app_call_open_in">Open in %1$s</string>
     <string name="app_call_back_on">Call back on %1$s</string>
     <string name="app_call_open_to_call_back">Open %1$s to call back</string>
     <string name="app_call_open_failed">Couldn\'t open that app</string>

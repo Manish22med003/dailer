@@ -1,0 +1,8 @@
+# Baseline profile for Git Dailer's own code (1.2.1 (8), item E: speed only, no behaviour change).
+# Android compiles these classes ahead of time at install (Play) or via ProfileInstaller (sideloaded),
+# instead of interpreting them on first use: faster cold start and smoother first open of every tab.
+# Compose, Material, Room, Lifecycle etc. already ship their own profiles inside their libraries.
+# R8 rewrites these rules to the obfuscated names when the release is built.
+HSPLcom/gitdailer/**;->**(**)**
+# Coroutines/Flow run every screen's state and do not ship a profile of their own.
+HSPLkotlinx/coroutines/**;->**(**)**

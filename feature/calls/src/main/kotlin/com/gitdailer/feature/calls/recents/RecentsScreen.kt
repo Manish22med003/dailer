@@ -266,7 +266,7 @@ fun RecentsScreen(
 
     menuFor?.takeIf { it.isOtherApp }?.let { r ->
         ActionSheet(r.title, r.appLabel, listOf(
-            SheetAction(stringResource(R.string.app_call_open, r.appLabel.orEmpty()), DialerIcons.Phone) {
+            SheetAction(stringResource(R.string.app_call_open_in, r.appLabel.orEmpty()), DialerIcons.Phone) {
                 if (!vm.openOtherApp(r)) Toast.makeText(context, R.string.app_call_open_failed, Toast.LENGTH_SHORT).show()
             },
             SheetAction(stringResource(R.string.delete_from_history), DialerIcons.Delete, destructive = true) { vm.removeOtherApp(r) },
