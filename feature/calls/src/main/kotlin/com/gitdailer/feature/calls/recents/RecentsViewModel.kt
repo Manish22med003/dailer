@@ -51,6 +51,8 @@ data class RecentRow(
     val date: Long,
     /** Name of the calling app ("WhatsApp") when the call didn't go through a SIM. */
     val appLabel: String? = null,
+    /** Talk time across the group, for searches like "longer than 10 min". */
+    val talkSeconds: Long = 0,
 )
 
 sealed interface RecentFilter {
@@ -118,7 +120,11 @@ class RecentsViewModel @Inject constructor(
                 RecentFilter.Unknown -> r.contact == null && r.appLabel == null
                 is RecentFilter.Sim -> r.sim?.key == f.key
             }
-        }.filter { r -> q.isBlank() || r.title.contains(q, ignoreCase = true) || r.number.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "\u0000" }) }
+        }.let { rows ->
+            val smart = com.gitdailer.data.calllog.stats.RecentsSearch.parse(q, System.currentTimeMillis())
+            if (smart != null) rows.filter { r -> smart.matches(r.title, r.number, r.type, r.date, r.talkSeconds, r.contact != null) }
+            else rows.filter { r -> q.isBlank() || r.title.contains(q, ignoreCase = true) || r.number.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "\u0000" }) }
+        }
         RecentsUiState(
             loading = false,
             hasPermission = callLog.hasReadPermission(),
@@ -171,6 +177,7 @@ class RecentsViewModel @Inject constructor(
             key = "g" + e.id, ids = g.ids, title = title, number = e.number, isPrivate = e.isPrivate,
             type = e.type, count = g.count, subtitle = subtitle, time = Formatters.relativeDay(context, e.date),
             sim = sim, contact = contact, colorKey = contact?.lookupKey ?: e.number, isVideo = e.isVideo, date = e.date,
+            talkSeconds = g.entries.sumOf { it.durationSeconds },
             appLabel = if (sim == null) (sources.sourceOf(e.phoneAccountComponent, e.phoneAccountId) as? com.gitdailer.data.sim.CallSource.App)?.label else null,
         )
     }

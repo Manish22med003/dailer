@@ -93,6 +93,24 @@ class ContactDetailViewModel @Inject constructor(
         done(out ?: plain, out != null)
     }
 
+    /**
+     * "Ask about this contact": counts, talk time and dates are answered in plain code; questions about
+     * notes go to the on-device AI with the notes as its only source. [done] gets the answer (null: not
+     * understood and no AI) and whether AI wrote it.
+     */
+    fun ask(question: String, done: (String?, Boolean) -> Unit) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+        val s = state.value
+        val name = s.contact?.displayName ?: return@launch
+        val now = System.currentTimeMillis()
+        val plain = com.gitdailer.data.calllog.stats.ContactAsk.answer(question, name, s.allCalls, now)
+        val result: Pair<String?, Boolean> = if (plain != null) plain to false else {
+            val prompt = com.gitdailer.data.calllog.stats.ContactAsk.prompt(question, name, s.allCalls, s.notes.sortedByDescending { it.updatedAt }.map { it.text }, now)
+            val ai = prompt?.let { com.gitdailer.data.calllog.stats.AiSummaries.clean(runCatching { this@ContactDetailViewModel.ai.complete(it, timeoutMs = 25_000) }.getOrNull(), max = 400) }
+            ai to (ai != null)
+        }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { done(result.first, result.second) }
+    }
+
     /** When this contact will be deleted automatically, or null to keep it. */
     val expiresAt: StateFlow<Long?> = temporary.expiry.map { it[lookupKey] }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

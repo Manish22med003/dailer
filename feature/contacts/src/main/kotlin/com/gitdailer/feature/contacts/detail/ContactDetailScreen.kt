@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -286,6 +288,7 @@ fun ContactDetailScreen(
             }
             if (aiBrief != com.gitdailer.core.ui.AiBrief.Unavailable && (s.notes.isNotEmpty() || s.allCalls.isNotEmpty())) {
                 item(key = "ai_brief") { com.gitdailer.core.ui.AiBriefCard(aiBrief, vm::summarise) }
+                item(key = "ask") { AskCard(s.contact?.displayName.orEmpty(), vm::ask) }
             }
             item { SectionHeader(stringResource(R.string.private_notes)) { BareIconButton(DialerIcons.Add, stringResource(R.string.add_private_note), { newNote = true }) } }
             item {
@@ -581,3 +584,50 @@ object EventDates {
     }
 }
 
+
+/** "Ask about Mom": a question box with a few starters; plain-code answers, AI only for notes. */
+@Composable
+private fun AskCard(name: String, onAsk: (String, (String?, Boolean) -> Unit) -> Unit) {
+    val colors = DialerTheme.colors
+    var question by rememberSaveable { mutableStateOf("") }
+    var answer by remember { mutableStateOf<Pair<String?, Boolean>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val notUnderstood = stringResource(R.string.ask_not_understood)
+    fun go(q: String) {
+        if (q.isBlank() || busy) return
+        question = q; busy = true; answer = null
+        onAsk(q.trim()) { a, ai -> answer = (a ?: notUnderstood) to ai; busy = false }
+    }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        GroupedSection {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(DialerIcons.Search, null, tint = colors.accent)
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.ask_title, name), style = DialerTheme.typography.bodyStrong, color = colors.accent)
+                }
+                OutlinedTextField(
+                    question, { question = it }, singleLine = true,
+                    placeholder = { Text(stringResource(R.string.ask_hint)) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { go(question) }),
+                    trailingIcon = { BareIconButton(DialerIcons.Sparkle, stringResource(R.string.ask_go), onClick = { go(question) }) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(R.string.ask_s_last, R.string.ask_s_time, R.string.ask_s_missed, R.string.ask_s_notes).forEach { id ->
+                        val t = stringResource(id)
+                        com.gitdailer.core.designsystem.component.PillButton(t, { go(t) },
+                            style = com.gitdailer.core.designsystem.component.PillStyle.Soft,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
+                    }
+                }
+                if (busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 10.dp), color = colors.accent)
+                answer?.let { (text, ai) ->
+                    Text(text.orEmpty(), style = DialerTheme.typography.body, color = colors.textPrimary, modifier = Modifier.padding(top = 10.dp))
+                    Text(stringResource(if (ai) R.string.ask_foot_ai else R.string.ask_foot_basic), style = DialerTheme.typography.caption, color = colors.textSecondary, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }
+}

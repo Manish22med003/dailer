@@ -246,6 +246,18 @@ internal fun SmartPage(onBack: () -> Unit) {
 }
 
 private val AI_FEATURES = listOf(
+    R.string.aif_insights to R.string.aif_insights_where,
+    R.string.aif_health to R.string.aif_health_where,
+    R.string.aif_quiet to R.string.aif_quiet_where,
+    R.string.aif_promises to R.string.aif_promises_where,
+    R.string.aif_missed_draft to R.string.aif_missed_draft_where,
+    R.string.aif_tidy to R.string.aif_tidy_where,
+    R.string.aif_translate to R.string.aif_translate_where,
+    R.string.aif_birthday to R.string.aif_birthday_where,
+    R.string.aif_contact_ask to R.string.aif_contact_ask_where,
+    R.string.aif_search to R.string.aif_search_where,
+    R.string.aif_oneline to R.string.aif_oneline_where,
+    R.string.aif_purpose to R.string.aif_purpose_where,
     R.string.aif_summary to R.string.aif_summary_where,
     R.string.aif_wrapped to R.string.aif_wrapped_where,
     R.string.aif_replies to R.string.aif_replies_where,
