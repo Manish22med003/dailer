@@ -1,5 +1,9 @@
 package com.gitdailer.feature.calls.stats
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -545,6 +549,78 @@ private fun WrappedCard(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: Str
         } else {
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.wrapped_tap), style = DialerTheme.typography.footnote, color = white.copy(alpha = 0.8f))
+        }
+        Spacer(Modifier.height(12.dp))
+        var story by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+        com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.story_play), { story = true },
+            icon = DialerIcons.Sparkle, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+        if (story) YearStory(w, aiLine) { story = false }
+    }
+}
+
+/** One slide: a big number that counts up, and a line under it. */
+private data class Slide(val value: Long, val unit: String, val line: String)
+
+/**
+ * The year as a story: full-screen slides that advance on their own (tap right for next, left for back),
+ * with progress bars on top, numbers that count up and a slowly shifting gradient. Still when motion is reduced.
+ */
+@Composable
+private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: String?, onClose: () -> Unit) {
+    val reduced = DialerTheme.motion.reduced
+    val slides = buildList {
+        add(Slide(w.calls.toLong(), stringResource(R.string.story_calls_unit), stringResource(R.string.story_calls, w.year)))
+        add(Slide(w.talkSeconds / 3600, stringResource(R.string.story_hours_unit), stringResource(R.string.story_hours, (w.talkSeconds % 3600) / 60)))
+        add(Slide(w.people.toLong(), stringResource(R.string.story_people_unit), if (w.newPeople > 0) stringResource(R.string.story_people_new, w.newPeople) else stringResource(R.string.story_people)))
+        w.topPerson?.let { add(Slide(it.seconds / 60, stringResource(R.string.story_min_unit), stringResource(R.string.story_top, it.label))) }
+        w.longestWith?.let { add(Slide(w.longestSeconds / 60, stringResource(R.string.story_min_unit), stringResource(R.string.story_longest, it))) }
+        if (w.busiestDayCalls > 0) add(Slide(w.busiestDayCalls.toLong(), stringResource(R.string.story_calls_unit), stringResource(R.string.story_busiest)))
+        aiLine?.let { add(Slide(-1, "", it)) }
+    }
+    var index by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    val progress = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(index) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, androidx.compose.animation.core.tween(5000, easing = androidx.compose.animation.core.LinearEasing))
+        if (index < slides.lastIndex) index++ else onClose()
+    }
+    val hue = if (reduced) 0f else androidx.compose.animation.core.rememberInfiniteTransition(label = "hue").animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(9000), androidx.compose.animation.core.RepeatMode.Reverse), label = "h").value
+    val palettes = listOf(0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF375F, 0xFFFF9F0A, 0xFF30D158, 0xFF0A84FF).map { androidx.compose.ui.graphics.Color(it) }
+    val a = palettes[index % palettes.size]; val b = palettes[(index + 1) % palettes.size]
+    androidx.compose.ui.window.Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize()
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, androidx.compose.ui.graphics.lerp(a, b, 0.5f + hue / 2), b)))
+                .pointerInput(index) {
+                    detectTapGestures { o -> if (o.x < size.width / 3) { if (index > 0) index-- } else if (index < slides.lastIndex) index++ else onClose() }
+                },
+        ) {
+            val white = androidx.compose.ui.graphics.Color.White
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 40.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                slides.indices.forEach { i ->
+                    val f = when { i < index -> 1f; i == index -> progress.value; else -> 0f }
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f).height(3.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp)).background(white.copy(alpha = 0.3f))) {
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(f).height(3.dp).background(white))
+                    }
+                }
+            }
+            val slide = slides[index]
+            Column(Modifier.align(androidx.compose.ui.Alignment.Center).padding(32.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                if (slide.value >= 0) {
+                    val shown = androidx.compose.runtime.remember(index) { androidx.compose.animation.core.Animatable(if (reduced) slide.value.toFloat() else 0f) }
+                    androidx.compose.runtime.LaunchedEffect(index) { shown.animateTo(slide.value.toFloat(), androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+                    Text(shown.value.toLong().toString(), color = white, fontSize = 96.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
+                    Text(slide.unit, style = DialerTheme.typography.title, color = white.copy(alpha = 0.9f))
+                    Spacer(Modifier.height(18.dp))
+                } else {
+                    Icon(DialerIcons.Sparkle, stringResource(R.string.ask_on_device_ai), tint = white, modifier = Modifier.size(40.dp))
+                    Spacer(Modifier.height(16.dp))
+                }
+                Text(slide.line, style = DialerTheme.typography.title, color = white, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            Text(stringResource(R.string.story_foot, w.year), style = DialerTheme.typography.footnote, color = white.copy(alpha = 0.75f),
+                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(32.dp))
         }
     }
 }

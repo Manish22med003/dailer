@@ -268,4 +268,17 @@
     <string name="voice_no_match">No contact called “%1$s”</string>
     <string name="voice_unavailable">Voice input isn’t available on this phone</string>
     <string name="swipe_message">Message</string>
+    <string name="story_play">Play your year</string>
+    <string name="story_calls_unit">calls</string>
+    <string name="story_calls">That’s how many calls you had in %1$d.</string>
+    <string name="story_hours_unit">hours</string>
+    <string name="story_hours">and %1$d minutes of talking.</string>
+    <string name="story_people_unit">people</string>
+    <string name="story_people">you talked to.</string>
+    <string name="story_people_new">you talked to, %1$d of them new.</string>
+    <string name="story_min_unit">minutes</string>
+    <string name="story_top">with %1$s, your most-talked-to person.</string>
+    <string name="story_longest">Your longest call, with %1$s.</string>
+    <string name="story_busiest">on your busiest day.</string>
+    <string name="story_foot">Your %1$d in calls · made on this phone</string>
 </resources>
