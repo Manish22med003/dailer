@@ -114,7 +114,24 @@ class CallNotifications @Inject constructor(
                 b.addAction(R.drawable.ic_stat_call_end, context.getString(R.string.action_hang_up), hangup)
             }
         }
+        // Reply with a message: preset texts as RemoteInput choices, so a paired watch shows them as quick replies.
+        if (incoming) b.addAction(replyAction(call.id))
         return b.build()
+    }
+
+    private fun replyAction(callId: String): NotificationCompat.Action {
+        val i = Intent(context, CallActionReceiver::class.java).setAction(ACTION_REPLY).putExtra(EXTRA_CALL_ID, callId)
+        val pi = PendingIntent.getBroadcast(context, (ACTION_REPLY + callId).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+        val input = androidx.core.app.RemoteInput.Builder(KEY_REPLY)
+            .setLabel(context.getString(R.string.action_reply))
+            .setChoices(context.resources.getStringArray(R.array.watch_quick_replies))
+            .setAllowFreeFormInput(true)
+            .build()
+        return NotificationCompat.Action.Builder(R.drawable.ic_stat_call_end, context.getString(R.string.action_reply), pi)
+            .addRemoteInput(input)
+            .setAllowGeneratedReplies(false)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+            .build()
     }
 
     fun titleFor(c: CallSnapshot): String = when {
@@ -247,6 +264,8 @@ class CallNotifications @Inject constructor(
         const val AFTER_CALL_TIMEOUT_MS = 15 * 60_000L
         const val ACTION_ANSWER = "com.gitdailer.telecom.ANSWER"
         const val ACTION_DECLINE = "com.gitdailer.telecom.DECLINE"
+        const val ACTION_REPLY = "com.gitdailer.telecom.REPLY"
+        const val KEY_REPLY = "reply_text"
         const val ACTION_HANG_UP = "com.gitdailer.telecom.HANG_UP"
         const val ACTION_CALL_BACK = "com.gitdailer.telecom.CALL_BACK"
         const val ACTION_MISSED_DISMISSED = "com.gitdailer.telecom.MISSED_DISMISSED"

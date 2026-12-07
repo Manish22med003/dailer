@@ -30,6 +30,10 @@ class CallActionReceiver : BroadcastReceiver() {
                     runCatching { context.startActivity(intents.inCallScreen(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
                 CallNotifications.ACTION_DECLINE -> id?.let { controller.reject(it) }
+                CallNotifications.ACTION_REPLY -> id?.let {
+                    val text = androidx.core.app.RemoteInput.getResultsFromIntent(intent)?.getCharSequence(CallNotifications.KEY_REPLY)?.toString()?.trim()?.take(160)
+                    controller.reject(it, text?.takeIf { t -> t.isNotEmpty() })
+                }
                 CallNotifications.ACTION_HANG_UP -> id?.let { controller.end(it) }
                 CallNotifications.ACTION_MISSED_DISMISSED -> clearMissed(context)
                 CallNotifications.ACTION_CALL_BACK -> {

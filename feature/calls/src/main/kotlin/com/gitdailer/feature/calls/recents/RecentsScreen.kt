@@ -194,7 +194,14 @@ fun RecentsScreen(
                 }
             }
             items(state.rows, key = { it.key }) { r ->
-                RecentRowItem(r, onCall = { call(r) }, onInfo = { onOpenDetails(r.ids) }, onLongPress = { menuFor = r })
+                // Gesture dialling: swipe right to call, left to message.
+                com.gitdailer.core.designsystem.component.SwipeActions(
+                    DialerIcons.Call, stringResource(R.string.call), if (r.isPrivate) null else ({ call(r) }),
+                    DialerIcons.Message, stringResource(R.string.swipe_message),
+                    if (r.isPrivate) null else ({ runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", r.number, null))) } }),
+                ) {
+                    RecentRowItem(r, onCall = { call(r) }, onInfo = { onOpenDetails(r.ids) }, onLongPress = { menuFor = r })
+                }
                 RowSeparator()
             }
             if (state.canShowMore) {

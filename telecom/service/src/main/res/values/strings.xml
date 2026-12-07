@@ -60,4 +60,11 @@
     <string name="birthday_body">Give them a call</string>
     <string name="announce_call_from">Call from %1$s</string>
     <string name="announce_unknown">an unknown number</string>
+    <string name="action_reply">Reply</string>
+    <string-array name="watch_quick_replies">
+        <item>Can’t talk now. I’ll call you back.</item>
+        <item>In a meeting. Will call you later.</item>
+        <item>Driving. Call you soon.</item>
+        <item>Please text me.</item>
+    </string-array>
 </resources>
