@@ -44,7 +44,39 @@ data class AssistantConfig(
     val minutesLeft: Int?,
     val renewsAt: String?,
     val salesOpen: Boolean,
+    val minutesUnlimited: Boolean = false,
+    val minutesIncluded: Int? = null,
+    val minutesBonus: Int? = null,
+    val minutesTotal: Int? = null,
+    val minutesUsed: Int? = null,
 )
+
+/** The dashboard minutes card: what to show for the server's minute fields. */
+sealed interface MinutesView {
+    data object Unlimited : MinutesView
+    /** "37 used of 130 · 93 left", "100 this month + 30 bought". */
+    data class Detailed(val used: Int, val total: Int, val left: Int, val included: Int?, val bonus: Int?) : MinutesView {
+        val progress: Float get() = if (total <= 0) 1f else (used.toFloat() / total).coerceIn(0f, 1f)
+    }
+    /** Older server: only "Minutes left: N". */
+    data class LeftOnly(val left: Int) : MinutesView
+
+    companion object {
+        const val LOW = 10
+        fun of(c: AssistantConfig?): MinutesView? {
+            c ?: return null
+            if (c.minutesUnlimited) return Unlimited
+            val total = c.minutesTotal
+            val used = c.minutesUsed
+            if (total != null && used != null) {
+                val left = c.minutesLeft ?: (total - used)
+                return Detailed(used.coerceAtLeast(0), total.coerceAtLeast(0), left.coerceAtLeast(0), c.minutesIncluded, c.minutesBonus)
+            }
+            return c.minutesLeft?.let { LeftOnly(it.coerceAtLeast(0)) }
+        }
+        fun left(v: MinutesView): Int? = when (v) { Unlimited -> null; is Detailed -> v.left; is LeftOnly -> v.left }
+    }
+}
 
 /** What the account status means for the screen. */
 enum class StatusBanner { PAYMENT_FAILED, OUT_OF_MINUTES, RELEASED }
@@ -99,6 +131,11 @@ object AssistantJson {
             minutesLeft = if (o.has("minutes_left") && !o.isNull("minutes_left")) o.optInt("minutes_left") else null,
             renewsAt = o.str("renews_at"),
             salesOpen = o.optBoolean("sales_open", false),
+            minutesUnlimited = o.optBoolean("minutes_unlimited", false),
+            minutesIncluded = o.int("minutes_included"),
+            minutesBonus = o.int("minutes_bonus"),
+            minutesTotal = o.int("minutes_total"),
+            minutesUsed = o.int("minutes_used"),
         )
     }.getOrNull()
 
@@ -193,3 +230,5 @@ object AssistantClient {
         return request("POST", "purchase", token, JSONObject().put("productId", productId).put("purchaseToken", purchaseToken)).first == 200
     }
 }
+
+private fun JSONObject.int(key: String): Int? = if (has(key) && !isNull(key)) optInt(key) else null

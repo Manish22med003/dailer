@@ -118,6 +118,7 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
     Frame(stringResource(R.string.assistant_title), onBack) {
         // 1. Hero: one glance tells you everything.
         item { AssistantHero(s, config, onToggle = { vm.setEnabled(it) }) }
+        MinutesView.of(config)?.let { mv -> item { MinutesCard(mv, onBuy = onOpenPlans) } }
         AssistantStatus.banner(config?.status)?.let { b -> item { StatusBannerCard(b, onBuy = onOpenPlans, onFixPayment = { openPlaySubscriptions(context) }) } }
         // 2. "Right now I'm…": one tap updates what callers hear.
         item { QuickStatus(s.profile) { a -> vm.saveProfile(s.profile.copy(availability = a)) {} } }
@@ -297,16 +298,47 @@ private fun AssistantHero(s: AssistantSettings, config: AssistantConfig?, onTogg
             Spacer(Modifier.height(2.dp))
             Text(formatNumber(it), style = DialerTheme.typography.callout, color = fg.copy(alpha = 0.9f))
         }
+        // Minutes now have their own card under the hero; only the free period's end stays here.
         val left = config?.minutesLeft
-        val sub = when {
-            left != null && left >= 9999 -> config?.renewsAt?.let { stringResource(R.string.dash_free_until, it.take(10)) }
-            left != null -> stringResource(R.string.assistant_minutes_left, left)
-            else -> null
-        }
+        val sub = if (left != null && left >= 9999) config?.renewsAt?.let { stringResource(R.string.dash_free_until, it.take(10)) } else null
         sub?.let {
             Spacer(Modifier.height(14.dp))
             Text(it, style = DialerTheme.typography.footnote, color = fg,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(fg.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 5.dp))
+        }
+    }
+}
+
+/** "Minutes: 37 used of 130 · 93 left" with a bar; amber at 10 or fewer left, Buy minutes at 0. */
+@Composable
+private fun MinutesCard(v: MinutesView, onBuy: () -> Unit) {
+    val colors = DialerTheme.colors
+    val left = MinutesView.left(v)
+    val amber = Color(0xFFFF9F0A)
+    val low = left != null && left <= MinutesView.LOW
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp)).background(colors.surface).padding(18.dp)) {
+        Text(when (v) {
+            MinutesView.Unlimited -> stringResource(R.string.minutes_unlimited)
+            is MinutesView.Detailed -> stringResource(R.string.minutes_used_of, v.used, v.total, v.left)
+            is MinutesView.LeftOnly -> stringResource(R.string.assistant_minutes_left, v.left)
+        }, style = DialerTheme.typography.bodyStrong, color = if (low) amber else colors.textPrimary)
+        if (v is MinutesView.Detailed) {
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(colors.textSecondary.copy(alpha = 0.18f))) {
+                Box(Modifier.fillMaxWidth(v.progress).height(8.dp).clip(RoundedCornerShape(4.dp)).background(if (low) amber else colors.accent))
+            }
+            if (v.included != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(if ((v.bonus ?: 0) > 0) stringResource(R.string.minutes_split, v.included, v.bonus ?: 0)
+                    else stringResource(R.string.minutes_this_month, v.included),
+                    style = DialerTheme.typography.footnote, color = colors.textSecondary)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.minutes_how_counted), style = DialerTheme.typography.caption, color = colors.textSecondary)
+        if (left == 0) {
+            Spacer(Modifier.height(12.dp))
+            PillButton(stringResource(R.string.assistant_buy_minutes), onBuy)
         }
     }
 }

@@ -166,7 +166,13 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpe
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.settings_calling), { open(SettingsPage.CALLING) }, DialerIcons.Call, SettingsGreen)
                 RowSeparator(inset = 60.dp)
-                SettingsNavRow(stringResource(R.string.app_calls_nav), { open(SettingsPage.APP_CALLS) }, DialerIcons.Recents, SettingsIndigo)
+                run {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    var access by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.gitdailer.data.local.AppCallLinks.hasAccess(ctx)) }
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { access = com.gitdailer.data.local.AppCallLinks.hasAccess(ctx) }
+                    SettingsNavRow(stringResource(R.string.app_calls_nav), { open(SettingsPage.APP_CALLS) }, DialerIcons.Recents, SettingsIndigo,
+                        subtitle = stringResource(if (access) R.string.app_calls_access_line_on else R.string.app_calls_access_line_off))
+                }
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.network_title), { open(SettingsPage.NETWORK) }, DialerIcons.Sim, SettingsTeal)
                 RowSeparator(inset = 60.dp)

@@ -35,6 +35,11 @@
     <string name="assistant_notif_title">AI took a message from %1$s</string>
     <string name="assistant_plans">Plans</string>
     <string name="assistant_minutes_left">Minutes left: %1$d</string>
+    <string name="minutes_used_of">Minutes: %1$d used of %2$d · %3$d left</string>
+    <string name="minutes_split">%1$d this month + %2$d bought</string>
+    <string name="minutes_this_month">%1$d this month</string>
+    <string name="minutes_unlimited">Minutes: Unlimited</string>
+    <string name="minutes_how_counted">Calls your assistant answers and calls it makes for you both count. Each call counts in whole minutes (45 s = 1 min).</string>
     <string name="assistant_renews">Renews on %1$s</string>
     <string name="assistant_send_to">Send to my assistant</string>
     <string name="assistant_route_waiting">Waiting calls</string>
