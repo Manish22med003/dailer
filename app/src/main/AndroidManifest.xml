@@ -19,6 +19,13 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <queries>
+        <!-- Names and icons of the apps whose calls can appear in Recents. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.microsoft.teams" />
+        <package android:name="com.google.android.apps.tachyon" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="org.telegram.messenger" />
         <!-- WhatsApp / WhatsApp Business: "Message on WhatsApp" for numbers that aren't contacts. -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
@@ -133,6 +140,17 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share_paths" />
         </provider>
+        <!-- Calls from other apps (WhatsApp, Teams, Meet, Signal, Telegram) for Recents. Only after the user grants
+             Notification access; looks at those apps' call notifications only and keeps everything on the phone. -->
+        <service
+            android:name=".AppCallListener"
+            android:exported="true"
+            android:label="@string/app_calls_listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <receiver android:name=".FavouritesWidget" android:exported="false" android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

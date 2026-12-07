@@ -57,6 +57,14 @@
     <string name="widget_next_missed">Missed %1$d× · waiting for you</string>
     <string name="widget_next_overdue">Haven’t talked in %1$d days</string>
     <string name="widget_next_best">Usually free around now</string>
+    <string name="app_calls_ask_title">See WhatsApp and Teams calls in Recents?</string>
+    <string name="app_calls_ask_body">One list for every call: WhatsApp, WhatsApp Business, Teams, Google Meet, Signal and Telegram calls can show up next to your phone calls.</string>
+    <string name="app_calls_ask_point1">Reads only those apps\' call notifications: who called and when.</string>
+    <string name="app_calls_ask_point2">Message text is never read or kept. Nothing leaves your phone.</string>
+    <string name="app_calls_ask_point3">Android asks you to turn on Notification access for Git Dailer. You can turn it off any time.</string>
+    <string name="app_calls_ask_allow">Allow</string>
+    <string name="app_calls_ask_later">Not now</string>
+    <string name="app_calls_listener">Git Dailer: calls from other apps</string>
     <string name="widget_call">Call %1$s</string>
     <string name="widget_today_name">Today</string>
     <string name="widget_today_description">Missed calls to return, promises due, birthdays and spam blocked today</string>

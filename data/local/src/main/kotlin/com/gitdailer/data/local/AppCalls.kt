@@ -1,0 +1,80 @@
+package com.gitdailer.data.local
+
+import com.gitdailer.core.model.AppCall
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Which notifications are calls. Android keeps no call log for these apps, so the only on-device signal
+ * is their own call notification: its category, whether it rings full screen, and its words.
+ */
+object AppCallDetector {
+    enum class Kind { INCOMING, MISSED }
+
+    /** Package → name shown in the app. Owner's list (1.2.1). */
+    val APPS: Map<String, String> = linkedMapOf(
+        "com.whatsapp" to "WhatsApp",
+        "com.whatsapp.w4b" to "WhatsApp Business",
+        "com.microsoft.teams" to "Microsoft Teams",
+        "com.google.android.apps.tachyon" to "Google Meet",
+        "org.thoughtcrime.securesms" to "Signal",
+        "org.telegram.messenger" to "Telegram",
+    )
+
+    private val MISSED = Regex("""missed\s+(voice\s+|video\s+|audio\s+|group\s+)?call|मिस्ड\s*कॉल|छूटी\s*हुई\s*कॉल""", RegexOption.IGNORE_CASE)
+    private val INCOMING = Regex("""incoming\s+(voice\s+|video\s+|audio\s+|group\s+)?call|is\s+calling\s+you|calling\s+you|इनकमिंग""", RegexOption.IGNORE_CASE)
+    private val COUNT_SUMMARY = Regex("""^\s*\d+\s+missed""", RegexOption.IGNORE_CASE)
+
+    /**
+     * [category] is Notification.category ("call", "missed_call"…); [fullScreen] whether it carries a
+     * full-screen intent (incoming calls ring full screen; ongoing and outgoing ones don't).
+     */
+    fun classify(pkg: String, category: String?, title: String?, text: String?, fullScreen: Boolean, groupSummary: Boolean): Kind? {
+        if (pkg !in APPS || groupSummary) return null
+        val name = title?.trim().orEmpty()
+        if (name.isEmpty() || name == APPS[pkg]) return null // "WhatsApp: 3 missed calls" summaries carry no caller
+        val words = text.orEmpty()
+        if (COUNT_SUMMARY.containsMatchIn(words)) return null
+        return when {
+            category == "missed_call" || MISSED.containsMatchIn(words) -> Kind.MISSED
+            INCOMING.containsMatchIn(words) -> Kind.INCOMING
+            category == "call" && fullScreen -> Kind.INCOMING
+            else -> null
+        }
+    }
+}
+
+/** Calls from other apps, saved from their notifications on this phone only. */
+@Singleton
+class AppCallsRepository @Inject constructor(private val dao: AppCallDao) {
+    fun observe(sinceMillis: Long): Flow<List<AppCall>> = dao.observeSince(sinceMillis).map { l ->
+        l.map { AppCall(it.id, it.app, it.title, it.at, it.missed, it.notificationKey) }
+    }
+
+    /**
+     * Saves one sighting. A notification is reposted many times while it rings, so the same caller in the
+     * same app within [WINDOW_MS] is one call; a missed notice after a ringing one turns that call into missed.
+     */
+    suspend fun record(app: String, title: String, at: Long, kind: AppCallDetector.Kind, notificationKey: String?) {
+        val recent = dao.latest(app, title, at - WINDOW_MS)
+        when (kind) {
+            AppCallDetector.Kind.INCOMING -> if (recent == null) dao.insert(AppCallEntity(app = app, title = title, at = at, missed = false, notificationKey = notificationKey))
+            AppCallDetector.Kind.MISSED -> when {
+                recent == null -> dao.insert(AppCallEntity(app = app, title = title, at = at, missed = true, notificationKey = notificationKey))
+                !recent.missed -> dao.markMissed(recent.id)
+            }
+        }
+        dao.deleteOlder(at - KEEP_MS)
+    }
+
+    suspend fun deleteApp(app: String) = dao.deleteApp(app)
+    suspend fun delete(id: Long) = dao.delete(id)
+    suspend fun clear() = dao.clear()
+
+    companion object {
+        const val WINDOW_MS = 3 * 60_000L
+        const val KEEP_MS = 90L * 86_400_000L
+    }
+}

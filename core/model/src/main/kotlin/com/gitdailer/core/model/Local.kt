@@ -45,3 +45,6 @@ data class SpamReport(val number: String, val reportedAt: Long)
 enum class SimPreferenceScope { CONTACT, NUMBER, GROUP }
 
 data class SimPreference(val scope: SimPreferenceScope, val target: String, val simKey: String)
+
+/** A WhatsApp / Teams / Meet / Signal / Telegram call seen in that app's notification (kept on the phone only). */
+data class AppCall(val id: Long, val app: String, val title: String, val at: Long, val missed: Boolean, val notificationKey: String?)

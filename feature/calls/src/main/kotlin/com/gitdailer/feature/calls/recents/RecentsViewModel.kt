@@ -54,7 +54,13 @@ data class RecentRow(
     val appLabel: String? = null,
     /** Talk time across the group, for searches like "longer than 10 min". */
     val talkSeconds: Long = 0,
-)
+    /** Set for a WhatsApp / Teams / Meet / Signal / Telegram call seen in that app's notification. */
+    val appPackage: String? = null,
+    val appCallId: Long = 0,
+    val appNotificationKey: String? = null,
+) {
+    val isOtherApp: Boolean get() = appPackage != null
+}
 
 sealed interface RecentFilter {
     data object All : RecentFilter
@@ -90,6 +96,7 @@ class RecentsViewModel @Inject constructor(
     private val numbers: PhoneNumbers,
     private val notifications: CallNotifications,
     private val sources: com.gitdailer.data.sim.CallSourceResolver,
+    private val appCalls: com.gitdailer.data.local.AppCallsRepository,
 ) : ViewModel() {
     private val limit = MutableStateFlow(CallLogRepository.DEFAULT_LIMIT)
     private val filter = MutableStateFlow<RecentFilter>(RecentFilter.All)
@@ -102,18 +109,25 @@ class RecentsViewModel @Inject constructor(
     private val blockedKeys = blocked.blocked
 
     val state: StateFlow<RecentsUiState> = combine(
-        combine(entries, contacts.contacts) { e, c -> e to c },
+        combine(entries, contacts.contacts, appCalls.observe(System.currentTimeMillis() - com.gitdailer.data.local.AppCallsRepository.KEEP_MS)) { e, c, a -> Triple(e, c, a) },
         sims.accounts,
         combine(filter, query) { f, q -> f to q },
         settings.behaviour,
         blockedKeys,
-    ) { (log, contactList), accounts, (f, q), behaviour, blockedList ->
+    ) { (log, contactList, otherApps), accounts, (f, q), behaviour, blockedList ->
         val region = sims.regionIso(null)
         val byKey = HashMap<String, ContactSummary>()
         contactList.forEach { c -> c.phones.forEach { p -> byKey.putIfAbsent(key(p.normalizedNumber ?: p.number), c) } }
         val groups = if (behaviour.groupCallLog) CallLogGrouper.group(log, ZoneId.systemDefault()) else log.map { CallGroup(listOf(it)) }
         val multiSim = accounts.size > 1
-        val all = groups.map { g -> row(g, byKey, accounts, multiSim, region) }
+        val phoneRows = groups.map { g -> row(g, byKey, accounts, multiSim, region) }
+        // Calls from other apps join the list by time (only those not switched off, and within the loaded window).
+        val oldest = if (log.size >= limit.value) log.minOfOrNull { it.date } ?: 0L else 0L
+        val byName = contactList.associateBy { it.displayName.lowercase() }
+        val appRows = if (!behaviour.appCalls) emptyList() else otherApps
+            .filter { it.app !in behaviour.appCallsOff && it.at >= oldest }
+            .map { a -> appRow(a, byName[a.title.lowercase()]) }
+        val all = (phoneRows + appRows).sortedByDescending { it.date }
         val filtered = all.filter { r ->
             when (f) {
                 RecentFilter.All -> true
@@ -146,7 +160,7 @@ class RecentsViewModel @Inject constructor(
         val result = ArrayList<RecentRow>()
         val cutoff = System.currentTimeMillis() - 86_400_000L
         for (r in rows) {
-            if (r.isPrivate) continue
+            if (r.isPrivate || r.isOtherApp) continue
             val k = key(r.number)
             if (!seen.add(k)) continue // a newer row for this number exists → only the newest counts
             if (r.type == CallType.MISSED && r.date > cutoff) result += r
@@ -182,6 +196,22 @@ class RecentsViewModel @Inject constructor(
             appLabel = if (sim == null) (sources.sourceOf(e.phoneAccountComponent, e.phoneAccountId) as? com.gitdailer.data.sim.CallSource.App)?.label else null,
         )
     }
+
+    private fun appRow(a: com.gitdailer.core.model.AppCall, contact: ContactSummary?): RecentRow {
+        val label = com.gitdailer.core.ui.AppCalls.label(context, a.app) ?: com.gitdailer.data.local.AppCallDetector.APPS[a.app] ?: a.app
+        val type = if (a.missed) CallType.MISSED else CallType.INCOMING
+        return RecentRow(
+            key = "a" + a.id, ids = emptyList(), title = contact?.displayName ?: a.title, number = "", isPrivate = false,
+            type = type, count = 1, subtitle = Formatters.typeLabel(context, type), time = Formatters.relativeDay(context, a.at),
+            sim = null, contact = contact, colorKey = contact?.lookupKey ?: a.title, isVideo = false, date = a.at,
+            appLabel = label, appPackage = a.app, appCallId = a.id, appNotificationKey = a.notificationKey,
+        )
+    }
+
+    /** Opens the other app (its chat when the notification link is still alive). */
+    fun openOtherApp(r: RecentRow): Boolean = r.appPackage?.let { com.gitdailer.data.local.AppCallLinks.open(context, it, r.appNotificationKey) } ?: false
+
+    fun removeOtherApp(r: RecentRow) { viewModelScope.launch { appCalls.delete(r.appCallId) } }
 
     fun onVisible() {
         permission.value = callLog.hasReadPermission()

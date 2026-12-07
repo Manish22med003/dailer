@@ -104,3 +104,16 @@ data class CallerPosterEntity(
     val showNumber: Boolean?,
     val updatedAt: Long,
 )
+
+/** A call from another app (WhatsApp, Teams…), saved from its notification. Nothing leaves the phone. */
+@Entity(tableName = "app_calls", indices = [androidx.room.Index(value = ["app", "at"])])
+data class AppCallEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Package name of the app. */
+    val app: String,
+    /** Caller or group name as the notification showed it. */
+    val title: String,
+    val at: Long,
+    val missed: Boolean,
+    val notificationKey: String?,
+)

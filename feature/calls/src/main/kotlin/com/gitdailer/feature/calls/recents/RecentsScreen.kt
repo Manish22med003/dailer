@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -132,7 +133,12 @@ fun RecentsScreen(
         }.onFailure { android.widget.Toast.makeText(context, R.string.voice_unavailable, android.widget.Toast.LENGTH_SHORT).show() }
     }
 
-    fun call(r: RecentRow) { if (!r.isPrivate) launcher.call(CallRequest(r.number, r.contact?.lookupKey)) }
+    fun call(r: RecentRow) {
+        when {
+            r.isOtherApp -> if (!vm.openOtherApp(r)) Toast.makeText(context, R.string.app_call_open_failed, Toast.LENGTH_SHORT).show()
+            !r.isPrivate -> launcher.call(CallRequest(r.number, r.contact?.lookupKey))
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
@@ -209,7 +215,7 @@ fun RecentsScreen(
                 com.gitdailer.core.designsystem.component.SwipeActions(
                     DialerIcons.Call, stringResource(R.string.call), if (r.isPrivate) null else ({ call(r) }),
                     DialerIcons.Message, stringResource(R.string.swipe_message),
-                    if (r.isPrivate) null else ({ runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", r.number, null))) } }),
+                    if (r.isPrivate || r.isOtherApp) null else ({ runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", r.number, null))) } }),
                 ) {
                     RecentRowItem(r, onCall = { call(r) }, onInfo = { onOpenDetails(r.ids) }, onLongPress = { menuFor = r })
                 }
@@ -226,7 +232,13 @@ fun RecentsScreen(
         CollapsingGlassBar(stringResource(R.string.recents_title), listState)
     }
 
-    menuFor?.let { r ->
+    menuFor?.takeIf { it.isOtherApp }?.let { r ->
+        ActionSheet(r.title, r.appLabel, listOf(
+            SheetAction(stringResource(R.string.app_call_open, r.appLabel.orEmpty()), DialerIcons.Phone) { call(r) },
+            SheetAction(stringResource(R.string.delete_from_history), DialerIcons.Delete, destructive = true) { vm.removeOtherApp(r) },
+        )) { menuFor = null }
+    }
+    menuFor?.takeIf { !it.isOtherApp }?.let { r ->
         val blocked = vm.isBlocked(r.number, state)
         var appActions by remember(r) { mutableStateOf(emptyList<com.gitdailer.core.model.ThirdPartyAction>()) }
         LaunchedEffect(r) { r.contact?.let { appActions = vm.appActions(it.id) } }
@@ -288,7 +300,12 @@ private fun RecentRowItem(r: RecentRow, onCall: () -> Unit, onInfo: () -> Unit, 
     DialerRow(
         title = if (r.count > 1) r.title + " " + stringResource(R.string.count_suffix, r.count) else r.title,
         titleColor = if (missed) colors.missed else colors.textPrimary,
-        leading = { ContactAvatar(r.contact?.displayName, r.contact?.thumbnailUri, r.colorKey, DialerTheme.dimens.avatarRow) },
+        leading = {
+            Box {
+                ContactAvatar(r.contact?.displayName ?: r.title.takeIf { r.isOtherApp }, r.contact?.thumbnailUri, r.colorKey, DialerTheme.dimens.avatarRow)
+                r.appPackage?.let { AppBadge(it, Modifier.align(Alignment.BottomEnd)) }
+            }
+        },
         subtitle = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Formatters.typeIcon(r.type), Formatters.typeLabel(context, r.type), tint = Formatters.typeTint(r.type), modifier = Modifier.size(14.dp))
@@ -304,12 +321,32 @@ private fun RecentRowItem(r: RecentRow, onCall: () -> Unit, onInfo: () -> Unit, 
         },
         trailing = {
             Text(r.time, style = DialerTheme.typography.footnote, color = colors.textSecondary)
-            BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.details), onInfo, tint = colors.textTertiary)
+            if (!r.isOtherApp) BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.details), onInfo, tint = colors.textTertiary)
         },
         onClick = if (r.isPrivate) onInfo else onCall,
         onLongClick = onLongPress,
-        onClickLabel = if (r.isPrivate) stringResource(R.string.details) else stringResource(R.string.call_number, r.title),
+        onClickLabel = when {
+            r.isOtherApp -> stringResource(R.string.app_call_open, r.appLabel.orEmpty())
+            r.isPrivate -> stringResource(R.string.details)
+            else -> stringResource(R.string.call_number, r.title)
+        },
     )
+}
+
+/** The other app's own icon, small, on the corner of the avatar. */
+@Composable
+private fun AppBadge(pkg: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val icon = remember(pkg) {
+        runCatching {
+            val d = context.packageManager.getApplicationIcon(pkg)
+            val b = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, 64, 64); d.draw(android.graphics.Canvas(b))
+            b.asImageBitmap()
+        }.getOrNull()
+    }
+    if (icon != null) androidx.compose.foundation.Image(icon, null, modifier.size(18.dp).clip(androidx.compose.foundation.shape.CircleShape)
+        .background(DialerTheme.colors.background).padding(1.dp))
 }
 
 @Composable

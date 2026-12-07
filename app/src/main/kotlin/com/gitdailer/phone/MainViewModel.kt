@@ -53,5 +53,10 @@ class MainViewModel @Inject constructor(
     fun corePermissions(): List<String> = AppPermission.requestable(AppPermission.core, role.isHeld())
     fun allPermissions(): List<String> = AppPermission.requestable(AppPermission.all, role.isHeld())
 
+    /** Show the one-time "calls from other apps" screen: feature on, never answered, access not granted yet. */
+    val askAppCalls: StateFlow<Boolean> = settings.behaviour.map { it.appCalls && !it.appCallsAsked }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    fun answeredAppCalls() = viewModelScope.launch { settings.updateBehaviour { it.copy(appCallsAsked = true) } }
+
     fun finishOnboarding() = viewModelScope.launch { settings.setOnboardingComplete(true) }
 }

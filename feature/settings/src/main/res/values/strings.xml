@@ -385,4 +385,14 @@
     <string name="dup_plain_sure">About %1$d%% sure. Linking keeps every number and email and can be undone.</string>
     <string name="missed_digest">Evening missed-call digest</string>
     <string name="missed_digest_sub">At 7 pm, who is still waiting for a call back</string>
+    <string name="app_calls_nav">Recents: calls from other apps</string>
+    <string name="app_calls_title">Calls from other apps</string>
+    <string name="app_calls_master">Show calls from other apps</string>
+    <string name="app_calls_master_sub">WhatsApp, Teams, Meet, Signal and Telegram calls in Recents</string>
+    <string name="app_calls_access">Notification access</string>
+    <string name="app_calls_access_on">On</string>
+    <string name="app_calls_access_off">Off · tap to turn on</string>
+    <string name="app_calls_limits">Only calls that ring on this phone after you turn this on. Outgoing calls and call length aren\'t available: those apps don\'t share them.</string>
+    <string name="app_calls_apps">Apps</string>
+    <string name="app_calls_privacy">Git Dailer only looks at these apps\' call notifications and saves who called and when. Message text is never read or kept, and nothing leaves your phone. Turning an app off deletes its saved calls.</string>
 </resources>

@@ -274,6 +274,15 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             composable(Routes.HOME) {
                 Home(tab, onTab = { tab = it }, prefill = prefill, onPrefillConsumed = { prefill = null }, nav = nav, historyLocked = historyLocked,
                     onAskAssistant = askAssistant)
+                val askAppCalls by vm.askAppCalls.collectAsStateWithLifecycle()
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                if (askAppCalls && !com.gitdailer.data.local.AppCallLinks.hasAccess(ctx)) AppCallsAsk(
+                    onAllow = {
+                        vm.answeredAppCalls()
+                        runCatching { ctx.startActivity(com.gitdailer.data.local.AppCallLinks.accessSettings(ctx).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    },
+                    onNotNow = { vm.answeredAppCalls() },
+                )
             }
             composable(Routes.CONTACT, arguments = listOf(navArgument("lookupKey") { type = NavType.StringType })) {
                 ContactDetailScreen(

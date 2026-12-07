@@ -35,6 +35,12 @@ data class BehaviourSettings(
     val birthdayReminders: Boolean = true,
     /** 7 pm notification listing missed callers you haven't called back yet. */
     val missedDigest: Boolean = true,
+    /** Show WhatsApp / Teams / Meet / Signal / Telegram calls in Recents (read from their call notifications, on the phone). */
+    val appCalls: Boolean = true,
+    /** Package names of the apps the user turned off under "Calls from other apps". */
+    val appCallsOff: Set<String> = emptySet(),
+    /** The one-time "show calls from other apps?" screen was answered (Allow or Not now). */
+    val appCallsAsked: Boolean = false,
     val privateLockScreen: Boolean = false,
     /** Ask for fingerprint, face or screen lock before showing Recents, call details and statistics. */
     val historyLock: Boolean = false,

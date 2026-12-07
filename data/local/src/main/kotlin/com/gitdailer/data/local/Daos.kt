@@ -121,3 +121,21 @@ interface CallerPosterDao {
     @Query("SELECT * FROM caller_poster") suspend fun all(): List<CallerPosterEntity>
     @Query("DELETE FROM caller_poster WHERE lookupKey = :lookupKey") suspend fun delete(lookupKey: String)
 }
+
+@Dao
+interface AppCallDao {
+    @Query("SELECT * FROM app_calls WHERE at >= :from ORDER BY at DESC")
+    fun observeSince(from: Long): Flow<List<AppCallEntity>>
+
+    @Insert suspend fun insert(e: AppCallEntity): Long
+
+    /** The latest entry for this caller in this app since [from], to turn a ringing call into a missed one. */
+    @Query("SELECT * FROM app_calls WHERE app = :app AND title = :title AND at >= :from ORDER BY at DESC LIMIT 1")
+    suspend fun latest(app: String, title: String, from: Long): AppCallEntity?
+
+    @Query("UPDATE app_calls SET missed = 1 WHERE id = :id") suspend fun markMissed(id: Long)
+    @Query("DELETE FROM app_calls WHERE app = :app") suspend fun deleteApp(app: String)
+    @Query("DELETE FROM app_calls WHERE at < :before") suspend fun deleteOlder(before: Long)
+    @Query("DELETE FROM app_calls WHERE id = :id") suspend fun delete(id: Long)
+    @Query("DELETE FROM app_calls") suspend fun clear()
+}

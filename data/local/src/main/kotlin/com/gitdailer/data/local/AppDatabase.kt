@@ -20,8 +20,9 @@ import javax.inject.Singleton
         SimPreferenceEntity::class, FavoriteOrderEntity::class, ContactNoteEntity::class,
         BlockRuleEntity::class, SpamReportEntity::class, ReminderEntity::class,
         QuickResponseEntity::class, DismissedWarningEntity::class, CallArchiveEntity::class, CallerMediaEntity::class, CallerPosterEntity::class,
+        AppCallEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -36,6 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun callArchive(): CallArchiveDao
     abstract fun callerMedia(): CallerMediaDao
     abstract fun callerPoster(): CallerPosterDao
+    abstract fun appCalls(): AppCallDao
 
     companion object {
         const val NAME = "gitdailer.db"
@@ -65,7 +67,16 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             }
         }
-        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `app_calls` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `app` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `at` INTEGER NOT NULL, `missed` INTEGER NOT NULL, `notificationKey` TEXT)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_app_calls_app_at` ON `app_calls` (`app`, `at`)")
+            }
+        }
+        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }
 
@@ -89,4 +100,5 @@ object DatabaseModule {
     @Provides fun callArchive(db: AppDatabase) = db.callArchive()
     @Provides fun callerMedia(db: AppDatabase) = db.callerMedia()
     @Provides fun callerPoster(db: AppDatabase) = db.callerPoster()
+    @Provides fun appCalls(db: AppDatabase) = db.appCalls()
 }

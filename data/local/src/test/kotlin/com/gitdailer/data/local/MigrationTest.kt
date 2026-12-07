@@ -61,6 +61,26 @@ class MigrationTest {
         room.close()
     }
 
+    @Test fun migrate4To5_addsAppCalls() = runTest {
+        helper.createDatabase(DB5, 4).use { db ->
+            db.execSQL("INSERT INTO caller_poster (lookupKey, font, color, showNumber, updatedAt) VALUES ('k', 'SERIF', 1, NULL, 1)")
+        }
+        helper.runMigrationsAndValidate(DB5, 5, true, AppDatabase.MIGRATION_4_5).close()
+        val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, DB5)
+            .addMigrations(*AppDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        val repo = AppCallsRepository(room.appCalls())
+        val t = 1_000_000_000L
+        repo.record("com.whatsapp", "Asha", t, AppCallDetector.Kind.INCOMING, "k1")
+        repo.record("com.whatsapp", "Asha", t + 5_000, AppCallDetector.Kind.INCOMING, "k1") // reposted while ringing
+        repo.record("com.whatsapp", "Asha", t + 40_000, AppCallDetector.Kind.MISSED, "k2") // then missed
+        repo.record("com.microsoft.teams", "Ravi", t + 60_000, AppCallDetector.Kind.MISSED, "k3")
+        val all = repo.observe(0).first()
+        assertThat(all.map { it.title to it.missed }).containsExactly("Ravi" to true, "Asha" to true).inOrder()
+        repo.deleteApp("com.microsoft.teams")
+        assertThat(repo.observe(0).first().map { it.app }).containsExactly("com.whatsapp")
+        room.close()
+    }
+
     @Test fun mediaKinds() {
         assertThat(CallerMediaRepository.kindOf("video/mp4")).isEqualTo(CallerMediaKind.VIDEO)
         assertThat(CallerMediaRepository.kindOf("image/gif")).isEqualTo(CallerMediaKind.ANIMATED)
@@ -70,5 +90,5 @@ class MigrationTest {
         assertThat(CallerMediaRepository.fileName("abc", "video/mp4")).doesNotContain("abc")
     }
 
-    private companion object { const val DB = "migration-test.db"; const val DB3 = "migration-test-3.db"; const val DB4 = "migration-test-4.db" }
+    private companion object { const val DB = "migration-test.db"; const val DB3 = "migration-test-3.db"; const val DB4 = "migration-test-4.db"; const val DB5 = "migration-test-5.db" }
 }
