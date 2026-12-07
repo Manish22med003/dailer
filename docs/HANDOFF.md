@@ -21,6 +21,12 @@ Owner tested 1.2.0 (7) signed on the OnePlus MT2111 (Android 14) on 2026-12-07. 
   callback runs after the engine/session is closed or released (or two generations at once, or a cancelled coroutine). Make the AI wrapper
   crash-proof: one session at a time (mutex), never close while a callback can still fire, keep a strong reference to the callback object,
   timeout plus fallback to the plain-code result. An AI failure must NEVER close the app: plain result + small "AI unavailable" note.
+  **Recommended design (from the Kove session, same Qwen3-0.6B litertlm file):** litertlm-android 0.16.1, Backend.CPU only; ONE Engine
+  per process, created lazily, closed after 60 s idle; a Mutex around everything (one request at a time; a new request while busy returns
+  the plain result instead of queueing); the **synchronous** API only: `engine.createConversation(ConversationConfig(topK=1, temperature 0,
+  maxOutputToken 160)).use { it.sendMessage(prompt) }`, a fresh conversation per request, closed only after sendMessage returns (no
+  async/streaming callback → no callback_thread to race); the caller waits ≤20 s, but the generate job is never cancelled or closed
+  mid-generate; the idle close joins the running job first. Test on the device: Tidy then Translate back to back, and leave the screen mid-AI.
 - **13 Translate** must ask the language: a sheet with Hindi / English (default = the other one from the detected language).
 
 **P1: broken**
@@ -140,6 +146,28 @@ Owner picked all of these (one build):
    - App: WorkManager once a day (Wi-Fi or any network, battery not low) downloads the delta into Room; warn-only, the user can override.
    - **Needs before shipping:** owner OK on the Data safety change (phone numbers marked spam are shared with the GIANT ROCK server,
      anonymously, optional), the privacy page updated, and a "Share my spam reports" switch (on only after consent).
+
+## 1.3 also: Git Dailer + Kove "together" (owner approved ALL on 2026-12-07; ships with Git Dailer 1.3 + Kove 1.0.3)
+
+Rules: each app works fully alone; extras only when both are installed; no code moves between repos; nothing leaves the phone.
+- **Connection:** an exported read-only ContentProvider in each app, permission `signature|knownSigner` + `android:knownCerts` = the other
+  app's **Play app-signing** SHA-256 (the apps have different Google app-signing keys even though they share the upload key; PDF Office has
+  both full values). API 29–30 (ours) / 26–30 (Kove): in the provider, check Binder.getCallingUid → package → `hasSigningCertificate(SHA-256)`
+  against a pinned list. Rows only: `number (E.164) | verdict | reason_code | at_ms | source (sms/call)`. No text, no names. Change notify
+  via a signature-protected broadcast or ContentObserver.
+1. **Cross-channel scam shield:** our `recent_scam_contacts` (suspicious/spam calls, last 30 min, reason); read Kove's (scam SMS, last 24 h,
+   reason codes: fake KYC, account block, refund bait, electricity cut, job offer, fake customer care, OTP/credential request,
+   brand impersonation, look-alike link; plus "sent an OTP/bank SMS in the last N min"). The in-call scam shield says "This caller texted
+   you a fake-KYC message 10 min ago".
+2. **One "ask":** each app answers from its own data through the provider; the asking app merges the answers.
+3. **One block list:** BlockedNumberContract (both hold default roles) + the shared JSON format `{number, score 0..1, reason, source, count, at}`.
+   Kove contributing SMS reasons to our D1 list needs a separate owner OK + Data safety on both apps (not approved yet).
+4. **Busy reply via Kove:** when Kove is installed and has a chat with the caller, send via Kove (ACTION_SENDTO smsto: with setPackage),
+   otherwise the system default.
+5. **Family mode across both:** one setup in either app; the other reads the family contact through the provider.
+6. **One GIANT ROCK web** (later, after our web call history): a link-across header first.
+7. **Better together:** contextual cards only when relevant (e.g. a scam call from a number that also texted), Play listings cross-link.
+   GIANT ROCK Pro bundle: owner says **decide later**.
 
 # 📋 NEXT UPDATE (1.2), owner-approved 2026-12-05. Not in 1.1.1 (6)
 
