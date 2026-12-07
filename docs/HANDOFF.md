@@ -1,3 +1,11 @@
+# 📱 PC device check of the FOURTH build (2026-12-08 01:05, owner's OnePlus)
+
+- Signed with the upload key and installed. Start-up (`am start -W`, 5 runs): third build 300–333 ms (avg 320) → fourth build 288–307 ms (avg 294), about 8% faster.
+- Owner's earlier test of the third build: all PASSED except tapping a WhatsApp call (now D). Waiting on the owner to check D on the phone.
+- **For 1.3 (don't rebuild 1.2.1 for this):** `MIGRATION_5_6` crashed ONCE on the owner's phone at 00:11 with
+  "duplicate column name: outgoing". The phone had v5 from the SECOND build (where 4→5 had been edited to add `outgoing`). Only the owner's
+  test phone ever had that DB, and Play users go 4→5→6, so there's no user impact. In 1.3 make 5→6 check `PRAGMA table_info(app_calls)` before the ALTER (idempotent), with a test.
+
 # ✅ READY: 1.2.1 (8) FOURTH build: third device test items D and E (cloud session, 2026-12-08)
 
 Still **versionCode 8 / 1.2.1** (wear 100008). Replaces the files in `release/1.2.1-8/`. **Not tested on a device.**
