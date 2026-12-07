@@ -156,7 +156,8 @@ AI features as before. Gate these behind the existing Pro check in 1.3.
 Rules: each app works fully alone; extras only when both are installed; no code moves between repos; nothing leaves the phone.
 - **Connection:** an exported read-only ContentProvider in each app, permission `signature|knownSigner` + `android:knownCerts` = the other
   app's **Play app-signing** SHA-256 (the apps have different Google app-signing keys even though they share the upload key; PDF Office has
-  both full values). API 29–30 (ours) / 26–30 (Kove): in the provider, check Binder.getCallingUid → package → `hasSigningCertificate(SHA-256)`
+  both full values). Pin BOTH the other app's app-signing SHA-256 (Play installs) AND the shared upload SHA-256 (the owner's PC-signed
+  test installs); never only the upload cert. API 29–30 (ours) / 26–30 (Kove): in the provider, check Binder.getCallingUid → package → `hasSigningCertificate(SHA-256)`
   against a pinned list. Rows only: `number (E.164) | verdict | reason_code | at_ms | source (sms/call)`. No text, no names. Change notify
   via a signature-protected broadcast or ContentObserver.
 1. **Cross-channel scam shield:** our `recent_scam_contacts` (suspicious/spam calls, last 30 min, reason); read Kove's (scam SMS, last 24 h,
