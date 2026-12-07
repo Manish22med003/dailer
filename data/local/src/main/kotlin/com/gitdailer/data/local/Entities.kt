@@ -116,4 +116,6 @@ data class AppCallEntity(
     val at: Long,
     val missed: Boolean,
     val notificationKey: String?,
+    /** A call you made from that app. */
+    val outgoing: Boolean = false,
 )

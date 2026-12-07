@@ -199,7 +199,7 @@ class RecentsViewModel @Inject constructor(
 
     private fun appRow(a: com.gitdailer.core.model.AppCall, contact: ContactSummary?): RecentRow {
         val label = com.gitdailer.core.ui.AppCalls.label(context, a.app) ?: com.gitdailer.data.local.AppCallDetector.APPS[a.app] ?: a.app
-        val type = if (a.missed) CallType.MISSED else CallType.INCOMING
+        val type = when { a.missed -> CallType.MISSED; a.outgoing -> CallType.OUTGOING; else -> CallType.INCOMING }
         return RecentRow(
             key = "a" + a.id, ids = emptyList(), title = contact?.displayName ?: a.title, number = "", isPrivate = false,
             type = type, count = 1, subtitle = Formatters.typeLabel(context, type), time = Formatters.relativeDay(context, a.at),
@@ -223,6 +223,25 @@ class RecentsViewModel @Inject constructor(
             val cancelled = runCatching { context.getSystemService(android.telecom.TelecomManager::class.java)?.cancelMissedCallsNotification() }
             cancelled.exceptionOrNull()?.let { com.gitdailer.core.common.AppLog.w("cancelMissedCallsNotification", it) }
         }
+    }
+
+    /** Birthdays today and in the next 7 days, nearest first (shown as a card at the top of Recents). */
+    data class UpcomingBirthday(val name: String, val lookupKey: String, val inDays: Int, val number: String?)
+    private val _birthdays = MutableStateFlow<List<UpcomingBirthday>>(emptyList())
+    val birthdays: StateFlow<List<UpcomingBirthday>> = _birthdays
+
+    fun loadBirthdays() = viewModelScope.launch(default) {
+        _birthdays.value = runCatching {
+            val all = contacts.contacts.first()
+            val today = java.time.LocalDate.now()
+            (0..7).flatMap { d ->
+                val day = today.plusDays(d.toLong())
+                contacts.birthdaysOn(day.monthValue, day.dayOfMonth).map { b ->
+                    val c = all.firstOrNull { it.lookupKey == b.lookupKey }
+                    UpcomingBirthday(b.name, b.lookupKey, d, c?.primaryPhone?.number)
+                }
+            }.distinctBy { it.lookupKey }.take(3)
+        }.getOrDefault(emptyList())
     }
 
     fun refreshPermission() { permission.value = callLog.hasReadPermission() }

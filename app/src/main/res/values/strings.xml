@@ -71,7 +71,10 @@
     <string name="widget_today_title">Today</string>
     <string name="widget_today_missed">To call back</string>
     <string name="widget_today_promises">Promises due</string>
-    <string name="widget_today_birthdays">Birthdays</string>
+    <string name="widget_today_birthdays">Birthdays this week</string>
+    <string name="widget_bday_today">%1$s today</string>
+    <string name="widget_bday_tomorrow">%1$s tomorrow</string>
+    <string name="widget_bday_in">%1$s in %2$d days</string>
     <string name="widget_today_spam">Spam blocked</string>
     <string name="widget_today_birthday_line">🎂 %1$s</string>
     <string name="widget_today_clear">All clear today</string>

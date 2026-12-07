@@ -230,6 +230,10 @@
     <string name="calls_ask_assistant">Ask my assistant to call</string>
     <string name="insights_title">Insights</string>
     <string name="more_options">More options</string>
+    <string name="bday_today">🎂 %1$s\'s birthday is today</string>
+    <string name="bday_tomorrow">🎂 %1$s\'s birthday is tomorrow</string>
+    <string name="bday_in_days">🎂 %1$s\'s birthday is in %2$d days</string>
+    <string name="bday_send">Wish</string>
     <string name="app_call_open">Open %1$s</string>
     <string name="app_call_open_failed">Couldn\'t open that app</string>
     <string name="insights_open">Insights</string>

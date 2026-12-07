@@ -74,10 +74,14 @@ class MigrationTest {
         repo.record("com.whatsapp", "Asha", t + 5_000, AppCallDetector.Kind.INCOMING, "k1") // reposted while ringing
         repo.record("com.whatsapp", "Asha", t + 40_000, AppCallDetector.Kind.MISSED, "k2") // then missed
         repo.record("com.microsoft.teams", "Ravi", t + 60_000, AppCallDetector.Kind.MISSED, "k3")
+        repo.record("com.whatsapp", "Meera", t + 70_000, AppCallDetector.Kind.OUTGOING, "k4") // Calling…
+        repo.record("com.whatsapp", "Meera", t + 75_000, AppCallDetector.Kind.OUTGOING, "k4") // Ringing…
+        repo.record("com.whatsapp", "Meera", t + 90_000, AppCallDetector.Kind.MISSED, "k5") // never turns your own call into missed
         val all = repo.observe(0).first()
-        assertThat(all.map { it.title to it.missed }).containsExactly("Ravi" to true, "Asha" to true).inOrder()
+        assertThat(all.map { it.title to it.missed }).containsExactly("Meera" to false, "Ravi" to true, "Asha" to true).inOrder()
+        assertThat(all.first().outgoing).isTrue()
         repo.deleteApp("com.microsoft.teams")
-        assertThat(repo.observe(0).first().map { it.app }).containsExactly("com.whatsapp")
+        assertThat(repo.observe(0).first().map { it.app }.distinct()).containsExactly("com.whatsapp")
         room.close()
     }
 

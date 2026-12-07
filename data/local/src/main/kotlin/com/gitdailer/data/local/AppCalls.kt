@@ -11,7 +11,7 @@ import javax.inject.Singleton
  * is their own call notification: its category, whether it rings full screen, and its words.
  */
 object AppCallDetector {
-    enum class Kind { INCOMING, MISSED }
+    enum class Kind { INCOMING, MISSED, OUTGOING }
 
     /** Package → name shown in the app. Owner's list (1.2.1). */
     val APPS: Map<String, String> = linkedMapOf(
@@ -25,13 +25,22 @@ object AppCallDetector {
 
     private val MISSED = Regex("""missed\s+(voice\s+|video\s+|audio\s+|group\s+)?call|मिस्ड\s*कॉल|छूटी\s*हुई\s*कॉल""", RegexOption.IGNORE_CASE)
     private val INCOMING = Regex("""incoming\s+(voice\s+|video\s+|audio\s+|group\s+)?call|is\s+calling\s+you|calling\s+you|इनकमिंग""", RegexOption.IGNORE_CASE)
+    /** WhatsApp/Telegram/Signal show "Calling…" then "Ringing…" while your own call connects; Teams says "Calling…". */
+    private val OUTGOING = Regex("""^\s*(calling|ringing|dialing|connecting)\s*(…|\.{0,3})\s*$|outgoing\s+(voice\s+|video\s+|audio\s+)?call|कॉल\s*कर\s*रहे|आउटगोइंग""", RegexOption.IGNORE_CASE)
     private val COUNT_SUMMARY = Regex("""^\s*\d+\s+missed""", RegexOption.IGNORE_CASE)
 
     /**
      * [category] is Notification.category ("call", "missed_call"…); [fullScreen] whether it carries a
      * full-screen intent (incoming calls ring full screen; ongoing and outgoing ones don't).
      */
-    fun classify(pkg: String, category: String?, title: String?, text: String?, fullScreen: Boolean, groupSummary: Boolean): Kind? {
+    /** Notification.CallStyle call types (Android 12+): the words may be empty, the type is not. */
+    const val CALL_TYPE_INCOMING = 1
+    const val CALL_TYPE_ONGOING = 2
+
+    fun classify(
+        pkg: String, category: String?, title: String?, text: String?, fullScreen: Boolean, groupSummary: Boolean,
+        callType: Int = 0,
+    ): Kind? {
         if (pkg !in APPS || groupSummary) return null
         val name = title?.trim().orEmpty()
         if (name.isEmpty() || name == APPS[pkg]) return null // "WhatsApp: 3 missed calls" summaries carry no caller
@@ -39,7 +48,8 @@ object AppCallDetector {
         if (COUNT_SUMMARY.containsMatchIn(words)) return null
         return when {
             category == "missed_call" || MISSED.containsMatchIn(words) -> Kind.MISSED
-            INCOMING.containsMatchIn(words) -> Kind.INCOMING
+            INCOMING.containsMatchIn(words) || callType == CALL_TYPE_INCOMING -> Kind.INCOMING
+            OUTGOING.containsMatchIn(words) -> Kind.OUTGOING
             category == "call" && fullScreen -> Kind.INCOMING
             else -> null
         }
@@ -50,7 +60,7 @@ object AppCallDetector {
 @Singleton
 class AppCallsRepository @Inject constructor(private val dao: AppCallDao) {
     fun observe(sinceMillis: Long): Flow<List<AppCall>> = dao.observeSince(sinceMillis).map { l ->
-        l.map { AppCall(it.id, it.app, it.title, it.at, it.missed, it.notificationKey) }
+        l.map { AppCall(it.id, it.app, it.title, it.at, it.missed, it.notificationKey, it.outgoing) }
     }
 
     /**
@@ -61,9 +71,11 @@ class AppCallsRepository @Inject constructor(private val dao: AppCallDao) {
         val recent = dao.latest(app, title, at - WINDOW_MS)
         when (kind) {
             AppCallDetector.Kind.INCOMING -> if (recent == null) dao.insert(AppCallEntity(app = app, title = title, at = at, missed = false, notificationKey = notificationKey))
+            // "Calling…" then "Ringing…" is one call you made.
+            AppCallDetector.Kind.OUTGOING -> if (recent == null) dao.insert(AppCallEntity(app = app, title = title, at = at, missed = false, outgoing = true, notificationKey = notificationKey))
             AppCallDetector.Kind.MISSED -> when {
                 recent == null -> dao.insert(AppCallEntity(app = app, title = title, at = at, missed = true, notificationKey = notificationKey))
-                !recent.missed -> dao.markMissed(recent.id)
+                !recent.missed && !recent.outgoing -> dao.markMissed(recent.id)
             }
         }
         dao.deleteOlder(at - KEEP_MS)

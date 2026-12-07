@@ -105,4 +105,5 @@
     <string name="why_voip">internet number</string>
     <string name="why_never_answered">never answered before</string>
     <string name="why_night">late-night call</string>
+    <string name="slide_to_answer">Slide right to answer · left to decline</string>
 </resources>

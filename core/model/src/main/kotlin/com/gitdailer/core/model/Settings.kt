@@ -37,6 +37,8 @@ data class BehaviourSettings(
     val missedDigest: Boolean = true,
     /** Show WhatsApp / Teams / Meet / Signal / Telegram calls in Recents (read from their call notifications, on the phone). */
     val appCalls: Boolean = true,
+    /** Incoming calls: slide to answer instead of the Answer / Decline buttons (buttons are the default). */
+    val slideToAnswer: Boolean = false,
     /** Package names of the apps the user turned off under "Calls from other apps". */
     val appCallsOff: Set<String> = emptySet(),
     /** The one-time "show calls from other apps?" screen was answered (Allow or Not now). */

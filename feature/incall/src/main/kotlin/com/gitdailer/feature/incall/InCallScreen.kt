@@ -52,6 +52,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -256,11 +260,8 @@ private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onM
             Spacer(Modifier.height(16.dp))
         }
         if (!hasMedia) {
-            RingPulse(active = c.state.isIncomingRinging) { ContactAvatar(c.displayName, c.photoUri, c.lookupKey ?: c.number, 104.dp) }
-            Spacer(Modifier.height(18.dp))
-        } else if (c.state.isIncomingRinging) {
-            // Full-screen photo or video: the rings still ripple out over it while the call rings (1.2.0 #24).
-            RingPulse(active = true) { Spacer(Modifier.size(104.dp)) }
+            // The ringing pulse lives on the Answer/Decline buttons (owner, 1.2.1 device test), not on the face.
+            ContactAvatar(c.displayName, c.photoUri, c.lookupKey ?: c.number, 104.dp)
             Spacer(Modifier.height(18.dp))
         }
         val behaviour by vm.behaviour.collectAsStateWithLifecycle()
@@ -473,9 +474,16 @@ private fun BottomButtons(c: CallSnapshot, incoming: Boolean, callWaiting: Boole
                 PillButton(stringResource(R.string.decline), { vm.controller.reject(c.id) }, Modifier.fillMaxWidth(), style = PillStyle.Danger, icon = DialerIcons.CallEnd)
             }
         } else {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                LabeledCall(stringResource(R.string.decline), colors.endCall, DialerIcons.CallEnd) { vm.controller.reject(c.id) }
-                LabeledCall(stringResource(R.string.answer), colors.call, DialerIcons.Call) { vm.controller.answer(c.id) }
+            val b by vm.behaviour.collectAsStateWithLifecycle()
+            if (b.slideToAnswer) {
+                SlideToAnswer(onAnswer = { vm.controller.answer(c.id) }, onDecline = { vm.controller.reject(c.id) })
+            } else Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                RingPulse(active = true, color = colors.endCall) {
+                    LabeledCall(stringResource(R.string.decline), colors.endCall, DialerIcons.CallEnd) { vm.controller.reject(c.id) }
+                }
+                RingPulse(active = true, color = colors.call) {
+                    LabeledCall(stringResource(R.string.answer), colors.call, DialerIcons.Call) { vm.controller.answer(c.id) }
+                }
             }
         }
         return
@@ -572,38 +580,82 @@ private fun RedialBar(c: CallSnapshot, vm: InCallViewModel, onClose: () -> Unit)
  * in time with the usual ring-and-vibrate rhythm (about 1 s on, 1 s off). Still when motion is reduced.
  */
 @Composable
-private fun RingPulse(active: Boolean, content: @Composable () -> Unit) {
+private fun RingPulse(active: Boolean, color: Color = DialerTheme.colors.accent, content: @Composable () -> Unit) {
     val reduced = DialerTheme.motion.reduced
-    val accent = DialerTheme.colors.accent
-    Box(contentAlignment = Alignment.Center) {
+    Box(contentAlignment = Alignment.TopCenter) {
         if (active && reduced) {
             // Motion off: a still glow ring, so a ringing call is still marked.
-            androidx.compose.foundation.Canvas(Modifier.size(150.dp)) {
-                drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.35f), Color.Transparent)), radius = size.minDimension / 2)
-                drawCircle(Color.White.copy(alpha = 0.6f), radius = 60.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            androidx.compose.foundation.Canvas(Modifier.size(110.dp)) {
+                drawCircle(color.copy(alpha = 0.7f), radius = 40.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width / 2, 36.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
             }
         } else if (active) {
             val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "ring")
             val phase by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2000, easing = androidx.compose.animation.core.LinearEasing)), label = "phase")
-            androidx.compose.foundation.Canvas(Modifier.size(240.dp)) {
-                val r0 = 52.dp.toPx()
-                val glow = 0.5f + 0.5f * kotlin.math.cos(phase * 2f * Math.PI.toFloat() * 2f)
-                drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.30f * glow), Color.Transparent)), radius = r0 * 1.9f)
-                // Three beats per cycle (ring-ring … ring), then a rest: the rhythm of a phone ringing.
-                listOf(0f, 0.16f, 0.32f).forEach { start ->
+            // Centred on the round button (top of the label column); rings may spill outside the box.
+            androidx.compose.foundation.Canvas(Modifier.size(72.dp)) {
+                val c = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2)
+                val r0 = size.minDimension / 2
+                listOf(0f, 0.18f).forEach { start ->
                     val p = ((phase - start + 1f) % 1f) / 0.6f
                     if (p in 0f..1f) {
                         val eased = 1f - (1f - p) * (1f - p)
-                        val r = r0 + eased * (size.minDimension / 2 - r0)
-                        drawCircle(accent.copy(alpha = 0.35f * (1f - p)), radius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(width = (8f - 6f * p).dp.toPx()))
-                        drawCircle(Color.White.copy(alpha = 0.65f * (1f - p)), radius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(width = (3f - 2f * p).dp.toPx()))
+                        drawCircle(color.copy(alpha = 0.55f * (1f - p)), radius = r0 + eased * 34.dp.toPx(), center = c,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = (6f - 4f * p).dp.toPx()))
                     }
                 }
             }
         }
-        val t2 = androidx.compose.animation.core.rememberInfiniteTransition(label = "beat")
-        val beat by t2.animateFloat(1f, if (active && !reduced) 1.06f else 1f, androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(500, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse), label = "s")
-        Box(Modifier.graphicsLayer { scaleX = beat; scaleY = beat }) { content() }
+        content()
+    }
+}
+
+/** Optional "slide to answer": drag the phone right to answer, left to decline (Settings → Calling). */
+@Composable
+private fun SlideToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit) {
+    val colors = DialerTheme.colors
+    val haptics = DialerTheme.haptics
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val offset = remember { androidx.compose.animation.core.Animatable(0f) }
+    var done by remember { mutableStateOf(false) }
+    val answerLabel = stringResource(R.string.answer)
+    val declineLabel = stringResource(R.string.decline)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(76.dp)
+        .clip(RoundedCornerShape(38.dp)).background(Color.White.copy(alpha = 0.14f))) {
+        val thumb = 64.dp
+        val maxPx = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth - thumb).toPx() / 2 - 6.dp.toPx() }
+        Row(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(DialerIcons.CallEnd, null, tint = colors.endCall)
+            Text(stringResource(R.string.slide_to_answer), style = DialerTheme.typography.footnote, color = Color.White.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            Icon(DialerIcons.Call, null, tint = colors.call)
+        }
+        val f = (offset.value / maxPx).coerceIn(-1f, 1f)
+        Box(
+            Modifier.align(Alignment.Center).graphicsLayer { translationX = offset.value }.size(thumb).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (f < 0) androidx.compose.ui.graphics.lerp(Color.White, colors.endCall, -f) else androidx.compose.ui.graphics.lerp(Color.White, colors.call, f))
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            scope.launch {
+                                when {
+                                    done -> Unit
+                                    offset.value > maxPx * 0.8f -> { done = true; haptics.confirm(); onAnswer() }
+                                    offset.value < -maxPx * 0.8f -> { done = true; haptics.confirm(); onDecline() }
+                                    else -> offset.animateTo(0f, androidx.compose.animation.core.spring())
+                                }
+                            }
+                        },
+                    ) { _, d -> scope.launch { offset.snapTo((offset.value + d).coerceIn(-maxPx, maxPx)) } }
+                }
+                .semantics {
+                    // Screen readers can't drag: offer Answer and Decline as actions.
+                    customActions = listOf(
+                        androidx.compose.ui.semantics.CustomAccessibilityAction(answerLabel) { onAnswer(); true },
+                        androidx.compose.ui.semantics.CustomAccessibilityAction(declineLabel) { onDecline(); true },
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) { Icon(DialerIcons.Call, null, tint = if (kotlin.math.abs(f) > 0.3f) Color.White else colors.call) }
     }
 }

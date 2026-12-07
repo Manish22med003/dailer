@@ -221,6 +221,9 @@ internal fun CallingPage(onBack: () -> Unit) {
         }
         item {
             GroupedSection {
+                SettingsToggleRow(stringResource(R.string.slide_to_answer_setting), b.slideToAnswer, { v -> vm.behaviour { it.copy(slideToAnswer = v) } },
+                    icon = DialerIcons.Call, iconTint = SettingsGreen, subtitle = stringResource(R.string.slide_to_answer_sub))
+                RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.full_screen_photos), b.fullScreenPhotos, { v -> vm.behaviour { it.copy(fullScreenPhotos = v) } },
                     icon = DialerIcons.Contacts, iconTint = SettingsIndigo)
                 RowSeparator(inset = 60.dp)

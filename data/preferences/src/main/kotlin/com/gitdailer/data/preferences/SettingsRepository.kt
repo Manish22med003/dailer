@@ -92,6 +92,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.birthdays] = n.birthdayReminders
         p[K.missedDigest] = n.missedDigest
         p[K.appCalls] = n.appCalls
+        p[K.slideToAnswer] = n.slideToAnswer
         p[K.appCallsOff] = n.appCallsOff
         p[K.appCallsAsked] = n.appCallsAsked
         p[K.privateLock] = n.privateLockScreen
@@ -167,6 +168,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val birthdays = booleanPreferencesKey("birthdays")
         val missedDigest = booleanPreferencesKey("missed_digest")
         val appCalls = booleanPreferencesKey("app_calls")
+        val slideToAnswer = booleanPreferencesKey("slide_to_answer")
         val appCallsOff = androidx.datastore.preferences.core.stringSetPreferencesKey("app_calls_off")
         val appCallsAsked = booleanPreferencesKey("app_calls_asked")
         val privateLock = booleanPreferencesKey("private_lock")
@@ -232,6 +234,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             birthdayReminders = this[K.birthdays] ?: d.birthdayReminders,
             missedDigest = this[K.missedDigest] ?: d.missedDigest,
             appCalls = this[K.appCalls] ?: d.appCalls,
+            slideToAnswer = this[K.slideToAnswer] ?: d.slideToAnswer,
             appCallsOff = this[K.appCallsOff] ?: d.appCallsOff,
             appCallsAsked = this[K.appCallsAsked] ?: d.appCallsAsked,
             privateLockScreen = this[K.privateLock] ?: d.privateLockScreen,

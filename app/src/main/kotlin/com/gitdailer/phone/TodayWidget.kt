@@ -32,18 +32,23 @@ class TodayWidget : AppWidgetProvider() {
         scope.launch {
             try {
                 val now = System.currentTimeMillis()
+                var upcoming: List<Pair<String, Int>> = emptyList()
                 val facts = runCatching {
                     val all = runCatching { contacts.contacts.first() }.getOrDefault(emptyList())
                     val known = HashSet<String>().apply { all.forEach { c -> c.phones.forEach { add(WidgetKit.digits(it.number)) } } }
                     val calls = if (callLog.hasReadPermission()) callLog.since(now - 3L * 86_400_000L, 2000) else emptyList()
                     val due = runCatching { reminders.pending.first() }.getOrDefault(emptyList()).filter { !it.done }.map { it.dueAt }
+                    // Birthdays today and in the next 7 days ("Asha today · Ravi in 3 days").
                     val today = java.time.LocalDate.now()
+                    upcoming = (0..7).flatMap { d ->
+                        val day = today.plusDays(d.toLong())
+                        runCatching { contacts.birthdaysOn(day.monthValue, day.dayOfMonth) }.getOrDefault(emptyList()).map { it.name.substringBefore(' ') to d }
+                    }.distinctBy { it.first }
                     val md = "--%02d-%02d".format(java.util.Locale.ROOT, today.monthValue, today.dayOfMonth)
-                    val birthdays = runCatching { contacts.birthdaysOn(today.monthValue, today.dayOfMonth) }.getOrDefault(emptyList())
-                        .map { it.name.substringBefore(' ') to md }
+                    val birthdays = upcoming.filter { it.second == 0 }.map { it.first to md }
                     WidgetFacts.today(calls, due, birthdays, now) { WidgetKit.digits(it) in known }
                 }.getOrDefault(WidgetFacts.Today(0, 0, emptyList(), 0))
-                ids.forEach { id -> manager.updateAppWidget(id, views(context, manager, id, facts)) }
+                ids.forEach { id -> manager.updateAppWidget(id, views(context, manager, id, facts, upcoming)) }
             } finally { pending.finish() }
         }
     }
@@ -51,9 +56,9 @@ class TodayWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
         onUpdate(context, manager, intArrayOf(id))
 
-    private fun views(context: Context, manager: AppWidgetManager, id: Int, f: WidgetFacts.Today): RemoteViews {
-        val small = fill(context, RemoteViews(context.packageName, R.layout.widget_today), f, wide = false)
-        val wide = fill(context, RemoteViews(context.packageName, R.layout.widget_today_wide), f, wide = true)
+    private fun views(context: Context, manager: AppWidgetManager, id: Int, f: WidgetFacts.Today, upcoming: List<Pair<String, Int>>): RemoteViews {
+        val small = fill(context, RemoteViews(context.packageName, R.layout.widget_today), f, upcoming, wide = false)
+        val wide = fill(context, RemoteViews(context.packageName, R.layout.widget_today_wide), f, upcoming, wide = true)
         return if (Build.VERSION.SDK_INT >= 31) {
             RemoteViews(mapOf(SizeF(100f, 100f) to small, SizeF(240f, 100f) to wide))
         } else {
@@ -62,12 +67,12 @@ class TodayWidget : AppWidgetProvider() {
         }
     }
 
-    private fun fill(context: Context, v: RemoteViews, f: WidgetFacts.Today, wide: Boolean): RemoteViews {
+    private fun fill(context: Context, v: RemoteViews, f: WidgetFacts.Today, upcoming: List<Pair<String, Int>>, wide: Boolean): RemoteViews {
         v.setOnClickPendingIntent(R.id.today_root, WidgetKit.openApp(context, 700))
         val tiles = listOf(
             f.toCallBack to R.string.widget_today_missed,
             f.promisesDue to R.string.widget_today_promises,
-            f.birthdays.size to R.string.widget_today_birthdays,
+            upcoming.size to R.string.widget_today_birthdays,
             f.spamBlocked to R.string.widget_today_spam,
         )
         tiles.forEachIndexed { i, (n, label) ->
@@ -76,7 +81,9 @@ class TodayWidget : AppWidgetProvider() {
         }
         if (wide) {
             val line = when {
-                f.birthdays.isNotEmpty() -> context.getString(R.string.widget_today_birthday_line, f.birthdays.take(3).joinToString(", "))
+                upcoming.isNotEmpty() -> context.getString(R.string.widget_today_birthday_line, upcoming.take(3).joinToString(" · ") { (n, d) ->
+                    when (d) { 0 -> context.getString(R.string.widget_bday_today, n); 1 -> context.getString(R.string.widget_bday_tomorrow, n); else -> context.getString(R.string.widget_bday_in, n, d) }
+                })
                 tiles.all { it.first == 0 } -> context.getString(R.string.widget_today_clear)
                 else -> null
             }

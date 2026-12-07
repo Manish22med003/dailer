@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "12ae96a9a6c4dd7fe4eba3415099e433",
+    "identityHash": "c62c33d8568a480492960cab5bafab41",
     "entities": [
       {
         "tableName": "sim_preference",
@@ -475,7 +475,7 @@
       },
       {
         "tableName": "app_calls",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `app` TEXT NOT NULL, `title` TEXT NOT NULL, `at` INTEGER NOT NULL, `missed` INTEGER NOT NULL, `notificationKey` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `app` TEXT NOT NULL, `title` TEXT NOT NULL, `at` INTEGER NOT NULL, `missed` INTEGER NOT NULL, `notificationKey` TEXT, `outgoing` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -511,6 +511,12 @@
             "fieldPath": "notificationKey",
             "columnName": "notificationKey",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "outgoing",
+            "columnName": "outgoing",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -535,7 +541,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '12ae96a9a6c4dd7fe4eba3415099e433')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c62c33d8568a480492960cab5bafab41')"
     ]
   }
 }

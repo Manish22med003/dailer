@@ -395,4 +395,6 @@
     <string name="app_calls_limits">Only calls that ring on this phone after you turn this on. Outgoing calls and call length aren\'t available: those apps don\'t share them.</string>
     <string name="app_calls_apps">Apps</string>
     <string name="app_calls_privacy">Git Dailer only looks at these apps\' call notifications and saves who called and when. Message text is never read or kept, and nothing leaves your phone. Turning an app off deletes its saved calls.</string>
+    <string name="slide_to_answer_setting">Slide to answer</string>
+    <string name="slide_to_answer_sub">Off: Answer and Decline buttons. On: slide right to answer, left to decline.</string>
 </resources>

@@ -133,6 +133,8 @@ fun RecentsScreen(
         }.onFailure { android.widget.Toast.makeText(context, R.string.voice_unavailable, android.widget.Toast.LENGTH_SHORT).show() }
     }
 
+    val birthdays by vm.birthdays.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.loadBirthdays() }
     fun call(r: RecentRow) {
         when {
             r.isOtherApp -> if (!vm.openOtherApp(r)) Toast.makeText(context, R.string.app_call_open_failed, Toast.LENGTH_SHORT).show()
@@ -192,6 +194,31 @@ fun RecentsScreen(
                 item(key = "assistant") {
                     com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.assistant_unread, assistantUnread), onOpenAssistantMessages,
                         Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = com.gitdailer.core.designsystem.component.PillStyle.Soft, icon = DialerIcons.Sparkle)
+                }
+            }
+            if (birthdays.isNotEmpty() && state.filter == RecentFilter.All && state.query.isBlank()) {
+                item(key = "birthdays") {
+                    com.gitdailer.core.designsystem.component.GroupedSection(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        birthdays.forEachIndexed { i, b ->
+                            if (i > 0) RowSeparator(inset = 52.dp)
+                            Row(Modifier.fillMaxWidth().clickable { onOpenContact(b.lookupKey) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(DialerIcons.Cake, null, tint = DialerTheme.colors.accent)
+                                Spacer(Modifier.width(12.dp))
+                                Text(when (b.inDays) {
+                                    0 -> stringResource(R.string.bday_today, b.name)
+                                    1 -> stringResource(R.string.bday_tomorrow, b.name)
+                                    else -> stringResource(R.string.bday_in_days, b.name, b.inDays)
+                                }, style = DialerTheme.typography.bodyStrong, color = DialerTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+                                b.number?.let { n ->
+                                    PillButton(stringResource(R.string.bday_send), {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", n, null))
+                                            .putExtra("sms_body", com.gitdailer.data.calllog.stats.AiWriter.birthday(b.name))) }
+                                    }, style = PillStyle.Soft, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
+                                }
+                            }
+                        }
+                    }
                 }
             }
             if (state.callBack.isNotEmpty() && state.filter == RecentFilter.All && state.query.isBlank()) {
