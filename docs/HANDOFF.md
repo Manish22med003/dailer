@@ -1,4 +1,36 @@
-# ✅ READY: 1.2.1 (8), device-test fixes + widgets + Wrapped + calls from other apps (cloud session, 2026-12-07)
+# ✅ READY: 1.2.1 (8) REBUILT with the device-test fixes, items 1–7 (cloud session, 2026-12-07)
+
+Still **versionCode 8 / 1.2.1** (wear 100008): 8 was never uploaded. This rebuild replaces the files in `release/1.2.1-8/`.
+The "▶▶ NOW: 1.2.1 (8) DEVICE TEST RESULTS" section was not on origin when this was built, so items follow the list the owner forwarded.
+**Not tested on a device.**
+
+1. **WhatsApp/Teams calls in Recents: outgoing, incoming and missed.** CallStyle `android.callType` is read (works when the notification
+   has no words), name comes from the call person if the title is empty, text falls back to big text / sub text / ticker. Already-showing
+   call notifications are picked up when access is turned on, and the listener asks to be rebound if Android drops it.
+   **Outgoing calls ("Calling…", "Ringing…") are now saved** and shown with the outgoing arrow. DB v5 gains an `outgoing` column; v5 never shipped, so the 4→5 migration was edited in place (tested).
+   Settings home now shows **"Notification access: On/Off"** under Calls from other apps.
+2. **Birthday card in Recents** (top of the list, birthdays in the next 7 days, "today / tomorrow / in N days", tap opens the contact, **Wish** opens an SMS with a ready message).
+   The **Today widget** shows "Birthdays this week" with names, e.g. "Asha today · Ravi in 3 days".
+3. **Date/time overflow:** the birthday picker's "Don't include year" row is inside the scrolling area (2 lines max), so it no longer covers "Select date"; the date+time dialog scrolls too.
+4. **Pulse moved off the face onto Answer/Decline** (rings around each button; a still ring when motion is reduced). New **Slide to answer**
+   (slide right to answer, left to decline; TalkBack actions for both). Buttons are the default; switch in **Settings → Calling → Slide to answer**.
+5. **Account page:** Settings home shows your name (or "Not signed in"); tapping it opens Account with Sign in / Sign out, **Pro features**,
+   **Delete my Git Dailer data** (Drive access, optional Drive folder, sign-in; phone data stays) and **Delete your GIANT ROCK account** (opens the request page).
+6. **Every "Ask my assistant to call" purpose has its own form:** Deliver a message (message), Ask a question (question), Confirm appointment
+   (day and time + optional place), Reschedule (optional current time + new time + optional note), Running late (minutes, 1–600 + optional note),
+   Custom (instructions). The app writes one short sentence (shown as "The assistant will say: …") and "Needs reply" starts on for question,
+   confirm and reschedule. **Request contract addition for the server:** `details` object with the raw fields
+   (`message`, `question`, `when`, `place`, `from`, `to`, `minutes`, `note`, `instructions`, only those filled). `message` still carries the full sentence, so old scripts keep working.
+7. **Minutes card** on the Assistant dashboard from `GET /api/assistant/config`: "Minutes: 37 used of 130 · 93 left" + bar, "100 this month + 30 bought",
+   "Calls your assistant answers and calls it makes for you both count. Each call counts in whole minutes (45 s = 1 min).", "Minutes: Unlimited"
+   when `minutes_unlimited`, falls back to "Minutes left: N" when the new fields are missing, amber at ≤ 10 left, **Buy minutes** button at 0.
+
+- `testDebugUnitTest` + `lintDebug` green: **371 tests, 0 failures** (11 new: purpose forms, minutes card, outgoing/CallStyle detection, v5 outgoing migration).
+- Checked: phone versionCode 8 / versionName 1.2.1. **`aapt2 dump permissions` identical to 1.2.0 (7)** (no new permission; no new manifest entries since the first 1.2.1 (8) build).
+- Files in `release/1.2.1-8/` (unsigned): `git-dailer-1.2.1-8-unsigned.aab`, `git-dailer-1.2.1-8-unsigned.apk`,
+  `git-dailer-wear-1.2.1-100008-unsigned.aab`, `mapping.zip`, `mapping-wear.txt`. Sign on the PC.
+
+# (SUPERSEDED by the rebuild above) READY: 1.2.1 (8), first build, device-test fixes + widgets + Wrapped + calls from other apps (cloud session, 2026-12-07)
 
 - `testDebugUnitTest` + `lintDebug` green: **360 tests, 0 failures** (3 UI tests updated: Settings and Call statistics now open
   from the Recents ⋮ menu; the one-time app-calls screen is answered first).
