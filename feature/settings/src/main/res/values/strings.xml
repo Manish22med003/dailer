@@ -377,4 +377,10 @@
     <string name="focus_focus_desc">Only contacts ring. Unknown and hidden numbers are silenced, still shown in Recents. Anyone who calls twice in 3 minutes rings.</string>
     <string name="focus_sleep_desc">During your quiet hours only contacts ring. Anyone who calls twice in 3 minutes rings.</string>
     <string name="focus_custom_desc">Custom: you changed the settings below by hand. Tap a mode to use it.</string>
+    <string name="dup_plain_copies">%1$d copies of %2$s</string>
+    <string name="dup_plain_name_number">%1$s: same name and the same number %2$s. Almost certainly one person.</string>
+    <string name="dup_plain_number">%1$s share the number %2$s. Probably one person saved twice, or a shared office line.</string>
+    <string name="dup_plain_name">%1$s: same name but different numbers. Could be one person with two numbers, or two people with the same name.</string>
+    <string name="dup_plain_similar">%1$s look alike (a typo, an initial or a label). Check before linking.</string>
+    <string name="dup_plain_sure">About %1$d%% sure. Linking keeps every number and email and can be undone.</string>
 </resources>

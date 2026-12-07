@@ -102,6 +102,19 @@ internal fun DuplicatesPage(onBack: () -> Unit) {
                         DuplicateGroup.Reason.SAME_NAME -> R.string.reason_same_name
                         DuplicateGroup.Reason.SIMILAR_NAME -> R.string.reason_similar_name
                     }))
+                    // The reason in plain words, so the choice is easy: who, what they share, how sure.
+                    val names = g.contacts.map { it.displayName }.distinct()
+                    val who = if (names.size == 1) stringResource(R.string.dup_plain_copies, g.contacts.size, names[0]) else names.take(3).joinToString(" · ")
+                    Text(
+                        when (g.reason) {
+                            DuplicateGroup.Reason.NAME_AND_NUMBER -> stringResource(R.string.dup_plain_name_number, who, g.sharedNumber.orEmpty())
+                            DuplicateGroup.Reason.SAME_NUMBER -> stringResource(R.string.dup_plain_number, who, g.sharedNumber.orEmpty())
+                            DuplicateGroup.Reason.SAME_NAME -> stringResource(R.string.dup_plain_name, who)
+                            DuplicateGroup.Reason.SIMILAR_NAME -> stringResource(R.string.dup_plain_similar, who)
+                        } + " " + stringResource(R.string.dup_plain_sure, (g.confidence * 100).toInt()),
+                        style = DialerTheme.typography.footnote, color = DialerTheme.colors.textSecondary,
+                        modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 6.dp),
+                    )
                     GroupedSection {
                         g.contacts.forEachIndexed { i, c ->
                             val phone = c.phones.firstOrNull { it.number == g.sharedNumber } ?: c.primaryPhone
