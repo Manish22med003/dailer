@@ -161,4 +161,9 @@
     <string name="followup_remove">Remove follow-up</string>
     <string name="contact_conversations">Conversations</string>
     <string name="contact_ask_assistant">Ask my assistant to call</string>
+    <string name="note_tidy">Tidy</string>
+    <string name="note_translate">Translate</string>
+    <string name="note_translate_needs_ai">Translation needs on-device AI. Turn it on in Settings → Smart features.</string>
+    <string name="birthday_today">It\'s %1$s\'s birthday</string>
+    <string name="birthday_send">Send wishes</string>
 </resources>

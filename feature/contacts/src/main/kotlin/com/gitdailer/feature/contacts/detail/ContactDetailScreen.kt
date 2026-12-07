@@ -13,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -259,6 +260,30 @@ fun ContactDetailScreen(
                     }
                 }
             }
+            // Birthday today: a card with a drafted wish, sent by SMS from the user's own messaging app.
+            val today = java.time.LocalDate.now()
+            val birthdayToday = c.events.any { e ->
+                e.type == android.provider.ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY &&
+                    e.startDate.takeLast(5) == "%02d-%02d".format(today.monthValue, today.dayOfMonth)
+            }
+            val wishTo = c.phones.firstOrNull { it.isPrimary } ?: c.phones.firstOrNull()
+            if (birthdayToday && wishTo != null) item(key = "birthday") {
+                var drafting by remember { mutableStateOf(false) }
+                com.gitdailer.core.designsystem.component.GroupedSection(Modifier.padding(vertical = 8.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(DialerIcons.Cake, null, tint = colors.accent)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.birthday_today, c.displayName), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                        com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.birthday_send), {
+                            drafting = true
+                            vm.aiText(com.gitdailer.data.calllog.stats.AiWriter.birthdayPrompt(c.displayName), com.gitdailer.data.calllog.stats.AiWriter.birthday(c.displayName)) { text, _ ->
+                                drafting = false
+                                open(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", wishTo.number, null)).putExtra("sms_body", text))
+                            }
+                        }, enabled = !drafting, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp))
+                    }
+                }
+            }
             if (aiBrief != com.gitdailer.core.ui.AiBrief.Unavailable && (s.notes.isNotEmpty() || s.allCalls.isNotEmpty())) {
                 item(key = "ai_brief") { com.gitdailer.core.ui.AiBriefCard(aiBrief, vm::summarise) }
             }
@@ -458,6 +483,12 @@ fun ContactDetailScreen(
         val existing = noteEditor
         NoteDialog(
             initial = existing?.text.orEmpty(),
+            onTidy = { t, set -> vm.aiText(com.gitdailer.data.calllog.stats.AiWriter.tidyPrompt(t), com.gitdailer.data.calllog.stats.AiWriter.tidy(t)) { r, _ -> r?.let(set) } },
+            onTranslate = { t, set ->
+                vm.aiText(com.gitdailer.data.calllog.stats.AiWriter.translatePrompt(t), null) { r, _ ->
+                    if (r != null) set(r) else Toast.makeText(context, R.string.note_translate_needs_ai, Toast.LENGTH_LONG).show()
+                }
+            },
             onSave = { vm.saveNote(it, existing?.id ?: 0); newNote = false; noteEditor = null },
             onDelete = existing?.let { n -> { vm.deleteNote(n.id); noteEditor = null } },
             onDismiss = { newNote = false; noteEditor = null },
@@ -492,8 +523,16 @@ private fun InfoRow(
 }
 
 @Composable
-private fun NoteDialog(initial: String, onSave: (String) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
+private fun NoteDialog(
+    initial: String,
+    onTidy: (String, (String) -> Unit) -> Unit,
+    onTranslate: (String, (String) -> Unit) -> Unit,
+    onSave: (String) -> Unit,
+    onDelete: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
     var text by rememberSaveable { mutableStateOf(initial) }
+    var working by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.private_notes)) },
@@ -501,6 +540,18 @@ private fun NoteDialog(initial: String, onSave: (String) -> Unit, onDelete: (() 
             Column {
                 OutlinedTextField(text, { text = it }, placeholder = { Text(stringResource(R.string.note_placeholder)) }, minLines = 3,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
+                // Tidy (spelling and grammar) and Translate (Hindi ⇄ English), written on the phone.
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.note_tidy),
+                        { working = true; onTidy(text) { text = it; working = false } }, enabled = text.isNotBlank() && !working,
+                        style = com.gitdailer.core.designsystem.component.PillStyle.Soft, icon = DialerIcons.Sparkle,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
+                    com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.note_translate),
+                        { working = true; onTranslate(text) { text = it; working = false }.also { } }, enabled = text.isNotBlank() && !working,
+                        style = com.gitdailer.core.designsystem.component.PillStyle.Soft, icon = DialerIcons.Globe,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
+                }
+                if (working) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp), color = DialerTheme.colors.accent)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.private_notes_hint), style = DialerTheme.typography.caption, color = DialerTheme.colors.textSecondary)
             }

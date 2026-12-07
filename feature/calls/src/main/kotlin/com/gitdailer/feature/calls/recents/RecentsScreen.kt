@@ -83,6 +83,7 @@ fun RecentsScreen(
     onAddContact: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit = {},
+    onOpenInsights: () -> Unit = {},
     onOpenConversations: (() -> Unit)? = null,
     /** Unread call-assistant messages; a chip opens them. */
     assistantUnread: Int = 0,
@@ -107,6 +108,7 @@ fun RecentsScreen(
             item(key = "title") {
                 LargeTitle(stringResource(R.string.recents_title)) {
                     onOpenConversations?.let { BareIconButton(DialerIcons.Mic, stringResource(R.string.conversations_open), it) }
+                    if (state.hasPermission) BareIconButton(DialerIcons.Sparkle, stringResource(R.string.insights_open), onOpenInsights)
                     if (state.hasPermission) BareIconButton(DialerIcons.Dashboard, stringResource(R.string.stats_open), onOpenStats)
                     if (state.hasPermission && state.rows.isNotEmpty()) BareIconButton(DialerIcons.Delete, stringResource(R.string.clear_history), { confirmClear = true })
                     BareIconButton(DialerIcons.Settings, stringResource(R.string.settings), onOpenSettings)

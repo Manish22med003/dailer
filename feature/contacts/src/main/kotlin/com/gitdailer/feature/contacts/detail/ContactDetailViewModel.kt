@@ -84,6 +84,15 @@ class ContactDetailViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Writes a short text with the on-device AI, falling back to [plain] (null: nothing to offer, e.g.
+     * translation without AI). [done] gets the text and whether AI wrote it.
+     */
+    fun aiText(prompt: String, plain: String?, done: (String?, Boolean) -> Unit) = viewModelScope.launch {
+        val out = com.gitdailer.data.calllog.stats.AiSummaries.clean(runCatching { ai.complete(prompt, timeoutMs = 25_000) }.getOrNull(), max = 800)
+        done(out ?: plain, out != null)
+    }
+
     /** When this contact will be deleted automatically, or null to keep it. */
     val expiresAt: StateFlow<Long?> = temporary.expiry.map { it[lookupKey] }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

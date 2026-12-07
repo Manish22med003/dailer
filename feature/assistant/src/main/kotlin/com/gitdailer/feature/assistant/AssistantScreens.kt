@@ -398,7 +398,11 @@ private fun MessageCard(m: AssistantMessage, vm: AssistantMessagesViewModel) {
             if (m.urgent) Text(stringResource(R.string.assistant_urgent), color = colors.danger, style = DialerTheme.typography.footnote,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(colors.warningSoft).padding(horizontal = 8.dp, vertical = 2.dp))
         }
-        (m.summary ?: m.reason)?.let { Spacer(Modifier.height(6.dp)); Text(it, style = DialerTheme.typography.body, color = colors.textPrimary) }
+        // One line while collapsed (the summary, else the reason, else what the caller said first); all of it when open.
+        (m.summary ?: m.reason ?: m.transcript.firstOrNull { !it.fromAgent }?.text)?.let { full ->
+            Spacer(Modifier.height(6.dp))
+            Text(if (open) full else oneLine(full), style = DialerTheme.typography.body, color = colors.textPrimary)
+        }
         m.reply?.let { Text(stringResource(R.string.assistant_reply, it), style = DialerTheme.typography.body, color = colors.textPrimary) }
         m.followUpAction?.let { Text(stringResource(R.string.assistant_next, it), style = DialerTheme.typography.footnote, color = colors.accent) }
         if (m.outbound && m.reached == false) Text(stringResource(R.string.assistant_not_reached), style = DialerTheme.typography.footnote, color = colors.danger)
@@ -577,4 +581,11 @@ private fun purposeLabel(p: OutboundRequest.Purpose): Int = when (p) {
     OutboundRequest.Purpose.RESCHEDULE -> R.string.assistant_p_reschedule
     OutboundRequest.Purpose.RUNNING_LATE -> R.string.assistant_p_late
     OutboundRequest.Purpose.CUSTOM -> R.string.assistant_p_custom
+}
+
+/** The first sentence, at most [max] characters, for the collapsed card. */
+internal fun oneLine(text: String, max: Int = 90): String {
+    val t = text.trim().replace(Regex("\\s+"), " ")
+    val first = Regex("^(.+?[.!?])(\\s|$)").find(t)?.groupValues?.get(1) ?: t
+    return if (first.length <= max) first else first.take(max - 1).trimEnd() + "…"
 }
