@@ -237,11 +237,13 @@ class AskAssistantCallViewModel @Inject constructor(
     val result: StateFlow<AskState?> = _result
 
     /** One call to the one number picked; a second tap while sending does nothing. */
-    fun send(purpose: OutboundRequest.Purpose, message: String, reply: Boolean, hindi: Boolean) {
-        if (_result.value == AskState.SENDING || to.isBlank()) return
+    fun send(purpose: OutboundRequest.Purpose, values: Map<String, String>, reply: Boolean, hindi: Boolean) {
+        if (_result.value == AskState.SENDING || to.isBlank() || !PurposeForm.ready(purpose, values)) return
+        val message = PurposeForm.message(purpose, values)
+        val details = PurposeForm.details(purpose, values)
         _result.value = AskState.SENDING
         viewModelScope.launch {
-            _result.value = when (repo.askToCall(OutboundRequest(to, name, purpose, message.trim(), reply, hindi))) {
+            _result.value = when (repo.askToCall(OutboundRequest(to, name, purpose, message, reply, hindi, details))) {
                 CallResult.STARTED -> AskState.CALLING
                 CallResult.NOT_SET_UP -> AskState.NOT_SET_UP
                 CallResult.SIGN_IN_NEEDED -> AskState.SIGN_IN

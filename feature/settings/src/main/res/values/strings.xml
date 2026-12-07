@@ -305,6 +305,13 @@
     <string name="account_failed">Couldn\'t sign in. Try again.</string>
     <string name="account_unavailable">Google sign-in isn\'t available in this build.</string>
     <string name="account_delete_giantrock">Delete your GIANT ROCK account</string>
+    <string name="account_delete_giantrock_sub">Opens the request page: removes your account for all GIANT ROCK apps</string>
+    <string name="account_section_signin">Signed in with Google</string>
+    <string name="account_section_pro">Pro</string>
+    <string name="account_section_data">Your data</string>
+    <string name="account_pro_features">Pro features</string>
+    <string name="account_delete_sub">Drive access, backup folder (optional) and this sign-in. Phone data stays.</string>
+    <string name="account_delete_need_signin">Sign in first so Git Dailer can remove its Google Drive access</string>
     <string name="not_now">Not now</string>
     <string name="settings_conversations">Conversations</string>
     <string name="network_title">Network &amp; carrier</string>

@@ -62,7 +62,7 @@ import androidx.compose.material.icons.rounded.SupportAgent
 
 enum class SettingsPage {
     HOME, APPEARANCE, CALLING, QUICK_RESPONSES, PROTECTION, REMINDERS, DUPLICATES, BACKUP,
-    PERMISSIONS, DIAGNOSTICS, NETWORK, ABOUT, LICENCES, SMART, SUPPORT, PRO, APP_CALLS,
+    PERMISSIONS, DIAGNOSTICS, NETWORK, ABOUT, LICENCES, SMART, SUPPORT, PRO, APP_CALLS, ACCOUNT,
 }
 
 /**
@@ -103,6 +103,7 @@ fun SettingsScreen(
             SettingsPage.SUPPORT -> SupportPage(pop, push)
             SettingsPage.PRO -> ProPage(pop)
             SettingsPage.APP_CALLS -> AppCallsPage(pop)
+            SettingsPage.ACCOUNT -> AccountPage(pop, onPro = { push(SettingsPage.PRO) })
         }
     }
 }
@@ -157,7 +158,7 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpe
                 }
             }
         }
-        item { AccountSection(onPro = { open(SettingsPage.PRO) }) }
+        item { AccountRow(onOpen = { open(SettingsPage.ACCOUNT) }) }
         item { SectionHeader(stringResource(R.string.section_general)) }
         item {
             GroupedSection {
@@ -220,9 +221,27 @@ private fun SupportPage(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
     }
 }
 
-/** "Continue with Google" or the signed-in account. Optional: calling never needs an account. */
+/** Settings home: your name (or "Not signed in"); tapping it opens the Account page. */
 @Composable
-private fun AccountSection(onPro: () -> Unit) {
+private fun AccountRow(onOpen: () -> Unit) {
+    val vm: AccountViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val account by vm.account.collectAsStateWithLifecycle()
+    Column {
+        SectionHeader(stringResource(R.string.account_title))
+        GroupedSection {
+            val a = account
+            SettingsNavRow(a?.let { it.name ?: it.email } ?: stringResource(R.string.account_title), onOpen, DialerIcons.Contacts, SettingsBlue,
+                subtitle = a?.email ?: stringResource(R.string.account_not_signed))
+        }
+    }
+}
+
+/**
+ * Settings → Account: Pro features, sign in / sign out, "Delete my Git Dailer data" and the
+ * request to delete the account on the developer's website. Calling never needs an account.
+ */
+@Composable
+private fun AccountPage(onBack: () -> Unit, onPro: () -> Unit) {
     val vm: AccountViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     val account by vm.account.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -272,30 +291,49 @@ private fun AccountSection(onPro: () -> Unit) {
             dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
         )
     }
-    Column {
-        SectionHeader(stringResource(R.string.account_title))
-        GroupedSection {
-            proUntil?.let { until ->
-                val date = androidx.compose.runtime.remember(until) {
-                    java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(until))
+    SettingsPageFrame(stringResource(R.string.account_title), onBack) {
+        val a = account
+        item {
+            Column {
+                SectionHeader(stringResource(R.string.account_section_signin))
+                GroupedSection {
+                    if (a == null) {
+                        SettingsNavRow(stringResource(R.string.account_continue), { (context as? android.app.Activity)?.let(vm::signIn) },
+                            DialerIcons.Contacts, SettingsBlue, subtitle = stringResource(R.string.account_not_signed))
+                    } else {
+                        SettingsNavRow(a.name ?: a.email, { }, DialerIcons.Contacts, SettingsBlue, subtitle = a.email)
+                        RowSeparator(inset = 16.dp)
+                        SettingsNavRow(stringResource(R.string.account_sign_out), { confirmOut = true }, DialerIcons.Back, SettingsGray)
+                    }
                 }
-                SettingsNavRow(stringResource(R.string.pro_free_until, date), onPro, DialerIcons.Sparkle, SettingsIndigo)
-                RowSeparator(inset = 16.dp)
             }
-            val a = account
-            if (a == null) {
-                SettingsNavRow(stringResource(R.string.account_continue), { (context as? android.app.Activity)?.let(vm::signIn) },
-                    DialerIcons.Contacts, SettingsBlue, subtitle = stringResource(R.string.account_not_signed))
-            } else {
-                SettingsNavRow(a.name ?: a.email, { confirmOut = true }, DialerIcons.Contacts, SettingsBlue, subtitle = a.email,
-                    value = stringResource(R.string.account_sign_out))
-                RowSeparator(inset = 16.dp)
-                SettingsNavRow(stringResource(if (deleting) R.string.account_deleting else R.string.account_delete), { if (!deleting) confirmDelete = true },
-                    DialerIcons.Delete, DialerTheme.colors.danger)
-                RowSeparator(inset = 16.dp)
-                SettingsNavRow(stringResource(R.string.account_delete_giantrock), {
-                    com.gitdailer.core.common.Links.open(context, com.gitdailer.core.common.Links.DELETE_ACCOUNT)
-                }, DialerIcons.Info, SettingsBlue)
+        }
+        item {
+            Column {
+                SectionHeader(stringResource(R.string.account_section_pro))
+                GroupedSection {
+                    val date = proUntil?.let { until ->
+                        androidx.compose.runtime.remember(until) {
+                            java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(until))
+                        }
+                    }
+                    SettingsNavRow(stringResource(R.string.account_pro_features), onPro, DialerIcons.Sparkle, SettingsIndigo,
+                        subtitle = date?.let { stringResource(R.string.pro_free_until, it) })
+                }
+            }
+        }
+        item {
+            Column {
+                SectionHeader(stringResource(R.string.account_section_data))
+                GroupedSection {
+                    SettingsNavRow(stringResource(if (deleting) R.string.account_deleting else R.string.account_delete),
+                        { if (deleting) Unit else if (a == null) android.widget.Toast.makeText(context, R.string.account_delete_need_signin, android.widget.Toast.LENGTH_LONG).show() else confirmDelete = true },
+                        DialerIcons.Delete, DialerTheme.colors.danger, subtitle = stringResource(R.string.account_delete_sub))
+                    RowSeparator(inset = 16.dp)
+                    SettingsNavRow(stringResource(R.string.account_delete_giantrock), {
+                        com.gitdailer.core.common.Links.open(context, com.gitdailer.core.common.Links.DELETE_ACCOUNT)
+                    }, DialerIcons.Info, SettingsBlue, subtitle = stringResource(R.string.account_delete_giantrock_sub))
+                }
             }
         }
     }

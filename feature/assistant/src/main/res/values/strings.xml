@@ -81,6 +81,17 @@
     <string name="assistant_p_reschedule">Reschedule</string>
     <string name="assistant_p_late">Running late</string>
     <string name="assistant_p_custom">Custom</string>
+    <string name="assistant_f_message">Message to deliver</string>
+    <string name="assistant_f_question">Your question</string>
+    <string name="assistant_f_when">Day and time (e.g. Tue 5 pm)</string>
+    <string name="assistant_f_place">Place</string>
+    <string name="assistant_f_from">Current day and time</string>
+    <string name="assistant_f_to">New day and time</string>
+    <string name="assistant_f_minutes">Minutes late</string>
+    <string name="assistant_f_note">Anything to add</string>
+    <string name="assistant_f_instructions">What should the assistant say or do?</string>
+    <string name="assistant_f_optional"> (optional)</string>
+    <string name="assistant_will_say">The assistant will say: \u201c%1$s\u201d</string>
     <!-- B6.3/B6.4: your assistant, voice and one-tap setup -->
     <string name="assistant_you">Your assistant</string>
     <string name="assistant_your_name">Your name (how your assistant introduces you)</string>

@@ -572,11 +572,17 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
     val colors = DialerTheme.colors
     val result by vm.result.collectAsStateWithLifecycle()
     var purpose by rememberSaveable { mutableStateOf(OutboundRequest.Purpose.DELIVER_MESSAGE) }
-    var message by rememberSaveable { mutableStateOf("") }
+    val values = androidx.compose.runtime.saveable.rememberSaveable(
+        saver = androidx.compose.runtime.saveable.mapSaver(
+            save = { m -> m.toMap() },
+            restore = { r -> androidx.compose.runtime.mutableStateMapOf<String, String>().apply { r.forEach { (k, v) -> put(k, v as String) } } },
+        ),
+    ) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     var reply by rememberSaveable { mutableStateOf(false) }
     var hindi by rememberSaveable { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     val who = vm.name ?: vm.to
+    val ready = PurposeForm.ready(purpose, values)
     Frame(stringResource(R.string.assistant_ask_call), onBack) {
         item { Note(who) }
         item { SectionHeader(stringResource(R.string.assistant_purpose)) }
@@ -584,13 +590,29 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
             GroupedSection {
                 OutboundRequest.Purpose.entries.forEachIndexed { i, p ->
                     if (i > 0) RowSeparator(inset = 16.dp)
-                    SettingsToggleRow(stringResource(purposeLabel(p)), purpose == p, { if (it) purpose = p })
+                    SettingsToggleRow(stringResource(purposeLabel(p)), purpose == p, {
+                        if (it && purpose != p) { purpose = p; reply = PurposeForm.replyByDefault(p) }
+                    })
                 }
             }
         }
         item { SectionHeader(stringResource(R.string.assistant_what_to_say)) }
-        item {
-            OutlinedTextField(message, { message = it.take(500) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), minLines = 3)
+        PurposeForm.fields(purpose).forEach { f ->
+            item(key = "f_${purpose.name}_${f.key}") {
+                OutlinedTextField(
+                    values[f.key].orEmpty(), { v -> values[f.key] = if (f.numeric) v.filter(Char::isDigit).take(3) else v.take(500) },
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    label = { Text(stringResource(fieldLabel(f)) + if (f.required) "" else stringResource(R.string.assistant_f_optional)) },
+                    minLines = if (f == PurposeForm.Field.MESSAGE || f == PurposeForm.Field.INSTRUCTIONS || f == PurposeForm.Field.QUESTION) 3 else 1,
+                    singleLine = f.numeric,
+                    keyboardOptions = if (f.numeric) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+                )
+            }
+        }
+        if (ready) item {
+            Text(stringResource(R.string.assistant_will_say, PurposeForm.message(purpose, values)),
+                style = DialerTheme.typography.caption, color = colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         item {
             GroupedSection {
@@ -601,7 +623,7 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
         }
         item {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
-                PillButton(stringResource(R.string.assistant_confirm), { confirm = true }, enabled = message.isNotBlank() && result != AskState.SENDING, icon = DialerIcons.Call)
+                PillButton(stringResource(R.string.assistant_confirm), { confirm = true }, enabled = ready && result != AskState.SENDING, icon = DialerIcons.Call)
             }
         }
         result?.let { r ->
@@ -619,7 +641,7 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
         AlertDialog(
             onDismissRequest = { confirm = false },
             text = { Text(stringResource(R.string.assistant_confirm_call, who)) },
-            confirmButton = { TextButton(onClick = { confirm = false; vm.send(purpose, message, reply, hindi) }) { Text(stringResource(R.string.assistant_confirm)) } },
+            confirmButton = { TextButton(onClick = { confirm = false; vm.send(purpose, values.toMap(), reply, hindi) }) { Text(stringResource(R.string.assistant_confirm)) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.assistant_confirm_no)) } },
         )
     }
@@ -644,6 +666,18 @@ private fun purposeLabel(p: OutboundRequest.Purpose): Int = when (p) {
     OutboundRequest.Purpose.RESCHEDULE -> R.string.assistant_p_reschedule
     OutboundRequest.Purpose.RUNNING_LATE -> R.string.assistant_p_late
     OutboundRequest.Purpose.CUSTOM -> R.string.assistant_p_custom
+}
+
+private fun fieldLabel(f: PurposeForm.Field): Int = when (f) {
+    PurposeForm.Field.MESSAGE -> R.string.assistant_f_message
+    PurposeForm.Field.QUESTION -> R.string.assistant_f_question
+    PurposeForm.Field.WHEN -> R.string.assistant_f_when
+    PurposeForm.Field.PLACE -> R.string.assistant_f_place
+    PurposeForm.Field.FROM -> R.string.assistant_f_from
+    PurposeForm.Field.TO -> R.string.assistant_f_to
+    PurposeForm.Field.MINUTES -> R.string.assistant_f_minutes
+    PurposeForm.Field.NOTE -> R.string.assistant_f_note
+    PurposeForm.Field.INSTRUCTIONS -> R.string.assistant_f_instructions
 }
 
 /** The first sentence, at most [max] characters, for the collapsed card. */

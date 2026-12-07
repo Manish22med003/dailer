@@ -369,6 +369,8 @@ data class OutboundRequest(
     val message: String,
     val replyNeeded: Boolean,
     val hindi: Boolean,
+    /** The purpose's own fields (e.g. minutes, when, to) from [PurposeForm]; empty for a plain message. */
+    val details: Map<String, String> = emptyMap(),
 ) {
     enum class Purpose(val wire: String) {
         DELIVER_MESSAGE("deliver_message"), ASK_QUESTION("ask_question"), CONFIRM_APPOINTMENT("confirm_appointment"),
@@ -378,6 +380,7 @@ data class OutboundRequest(
     fun toJson(): org.json.JSONObject = org.json.JSONObject()
         .put("to", to).put("contact_name", contactName ?: org.json.JSONObject.NULL).put("purpose", purpose.wire)
         .put("message", message).put("reply_needed", replyNeeded).put("language", if (hindi) "hi" else "en")
+        .put("details", org.json.JSONObject(details as Map<*, *>))
 }
 
 @dagger.Module
