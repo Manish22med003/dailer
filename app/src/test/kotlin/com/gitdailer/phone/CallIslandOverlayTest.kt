@@ -33,13 +33,17 @@ class CallIslandOverlayTest {
             connectedAtMillis = System.currentTimeMillis() - 65_000, displayName = "Asha"),
     )))
 
-    private val controller = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(CallController::class.java)) { _, m, _ ->
-        if (m.name == "getState") state else null
+    // equals/hashCode must answer: Compose compares the controller when it recomposes, and a null from the
+    // handler crashed later tests in the same run.
+    private val controller = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(CallController::class.java)) { p, m, a ->
+        when (m.name) { "getState" -> state; "equals" -> p === a?.get(0); "hashCode" -> System.identityHashCode(p); "toString" -> "FakeCallController"; else -> null }
     } as CallController
 
     // SettingsRepository only reads it in start(); show() doesn't, so a stub store is enough here.
     private val settings: SettingsRepository = SettingsRepository::class.java.constructors.first().let { c ->
-        c.newInstance(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(c.parameterTypes.first())) { _, _, _ -> null })
+        c.newInstance(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(c.parameterTypes.first())) { p, m, a ->
+            when (m.name) { "equals" -> p === a?.get(0); "hashCode" -> System.identityHashCode(p); "toString" -> "FakeStore"; else -> null }
+        })
     } as SettingsRepository
 
     @Test fun showsAndDrawsDuringALiveCallThenHides() {
