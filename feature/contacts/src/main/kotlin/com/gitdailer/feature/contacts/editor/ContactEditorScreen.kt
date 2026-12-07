@@ -456,10 +456,12 @@ private fun EventDatePicker(current: String, onDismiss: () -> Unit, onPicked: (S
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     ) {
-        com.gitdailer.feature.contacts.detail.CompactDatePicker(state)
-        Row(Modifier.fillMaxWidth().clickable { noYear = !noYear }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(noYear, { noYear = it }, colors = CheckboxDefaults.colors(checkedColor = colors.accent))
-            Text(stringResource(R.string.editor_year_unknown), style = DialerTheme.typography.body, color = colors.textPrimary)
+        com.gitdailer.feature.contacts.detail.CompactDatePicker(state, Modifier.weight(1f, fill = false)) {
+            Row(Modifier.fillMaxWidth().clickable { noYear = !noYear }.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(noYear, { noYear = it }, colors = CheckboxDefaults.colors(checkedColor = colors.accent))
+                Text(stringResource(R.string.editor_year_unknown), style = DialerTheme.typography.body, color = colors.textPrimary,
+                    maxLines = 2, modifier = Modifier.weight(1f))
+            }
         }
     }
 }

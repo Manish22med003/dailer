@@ -41,9 +41,15 @@ import java.time.format.FormatStyle
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CompactDatePicker(state: DatePickerState, showModeToggle: Boolean = true) {
+internal fun CompactDatePicker(
+    state: DatePickerState,
+    modifier: Modifier = Modifier,
+    showModeToggle: Boolean = true,
+    footer: (@Composable () -> Unit)? = null,
+) {
     val colors = DialerTheme.colors
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    // Picker and footer scroll together inside the dialog, so nothing is laid over the title (1.2.1 device report).
+    Column(modifier.verticalScroll(rememberScrollState())) {
         DatePicker(
             state,
             showModeToggle = showModeToggle,
@@ -59,6 +65,7 @@ internal fun CompactDatePicker(state: DatePickerState, showModeToggle: Boolean =
                     modifier = Modifier.padding(start = 24.dp, end = 12.dp, bottom = 8.dp))
             },
         )
+        footer?.invoke()
     }
 }
 
@@ -81,7 +88,7 @@ internal fun FutureDateTimeDialog(onDismiss: () -> Unit, onPicked: (ZonedDateTim
             onDismissRequest = onDismiss,
             confirmButton = { TextButton(onClick = { step = 1 }, enabled = dateState.selectedDateMillis != null) { Text(stringResource(R.string.picker_next), color = colors.accent) } },
             dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        ) { CompactDatePicker(dateState) }
+        ) { CompactDatePicker(dateState, Modifier.weight(1f, fill = false)) }
     } else {
         AlertDialog(
             onDismissRequest = onDismiss,
