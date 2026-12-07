@@ -116,6 +116,7 @@ data class AppCallEntity(
     val at: Long,
     val missed: Boolean,
     val notificationKey: String?,
-    /** A call you made from that app. */
+    /** A call you made from that app. Added in v6 (ALTER TABLE … DEFAULT 0). */
+    @androidx.room.ColumnInfo(defaultValue = "0")
     val outgoing: Boolean = false,
 )

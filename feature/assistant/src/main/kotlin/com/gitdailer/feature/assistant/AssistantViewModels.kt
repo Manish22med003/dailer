@@ -224,7 +224,11 @@ class AssistantPlansViewModel @Inject constructor(
     fun clearMessage() = billing.clearMessage()
 }
 
-enum class AskState { SENDING, CALLING, NOT_SET_UP, SIGN_IN }
+/** SENDING while waiting; DONE carries the server's answer. */
+sealed interface AskState {
+    data object Sending : AskState
+    data class Done(val result: CallResult) : AskState
+}
 
 @HiltViewModel
 class AskAssistantCallViewModel @Inject constructor(
@@ -238,16 +242,13 @@ class AskAssistantCallViewModel @Inject constructor(
 
     /** One call to the one number picked; a second tap while sending does nothing. */
     fun send(purpose: OutboundRequest.Purpose, values: Map<String, String>, reply: Boolean, hindi: Boolean) {
-        if (_result.value == AskState.SENDING || to.isBlank() || !PurposeForm.ready(purpose, values)) return
+        if (_result.value == AskState.Sending || to.isBlank() || !PurposeForm.ready(purpose, values)) return
+        if (!CallHours.allowedNow()) { _result.value = AskState.Done(CallResult.OUTSIDE_HOURS); return }
         val message = PurposeForm.message(purpose, values)
         val details = PurposeForm.details(purpose, values)
-        _result.value = AskState.SENDING
+        _result.value = AskState.Sending
         viewModelScope.launch {
-            _result.value = when (repo.askToCall(OutboundRequest(to, name, purpose, message, reply, hindi, details))) {
-                CallResult.STARTED -> AskState.CALLING
-                CallResult.NOT_SET_UP -> AskState.NOT_SET_UP
-                CallResult.SIGN_IN_NEEDED -> AskState.SIGN_IN
-            }
+            _result.value = AskState.Done(repo.askToCall(OutboundRequest(to, name, purpose, message, reply, hindi, details)))
         }
     }
 }

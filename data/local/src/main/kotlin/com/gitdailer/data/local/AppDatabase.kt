@@ -22,7 +22,7 @@ import javax.inject.Singleton
         QuickResponseEntity::class, DismissedWarningEntity::class, CallArchiveEntity::class, CallerMediaEntity::class, CallerPosterEntity::class,
         AppCallEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -71,12 +71,22 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `app_calls` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `app` TEXT NOT NULL, " +
-                        "`title` TEXT NOT NULL, `at` INTEGER NOT NULL, `missed` INTEGER NOT NULL, `notificationKey` TEXT, `outgoing` INTEGER NOT NULL)",
+                        "`title` TEXT NOT NULL, `at` INTEGER NOT NULL, `missed` INTEGER NOT NULL, `notificationKey` TEXT)",
                 )
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_app_calls_app_at` ON `app_calls` (`app`, `at`)")
             }
         }
-        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        /**
+         * 1.2.1 (8) second build: calls you make from other apps. A NEW version, never an edit of 4→5, because the
+         * first 1.2.1 (8) build already created v5 without this column on test phones. Rule: shipped/installed
+         * migrations are never edited; add the next version instead.
+         */
+        val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `app_calls` ADD COLUMN `outgoing` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
     }
 }
 

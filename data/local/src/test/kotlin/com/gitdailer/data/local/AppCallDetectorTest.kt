@@ -19,7 +19,28 @@ class AppCallDetectorTest {
     @Test fun callStyleWithoutWords() {
         // Android 12+ CallStyle: the type says incoming even when the text is empty.
         assertEquals(Kind.INCOMING, k(text = null, type = AppCallDetector.CALL_TYPE_INCOMING))
-        assertNull(k(text = null, type = AppCallDetector.CALL_TYPE_ONGOING))
+        // Ongoing CallStyle: a call you are making (an answered incoming one is the same call, merged when saved).
+        assertEquals(Kind.OUTGOING, k(text = null, type = AppCallDetector.CALL_TYPE_ONGOING))
+    }
+
+    @Test fun categoryCallIgnoresWording() {
+        // The owner's WhatsApp (OnePlus, Android 14): category=call with wording the old check rejected.
+        assertEquals(Kind.INCOMING, k(text = "WhatsApp voice call", full = true))
+        assertEquals(Kind.INCOMING, k(text = "वॉइस कॉल", type = AppCallDetector.CALL_TYPE_INCOMING))
+        assertEquals(Kind.OUTGOING, k(text = "WhatsApp voice call"))
+        assertEquals(Kind.OUTGOING, k(text = null))
+        assertEquals(Kind.OUTGOING, k(pkg = "com.microsoft.teams", text = "00:12"))
+        assertEquals(Kind.INCOMING, k(title = null, text = null, full = true)) // saved as the call person or "Unknown"
+        assertEquals(Kind.MISSED, k(text = "Missed voice call"))
+        assertNull(k(cat = "msg", title = "Asha", text = "WhatsApp voice call")) // a message, not a call
+    }
+
+    @Test fun callerName() {
+        assertEquals("Asha", AppCallDetector.callerName("com.whatsapp", "Asha", "Ignored"))
+        assertEquals("Ravi", AppCallDetector.callerName("com.whatsapp", "  ", "Ravi"))
+        assertEquals("Ravi", AppCallDetector.callerName("com.whatsapp", "WhatsApp", "Ravi"))
+        assertEquals(AppCallDetector.UNKNOWN, AppCallDetector.callerName("com.whatsapp", null, null))
+        assertEquals(AppCallDetector.UNKNOWN, AppCallDetector.callerName("com.whatsapp", "WhatsApp", " "))
     }
 
     @Test fun incomingCalls() {
@@ -36,12 +57,11 @@ class AppCallDetectorTest {
     }
 
     @Test fun notCalls() {
-        assertNull(k(text = "Ongoing voice call")) // answered call, no full screen
         assertNull(k(cat = "msg", text = "See you at 5"))
         assertNull(k(pkg = "com.example.other", text = "Incoming voice call"))
         assertNull(k(title = "WhatsApp", text = "3 missed voice calls"))
         assertNull(k(cat = "missed_call", text = "2 missed calls"))
         assertNull(k(text = "Incoming voice call", summary = true))
-        assertNull(k(title = "  ", text = "Incoming voice call"))
+        assertNull(k(cat = null, title = "  ", text = "Incoming voice call"))
     }
 }

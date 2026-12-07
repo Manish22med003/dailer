@@ -42,23 +42,37 @@ object AppCallDetector {
         callType: Int = 0,
     ): Kind? {
         if (pkg !in APPS || groupSummary) return null
-        val name = title?.trim().orEmpty()
-        if (name.isEmpty() || name == APPS[pkg]) return null // "WhatsApp: 3 missed calls" summaries carry no caller
         val words = text.orEmpty()
-        if (COUNT_SUMMARY.containsMatchIn(words)) return null
+        if (COUNT_SUMMARY.containsMatchIn(words)) return null // "3 missed voice calls" summaries carry no caller
+        // A real call notification (category=call) is a call whatever its wording or language:
+        // ringing on screen (full-screen) or CallStyle incoming = incoming; otherwise one you are making.
+        if (category == CATEGORY_CALL) return when {
+            MISSED.containsMatchIn(words) -> Kind.MISSED
+            fullScreen || callType == CALL_TYPE_INCOMING || INCOMING.containsMatchIn(words) -> Kind.INCOMING
+            else -> Kind.OUTGOING
+        }
+        val name = title?.trim().orEmpty()
+        if (name.isEmpty() || name == APPS[pkg]) return null
         return when {
             category == "missed_call" || MISSED.containsMatchIn(words) -> Kind.MISSED
             INCOMING.containsMatchIn(words) || callType == CALL_TYPE_INCOMING -> Kind.INCOMING
             OUTGOING.containsMatchIn(words) -> Kind.OUTGOING
-            category == "call" && fullScreen -> Kind.INCOMING
             else -> null
         }
     }
+
+    /** Who to save: the title, else the CallStyle call person, else "Unknown" (never the app's own name). */
+    fun callerName(pkg: String, title: String?, person: String?): String =
+        listOf(title, person).map { it?.trim().orEmpty() }.firstOrNull { it.isNotEmpty() && it != APPS[pkg] }?.take(80) ?: UNKNOWN
+
+    const val CATEGORY_CALL = "call"
+    const val UNKNOWN = "Unknown"
 }
 
 /** Calls from other apps, saved from their notifications on this phone only. */
 @Singleton
 class AppCallsRepository @Inject constructor(private val dao: AppCallDao) {
+    private val lastSeen = HashMap<String, Long>()
     fun observe(sinceMillis: Long): Flow<List<AppCall>> = dao.observeSince(sinceMillis).map { l ->
         l.map { AppCall(it.id, it.app, it.title, it.at, it.missed, it.notificationKey, it.outgoing) }
     }
@@ -69,6 +83,9 @@ class AppCallsRepository @Inject constructor(private val dao: AppCallDao) {
      */
     suspend fun record(app: String, title: String, at: Long, kind: AppCallDetector.Kind, notificationKey: String?) {
         val recent = dao.latest(app, title, at - WINDOW_MS)
+        // An ongoing-call notification is reposted while you talk; while it keeps coming back it is the same call.
+        val prev = synchronized(lastSeen) { lastSeen.put("$app|$title", at) }
+        if (prev != null && at >= prev && at - prev <= WINDOW_MS && kind != AppCallDetector.Kind.MISSED) return
         when (kind) {
             AppCallDetector.Kind.INCOMING -> if (recent == null) dao.insert(AppCallEntity(app = app, title = title, at = at, missed = false, notificationKey = notificationKey))
             // "Calling…" then "Ringing…" is one call you made.

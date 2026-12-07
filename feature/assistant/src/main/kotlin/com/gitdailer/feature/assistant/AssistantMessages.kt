@@ -93,7 +93,19 @@ object AssistantStatus {
     fun plansVisible(config: AssistantConfig?): Boolean = config?.salesOpen == true
 }
 
-enum class CallResult { STARTED, NOT_SET_UP, SIGN_IN_NEEDED }
+/** What happened to an "Ask my assistant to call" request; every refusal carries its real reason. */
+enum class CallResult {
+    STARTED, NOT_SET_UP, SIGN_IN_NEEDED,
+    OUTSIDE_HOURS, SPAM_NUMBER, INVALID_NUMBER, NOT_ACTIVE, NO_MINUTES, TRY_AGAIN, NO_INTERNET,
+}
+
+/** The assistant only calls people between 9 am and 9 pm (phone's local time). */
+object CallHours {
+    const val START = 9
+    const val END = 21
+    fun allowed(hourOfDay: Int): Boolean = hourOfDay in START until END
+    fun allowedNow(): Boolean = allowed(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+}
 
 /** The response contracts of `/api/assistant/...`. Unknown or missing fields are tolerated. */
 object AssistantJson {
@@ -154,10 +166,37 @@ object AssistantJson {
         else -> FetchResult.NotSetUp
     }
 
-    fun callResult(code: Int?): CallResult = when (code) {
-        200, 201, 202 -> CallResult.STARTED
-        401, 403 -> CallResult.SIGN_IN_NEEDED
-        else -> CallResult.NOT_SET_UP
+    /**
+     * `POST /api/assistant/call`: the reason in the body (`error`, `reason` or `code`) wins; otherwise the HTTP status.
+     * [code] null = the phone never reached the server.
+     */
+    fun callResult(code: Int?, body: String? = null): CallResult {
+        if (code == null) return CallResult.NO_INTERNET
+        if (code in 200..299) return CallResult.STARTED
+        reason(body)?.let { return it }
+        return when (code) {
+            401 -> CallResult.SIGN_IN_NEEDED
+            402, 403 -> CallResult.NOT_ACTIVE
+            400, 422 -> CallResult.INVALID_NUMBER
+            404, 501 -> CallResult.NOT_SET_UP
+            else -> CallResult.TRY_AGAIN // 408, 429, 5xx
+        }
+    }
+
+    private fun reason(body: String?): CallResult? {
+        val o = runCatching { JSONObject(body ?: return null) }.getOrNull() ?: return null
+        val r = listOf("error", "reason", "code").firstNotNullOfOrNull { o.str(it) }?.lowercase() ?: return null
+        return when {
+            "hour" in r || "outside" in r || "time_window" in r || "quiet" in r -> CallResult.OUTSIDE_HOURS
+            "spam" in r || "blocked" in r || "dnd" in r -> CallResult.SPAM_NUMBER
+            "invalid" in r || "number" in r -> CallResult.INVALID_NUMBER
+            "minute" in r -> CallResult.NO_MINUTES
+            "not_active" in r || "inactive" in r || "paused" in r || "subscription" in r || "unpaid" in r || "released" in r -> CallResult.NOT_ACTIVE
+            "not_set_up" in r || "not_configured" in r || "disabled" in r -> CallResult.NOT_SET_UP
+            "auth" in r || "sign" in r || "token" in r -> CallResult.SIGN_IN_NEEDED
+            "rate" in r || "limit" in r || "busy" in r || "retry" in r || "again" in r -> CallResult.TRY_AGAIN
+            else -> null
+        }
     }
 }
 
@@ -166,8 +205,8 @@ object AssistantClient {
     private const val BASE = "https://dailer.giantrock.org/api/assistant/"
     const val ENDPOINT = BASE + "messages"
 
-    /** Returns (HTTP code or null if unreachable, body when 2xx). */
-    private fun request(method: String, path: String, token: String, json: JSONObject? = null): Pair<Int?, String?> = try {
+    /** Returns (HTTP code or null if unreachable, body when 2xx; with [errorBody] also the body of a refusal). */
+    private fun request(method: String, path: String, token: String, json: JSONObject? = null, errorBody: Boolean = false): Pair<Int?, String?> = try {
         val c = (URL(BASE + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 10_000; readTimeout = 15_000
@@ -178,7 +217,11 @@ object AssistantClient {
         try {
             json?.let { body -> c.outputStream.use { it.write(body.toString().toByteArray()) } }
             val code = c.responseCode
-            code to (if (code in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null)
+            code to when {
+                code in 200..299 -> c.inputStream.bufferedReader().use { it.readText() }
+                errorBody -> runCatching { c.errorStream?.bufferedReader()?.use { it.readText().take(4_000) } }.getOrNull()
+                else -> null
+            }
         } finally { c.disconnect() }
     } catch (e: Exception) { null to null }
 
@@ -221,7 +264,8 @@ object AssistantClient {
 
     fun call(token: String?, json: JSONObject): CallResult {
         token ?: return CallResult.SIGN_IN_NEEDED
-        return AssistantJson.callResult(request("POST", "call", token, json).first)
+        val (code, body) = request("POST", "call", token, json, errorBody = true)
+        return AssistantJson.callResult(code, body)
     }
 
     /** True only when the server verified the purchase (HTTP 200). */

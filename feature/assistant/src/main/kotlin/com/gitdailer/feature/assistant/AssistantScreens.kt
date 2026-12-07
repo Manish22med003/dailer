@@ -615,6 +615,10 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
     var confirm by remember { mutableStateOf(false) }
     val who = vm.name ?: vm.to
     val ready = PurposeForm.ready(purpose, values)
+    // Re-checked every minute so Send greys out at 9 pm and comes back at 9 am while the page is open.
+    val inHours by androidx.compose.runtime.produceState(CallHours.allowedNow()) {
+        while (true) { value = CallHours.allowedNow(); kotlinx.coroutines.delay(60_000) }
+    }
     Frame(stringResource(R.string.assistant_ask_call), onBack) {
         item { Note(who) }
         item { SectionHeader(stringResource(R.string.assistant_purpose)) }
@@ -655,16 +659,18 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
         }
         item {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.Center) {
-                PillButton(stringResource(R.string.assistant_confirm), { confirm = true }, enabled = ready && result != AskState.SENDING, icon = DialerIcons.Call)
+                PillButton(stringResource(R.string.assistant_confirm), { confirm = true }, enabled = ready && inHours && result != AskState.Sending, icon = DialerIcons.Call)
             }
+        }
+        if (!inHours) item {
+            Text(stringResource(R.string.ask_outside_hours), style = DialerTheme.typography.footnote, color = colors.textSecondary,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         result?.let { r ->
             item {
                 Text(when (r) {
-                    AskState.SENDING -> stringResource(R.string.assistant_loading)
-                    AskState.CALLING -> stringResource(R.string.assistant_calling, who)
-                    AskState.NOT_SET_UP -> stringResource(R.string.assistant_call_not_set_up)
-                    AskState.SIGN_IN -> stringResource(R.string.assistant_sign_in)
+                    AskState.Sending -> stringResource(R.string.assistant_loading)
+                    is AskState.Done -> askResultText(r.result, who)
                 }, style = DialerTheme.typography.body, color = colors.textPrimary, modifier = Modifier.padding(horizontal = 20.dp))
             }
         }
@@ -698,6 +704,20 @@ private fun purposeLabel(p: OutboundRequest.Purpose): Int = when (p) {
     OutboundRequest.Purpose.RESCHEDULE -> R.string.assistant_p_reschedule
     OutboundRequest.Purpose.RUNNING_LATE -> R.string.assistant_p_late
     OutboundRequest.Purpose.CUSTOM -> R.string.assistant_p_custom
+}
+
+@Composable
+private fun askResultText(r: CallResult, who: String): String = when (r) {
+    CallResult.STARTED -> stringResource(R.string.assistant_calling, who)
+    CallResult.NOT_SET_UP -> stringResource(R.string.assistant_call_not_set_up)
+    CallResult.SIGN_IN_NEEDED -> stringResource(R.string.ask_sign_in)
+    CallResult.OUTSIDE_HOURS -> stringResource(R.string.ask_outside_hours)
+    CallResult.SPAM_NUMBER -> stringResource(R.string.ask_spam_number)
+    CallResult.INVALID_NUMBER -> stringResource(R.string.ask_invalid_number)
+    CallResult.NOT_ACTIVE -> stringResource(R.string.ask_not_active)
+    CallResult.NO_MINUTES -> stringResource(R.string.ask_no_minutes)
+    CallResult.TRY_AGAIN -> stringResource(R.string.ask_try_again)
+    CallResult.NO_INTERNET -> stringResource(R.string.ask_no_internet)
 }
 
 private fun fieldLabel(f: PurposeForm.Field): Int = when (f) {

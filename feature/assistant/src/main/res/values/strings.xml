@@ -80,6 +80,14 @@
     <string name="assistant_confirm_call">Your AI assistant will call %1$s once and pass on your message.</string>
     <string name="assistant_calling">Your assistant is calling %1$s…</string>
     <string name="assistant_call_not_set_up">Assistant calling isn\'t set up yet.</string>
+    <string name="ask_sign_in">Sign in to ask your assistant to call.</string>
+    <string name="ask_outside_hours">Your assistant calls people only between 9 am and 9 pm.</string>
+    <string name="ask_spam_number">This number is marked as spam or Do Not Disturb, so your assistant won\'t call it.</string>
+    <string name="ask_invalid_number">This number can\'t be called. Check it and try again.</string>
+    <string name="ask_not_active">Your assistant isn\'t active. Turn it on or renew your plan first.</string>
+    <string name="ask_no_minutes">You\'re out of assistant minutes. Buy minutes to make this call.</string>
+    <string name="ask_try_again">Your assistant couldn\'t start the call just now. Try again in a minute.</string>
+    <string name="ask_no_internet">No internet connection. Connect and try again.</string>
     <string name="assistant_p_deliver">Deliver a message</string>
     <string name="assistant_p_ask">Ask a question</string>
     <string name="assistant_p_confirm">Confirm appointment</string>

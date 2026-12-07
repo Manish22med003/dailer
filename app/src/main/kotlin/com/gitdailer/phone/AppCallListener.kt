@@ -44,8 +44,8 @@ class AppCallListener : NotificationListenerService() {
         val person = if (android.os.Build.VERSION.SDK_INT >= 31) runCatching {
             @Suppress("DEPRECATION") (extras.getParcelable(Notification.EXTRA_CALL_PERSON) as? android.app.Person)?.name?.toString()
         }.getOrNull() else null
-        val title = (extras.getCharSequence(Notification.EXTRA_TITLE) ?: extras.getCharSequence(Notification.EXTRA_TITLE_BIG))?.toString()
-            ?.takeUnless { it.isBlank() } ?: person
+        val rawTitle = (extras.getCharSequence(Notification.EXTRA_TITLE) ?: extras.getCharSequence(Notification.EXTRA_TITLE_BIG))?.toString()
+        val title = AppCallDetector.callerName(n.packageName, rawTitle, person)
         // The main text first ("Incoming voice call", "Calling…"); other lines only when it is empty.
         val text = listOf(
             extras.getCharSequence(Notification.EXTRA_TEXT), extras.getCharSequence(Notification.EXTRA_BIG_TEXT),
@@ -57,13 +57,21 @@ class AppCallListener : NotificationListenerService() {
             fullScreen = n.notification.fullScreenIntent != null,
             groupSummary = n.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             callType = callType,
-        ) ?: return
+        )
+        val category = n.notification.category
+        if (category == Notification.CATEGORY_CALL || category == "missed_call" || kind != null) {
+            // Call notifications only; never names, numbers or message text.
+            AppLog.i("app call notification pkg=${n.packageName} category=$category callType=$callType " +
+                "fullScreen=${n.notification.fullScreenIntent != null} title=${!rawTitle.isNullOrBlank()} person=${!person.isNullOrBlank()} " +
+                "text=${!text.isNullOrBlank()} -> ${kind ?: "ignored"}")
+        }
+        if (kind == null) return
         AppCallLinks.remember(n.key, n.notification.contentIntent)
         scope.launch {
             runCatching {
                 val b = settings.behaviourNow()
                 if (!b.appCalls || n.packageName in b.appCallsOff) return@runCatching
-                calls.record(n.packageName, title!!.trim().take(80), n.postTime, kind, n.key)
+                calls.record(n.packageName, title, n.postTime, kind, n.key)
             }.onFailure { AppLog.w("app call not saved", it) }
         }
     }
