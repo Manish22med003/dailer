@@ -80,7 +80,9 @@ class CallNotificationsTest {
 
     @Test fun fallbackStyleHasExplicitActions() {
         val notification = n.buildCallNotification(CallsState(listOf(call(CallState.RINGING))), privateOnLockScreen = false, useCallStyle = false)!!
-        assertThat(notification.actions).hasLength(2)
+        // Decline, Answer, and Reply (preset texts as RemoteInput choices, shown on watches).
+        assertThat(notification.actions).hasLength(3)
+        assertThat(notification.actions[2].remoteInputs.single().choices).isNotEmpty()
     }
 
     @Test fun titlesForUnknownAndHiddenCallers() {
