@@ -287,7 +287,16 @@ class AssistantRepository @Inject constructor(
     }
 
     suspend fun askToCall(req: OutboundRequest): CallResult = withContext(Dispatchers.IO) {
-        AssistantClient.call(token(), req.toJson())
+        val t = token()
+        val first = AssistantClient.call(t, req.toJson())
+        if (first != CallResult.NOT_ACTIVE && first != CallResult.NO_NUMBER) return@withContext first
+        // A number typed in by hand was only saved on this phone, so the server has none and refuses every call.
+        // Link it (as picking it from the list does) and try once more.
+        val c = AssistantClient.config(t)
+        val local = store.data.first()[K.number]?.takeIf { it.isNotBlank() }
+        if (c?.status != "active" || c.number != null || local == null) return@withContext first
+        if (!AssistantClient.claimNumber(t, local)) return@withContext CallResult.NO_NUMBER
+        AssistantClient.call(t, req.toJson())
     }
 
     /** Adds the note's summary as a private note on the caller's contact. False if the number isn't a contact. */

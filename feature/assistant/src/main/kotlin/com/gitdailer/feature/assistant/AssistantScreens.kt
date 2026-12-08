@@ -718,6 +718,7 @@ private fun askResultText(r: CallResult, who: String): String = when (r) {
     CallResult.NO_MINUTES -> stringResource(R.string.ask_no_minutes)
     CallResult.TRY_AGAIN -> stringResource(R.string.ask_try_again)
     CallResult.NO_INTERNET -> stringResource(R.string.ask_no_internet)
+    CallResult.NO_NUMBER -> stringResource(R.string.ask_no_number)
 }
 
 private fun fieldLabel(f: PurposeForm.Field): Int = when (f) {

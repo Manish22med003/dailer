@@ -97,6 +97,8 @@ object AssistantStatus {
 enum class CallResult {
     STARTED, NOT_SET_UP, SIGN_IN_NEEDED,
     OUTSIDE_HOURS, SPAM_NUMBER, INVALID_NUMBER, NOT_ACTIVE, NO_MINUTES, TRY_AGAIN, NO_INTERNET,
+    /** The account is active but no assistant number is linked to it on the server. */
+    NO_NUMBER,
 }
 
 /** The assistant only calls people between 9 am and 9 pm (phone's local time). */
@@ -189,6 +191,7 @@ object AssistantJson {
         return when {
             "hour" in r || "outside" in r || "time_window" in r || "quiet" in r -> CallResult.OUTSIDE_HOURS
             "spam" in r || "blocked" in r || "dnd" in r -> CallResult.SPAM_NUMBER
+            "no_number" in r -> CallResult.NO_NUMBER
             "invalid" in r || "number" in r -> CallResult.INVALID_NUMBER
             "minute" in r -> CallResult.NO_MINUTES
             "not_active" in r || "inactive" in r || "paused" in r || "subscription" in r || "unpaid" in r || "released" in r -> CallResult.NOT_ACTIVE

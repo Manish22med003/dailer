@@ -1,3 +1,16 @@
+# ✅ READY: 1.2.1 (8) FIFTH build: only two fixes, nothing else touched (cloud session, 2026-12-08)
+
+Still **versionCode 8 / 1.2.1**. Replaces the files in `release/1.2.1-8/`. **Not tested on a device.**
+1. **Answer/Decline pulse no longer hard rings:** a soft glow (filled radial gradient, no outline) swells out from each button and fades;
+   slower (2.6 s) and fainter. With reduce motion: a still soft halo.
+2. **Ask my assistant to call ("Deliver a message") refused:** a number typed in by hand during setup was saved only on the phone, so the server
+   had no number for the account and refused every outbound call as "not active". Now, when a call is refused like that and the server says the
+   account is active but has no number, the app links the phone's number (same `POST number` as picking it from the list) and retries once.
+   If the server won't link it, the app says "Your assistant number isn't linked to your account yet…".
+   **Server (deploy from the PC):** `POST call` now answers `{"error":"no_number"}` (still 404) when the account is active but has no number,
+   instead of "not_active". If the owner's number is not in the `numbers` table as unclaimed, link it on the server side (set `users.number`).
+- Tests + lint green; permissions identical to 1.2.0 (7).
+
 # 📱 PC device check of the FOURTH build (2026-12-08 01:05, owner's OnePlus)
 
 - Signed with the upload key and installed. Start-up (`am start -W`, 5 runs): third build 300–333 ms (avg 320) → fourth build 288–307 ms (avg 294), about 8% faster.

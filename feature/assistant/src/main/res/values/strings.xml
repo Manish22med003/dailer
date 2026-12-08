@@ -87,6 +87,7 @@
     <string name="ask_not_active">Your assistant isn\'t active. Turn it on or renew your plan first.</string>
     <string name="ask_no_minutes">You\'re out of assistant minutes. Buy minutes to make this call.</string>
     <string name="ask_try_again">Your assistant couldn\'t start the call just now. Try again in a minute.</string>
+    <string name="ask_no_number">Your assistant number isn\'t linked to your account yet. Open Call assistant and pick your number from the list.</string>
     <string name="ask_no_internet">No internet connection. Connect and try again.</string>
     <string name="assistant_p_deliver">Deliver a message</string>
     <string name="assistant_p_ask">Ask a question</string>

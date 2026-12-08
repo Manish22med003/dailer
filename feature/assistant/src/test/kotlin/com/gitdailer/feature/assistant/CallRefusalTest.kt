@@ -17,6 +17,7 @@ class CallRefusalTest {
         assertThat(r(402, """{"code":"paused_no_minutes"}""")).isEqualTo(CallResult.NO_MINUTES)
         assertThat(r(429, """{"error":"rate_limited"}""")).isEqualTo(CallResult.TRY_AGAIN)
         assertThat(r(404, """{"error":"not_set_up"}""")).isEqualTo(CallResult.NOT_SET_UP)
+        assertThat(r(404, """{"error":"no_number"}""")).isEqualTo(CallResult.NO_NUMBER)
     }
 
     @Test fun statusWhenNoReason() {

@@ -202,7 +202,8 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
     }
     case "POST call": {
       // Same status codes as before; the body now names the reason so the app can say it.
-      if (status !== "active" || !u.number) return json({ error: status === "paused_no_minutes" ? "paused_no_minutes" : "not_active" }, 404);
+      if (status !== "active") return json({ error: status === "paused_no_minutes" ? "paused_no_minutes" : "not_active" }, 404);
+      if (!u.number) return json({ error: "no_number" }, 404); // active, but no assistant number linked to the account
       const to = norm(body?.to);
       if (!to) return json({ error: "invalid_number" }, 400);
       if (JSON.parse(u.spam_json).includes(to)) return json({ error: "spam_number" }, 400);

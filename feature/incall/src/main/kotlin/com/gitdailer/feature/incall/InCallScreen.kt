@@ -584,25 +584,28 @@ private fun RingPulse(active: Boolean, color: Color = DialerTheme.colors.accent,
     val reduced = DialerTheme.motion.reduced
     Box(contentAlignment = Alignment.TopCenter) {
         if (active && reduced) {
-            // Motion off: a still glow ring, so a ringing call is still marked.
-            androidx.compose.foundation.Canvas(Modifier.size(110.dp)) {
-                drawCircle(color.copy(alpha = 0.7f), radius = 40.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width / 2, 36.dp.toPx()),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+            // Motion off: a still, soft halo, so a ringing call is still marked.
+            androidx.compose.foundation.Canvas(Modifier.size(72.dp)) {
+                val c = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2)
+                val r = size.minDimension / 2 + 14.dp.toPx()
+                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(
+                    0.55f to color.copy(alpha = 0.28f), 1f to Color.Transparent, center = c, radius = r), radius = r, center = c)
             }
         } else if (active) {
             val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "ring")
-            val phase by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2000, easing = androidx.compose.animation.core.LinearEasing)), label = "phase")
-            // Centred on the round button (top of the label column); rings may spill outside the box.
+            val phase by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.LinearEasing)), label = "phase")
+            // Soft glow that swells out from the round button and fades: filled radial gradients, no hard outline.
             androidx.compose.foundation.Canvas(Modifier.size(72.dp)) {
                 val c = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2)
                 val r0 = size.minDimension / 2
-                listOf(0f, 0.18f).forEach { start ->
-                    val p = ((phase - start + 1f) % 1f) / 0.6f
-                    if (p in 0f..1f) {
-                        val eased = 1f - (1f - p) * (1f - p)
-                        drawCircle(color.copy(alpha = 0.55f * (1f - p)), radius = r0 + eased * 34.dp.toPx(), center = c,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = (6f - 4f * p).dp.toPx()))
-                    }
+                listOf(0f, 0.5f).forEach { start ->
+                    val p = (phase - start + 1f) % 1f
+                    val eased = 1f - (1f - p) * (1f - p)
+                    val r = r0 + eased * 26.dp.toPx()
+                    val a = 0.30f * (1f - p) * (1f - p)
+                    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(
+                        0f to color.copy(alpha = a * 0.35f), (r0 / r).coerceIn(0f, 0.95f) to color.copy(alpha = a), 1f to Color.Transparent,
+                        center = c, radius = r), radius = r, center = c)
                 }
             }
         }
