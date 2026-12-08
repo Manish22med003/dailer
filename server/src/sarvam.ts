@@ -22,14 +22,22 @@ const ws = (e: SarvamEnv) => `orgs/${e.SARVAM_ORG_ID}/workspaces/${e.SARVAM_WORK
 
 async function call(e: SarvamEnv, svc: string, method: string, path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any; text: string }> {
   if (!e.SARVAM_API_KEY) return { ok: false, status: 0, json: null, text: "no SARVAM_API_KEY" };
+  // A pasted secret can carry a trailing newline or spaces; send it trimmed.
+  const key = e.SARVAM_API_KEY.trim();
   const res = await fetch(`${base(svc)}/${ws(e)}/${path}`, {
     method,
-    headers: { "X-API-Key": e.SARVAM_API_KEY, "content-type": "application/json" },
+    headers: { "X-API-Key": key, "content-type": "application/json", "accept": "application/json", "user-agent": "GitDailer-Server/1.0" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text().catch(() => "");
   let json: any = null;
   try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
+  if (!res.ok) {
+    // Diagnostics only: never the key itself, only whether trimming changed it, and which layer answered.
+    console.log("sarvam http", method, svc, res.status, "keyTrimmed:", key.length !== e.SARVAM_API_KEY.length, "keyLen:", key.length,
+      "server:", res.headers.get("server"), "ctype:", res.headers.get("content-type"), "cf-ray:", res.headers.get("cf-ray"),
+      "x-request-id:", res.headers.get("x-request-id"));
+  }
   return { ok: res.ok, status: res.status, json, text };
 }
 
