@@ -61,6 +61,10 @@ internal fun AssistantDetailsPage(saved: AssistantProfile, vm: CallAssistantView
     var availability by rememberSaveable(saved.availability) { mutableStateOf(saved.availability) }
     var backOn by rememberSaveable(saved.backOn) { mutableStateOf(saved.backOn) }
     var shareable by rememberSaveable(saved.shareableInfo) { mutableStateOf(saved.shareableInfo) }
+    var businessMode by rememberSaveable(saved.businessMode) { mutableStateOf(saved.businessMode) }
+    var faq by rememberSaveable(saved.faq) { mutableStateOf(saved.faq) }
+    var bookingOn by rememberSaveable(saved.bookingOn) { mutableStateOf(saved.bookingOn) }
+    var bookingInfo by rememberSaveable(saved.bookingInfo) { mutableStateOf(saved.bookingInfo) }
     var nameError by remember { mutableStateOf(false) }
     var savedOk by remember { mutableStateOf(false) }
     fun edited() { savedOk = false }
@@ -140,11 +144,31 @@ internal fun AssistantDetailsPage(saved: AssistantProfile, vm: CallAssistantView
         }
         item { Foot(stringResource(R.string.assistant_shareable_hint)) }
 
+        // 1.3 business mode: FAQ answers and call-and-book
+        item { SectionHeader(stringResource(R.string.details_business_section)) }
+        item {
+            GroupedSection {
+                com.gitdailer.core.designsystem.component.SettingsToggleRow(stringResource(R.string.details_business_mode), businessMode, { businessMode = it; edited() },
+                    subtitle = stringResource(R.string.details_business_mode_sub))
+                if (businessMode) {
+                    RowSeparator(inset = 16.dp)
+                    MultiLineField(faq, { faq = it.take(AssistantProfile.MAX_FAQ); edited() }, stringResource(R.string.details_faq_placeholder))
+                    RowSeparator(inset = 16.dp)
+                    com.gitdailer.core.designsystem.component.SettingsToggleRow(stringResource(R.string.details_booking), bookingOn, { bookingOn = it; edited() },
+                        subtitle = stringResource(R.string.details_booking_sub))
+                    if (bookingOn) {
+                        RowSeparator(inset = 16.dp)
+                        MultiLineField(bookingInfo, { bookingInfo = it.take(AssistantProfile.MAX_BOOKING); edited() }, stringResource(R.string.details_booking_placeholder))
+                    }
+                }
+            }
+        }
+
         // Save
         item {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 PillButton(stringResource(R.string.assistant_save), {
-                    vm.saveProfile(AssistantProfile(name, business, note, voice, availability, backOn, shareable, myNumber)) { ok -> nameError = !ok; savedOk = ok }
+                    vm.saveProfile(AssistantProfile(name, business, note, voice, availability, backOn, shareable, myNumber, businessMode, faq, bookingOn, bookingInfo)) { ok -> nameError = !ok; savedOk = ok }
                 }, Modifier.fillMaxWidth(), icon = if (savedOk) DialerIcons.Check else null)
                 AnimatedVisibility(savedOk) {
                     Text(stringResource(R.string.assistant_profile_saved, AssistantProfile.cleanName(name).orEmpty()),

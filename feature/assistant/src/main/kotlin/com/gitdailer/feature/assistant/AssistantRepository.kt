@@ -104,6 +104,10 @@ class AssistantRepository @Inject constructor(
         val spam = stringSetPreferencesKey("spam")
         val reminded = stringSetPreferencesKey("reminded")
         val followCalendar = booleanPreferencesKey("follow_calendar")
+        val businessMode = booleanPreferencesKey("business_mode")
+        val faq = stringPreferencesKey("faq")
+        val bookingOn = booleanPreferencesKey("booking_on")
+        val bookingInfo = stringPreferencesKey("booking_info")
         /** Set while the calendar put the status on; holds the user's own status to restore ("wire|backOn"). */
         val calendarRestore = stringPreferencesKey("calendar_restore")
     }
@@ -127,7 +131,8 @@ class AssistantRepository @Inject constructor(
             p[K.enabled] ?: false, p[K.number].orEmpty(), p[K.confirmed].orEmpty(),
             p[K.waiting] ?: false, p[K.firstTime] ?: false, p[K.unknown] ?: false, p[K.assistantNumber] ?: false, p[K.autoSave] ?: false,
             AssistantProfile(p[K.ownerName].orEmpty(), p[K.businessName].orEmpty(), p[K.ownerNote].orEmpty(), AssistantVoice.from(p[K.voice]),
-                Availability.from(p[K.availability]), p[K.backOn].orEmpty(), p[K.shareable].orEmpty(), p[K.myNumber].orEmpty()),
+                Availability.from(p[K.availability]), p[K.backOn].orEmpty(), p[K.shareable].orEmpty(), p[K.myNumber].orEmpty(),
+                p[K.businessMode] ?: false, p[K.faq].orEmpty(), p[K.bookingOn] ?: false, p[K.bookingInfo].orEmpty()),
             p[K.transferUrgent] ?: true, p[K.transferVip] ?: true, p[K.vip].orEmpty(), p[K.spam].orEmpty(),
             p[K.followCalendar] ?: false,
         )
@@ -142,6 +147,7 @@ class AssistantRepository @Inject constructor(
             it[K.ownerNote] = p.ownerNote; it[K.voice] = p.voice.wire
             it[K.availability] = p.availability.wire; it[K.backOn] = p.backOn; it[K.shareable] = p.shareableInfo
             it[K.myNumber] = p.myNumber
+            it[K.businessMode] = p.businessMode; it[K.faq] = p.faq; it[K.bookingOn] = p.bookingOn; it[K.bookingInfo] = p.bookingInfo
         }
         withContext(Dispatchers.IO) { AssistantClient.putProfile(token(), p.toJson()) }
         return true

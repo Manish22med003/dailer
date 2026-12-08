@@ -10,7 +10,18 @@ One Cloudflare Worker on `dailer.giantrock.org` that also keeps serving the stat
 | `/api/assistant/sarvam/on-start` | Sarvam on-start hook (`X-GD-Hook` secret) → the user's name, status, VIP flag… for this call |
 | `/api/admin/*` + `/admin` | Admin panel (admins in the `grants` table) |
 | `/app` | Your assistant notes in the browser |
+| `/api/spam/list?since=` | 1.3: public, warn-only shared spam list (delta since an ISO time; `items` + `removed`) |
 | everything else | `env.ASSETS` (the existing site) |
+
+### 1.3 additions
+- App API: `PUT/GET/DELETE calllog` (batch, dedupe by phone call id, kept 90 days), `PUT/GET contacts` (whole list),
+  `GET appointments`, `PUT/DELETE spam/reports` (only from users who switched sharing on). Profile takes
+  `business_mode`, `faq`, `booking_on`, `booking_info`; the on-start hook passes them plus `booked_slots` to Sarvam.
+  Notes read `appointment_at` / `appointment_note` (or `booked_slot`) from the agent's output variables.
+- `/app` page: Calls (with Missed filter, CSV export, delete everything), Contacts (search, call, WhatsApp, VCF/CSV export), Appointments.
+- Daily cron also deletes web call history older than 90 days and rebuilds `spam_list` (3+ different reporters in 30 days;
+  1600-series numbers are never listed).
+- Run `server/migrate-1.3.sql` once on the live D1 before deploying. Test: `server/test/spam.test.ts` (compile with tsc, run with node).
 
 A daily cron deletes notes older than 30 days, pauses unpaid users and releases their number after 30 days.
 

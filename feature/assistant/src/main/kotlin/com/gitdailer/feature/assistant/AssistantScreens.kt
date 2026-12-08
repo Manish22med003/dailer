@@ -480,6 +480,7 @@ private fun MessageCard(m: AssistantMessage, vm: AssistantMessagesViewModel) {
         m.reply?.let { Text(stringResource(R.string.assistant_reply, it), style = DialerTheme.typography.body, color = colors.textPrimary, modifier = Modifier.padding(top = 4.dp)) }
         val chips = listOfNotNull(
             m.callbackTime?.let { stringResource(R.string.assistant_callback, it) to colors.accent },
+            m.appointmentAt?.let { stringResource(R.string.assistant_appointment, it) to Color(0xFF34C759) },
             m.followUpAction?.let { stringResource(R.string.assistant_next, it) to Color(0xFFAF52DE) },
             m.callbackNumber?.let { stringResource(R.string.assistant_callback_number, it) to colors.textSecondary },
             if (m.outbound && m.reached == false) stringResource(R.string.assistant_not_reached) to colors.danger else null,

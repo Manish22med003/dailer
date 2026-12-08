@@ -3,7 +3,7 @@ package com.gitdailer.domain.protection
 import com.gitdailer.core.model.ReasonCode
 
 /** What the live warning says. One kind at a time, the most specific first. */
-enum class ScamKind { DIGITAL_ARREST, POLICE_CBI, COURIER_CUSTOMS, ACCOUNT_BLOCKED, KYC, OTP, SMS_SCAM, SHARED_SPAM, SPAM_CALLER }
+enum class ScamKind { DIGITAL_ARREST, POLICE_CBI, COURIER_CUSTOMS, ACCOUNT_BLOCKED, KYC, OTP, SMS_SCAM, BLOCKED_IN_KOVE, SHARED_SPAM, SPAM_CALLER }
 
 /**
  * A recent signal about the caller from either app. [verdict] and [reasonCode] use the shared
@@ -21,6 +21,7 @@ object ScamShield {
     private const val MIN = 60_000L
     const val SMS_WINDOW_MS = 24 * 60 * MIN
     const val OTP_WINDOW_MS = 10 * MIN
+    const val BLOCKED_WINDOW_MS = 180L * 24 * 60 * MIN
 
     private val words: List<Pair<ScamKind, List<String>>> = listOf(
         ScamKind.DIGITAL_ARREST to listOf("digital arrest", "video call arrest", "stay on video", "don't tell anyone", "do not tell anyone"),
@@ -62,6 +63,10 @@ object ScamShield {
         // A bank OTP arrived minutes ago and now a stranger is calling: the classic "read me the code" call.
         clues.filter { (it.verdict == "otp_recent" || it.verdict == "bank_recent") && now - it.at in 0..OTP_WINDOW_MS }.maxByOrNull { it.at }?.let {
             return ScamWarning(ScamKind.OTP, (now - it.at) / MIN, it.fromKove)
+        }
+        // One block list across both apps: blocked in Kove (its own block, or a text it blocked) within 180 days.
+        clues.filter { it.fromKove && it.verdict == "blocked" && now - it.at in 0..BLOCKED_WINDOW_MS }.maxByOrNull { it.at }?.let {
+            return ScamWarning(ScamKind.BLOCKED_IN_KOVE, fromKove = true)
         }
         if (sharedSpam) return ScamWarning(ScamKind.SHARED_SPAM)
         if (ReasonCode.LIKELY_SPAM in reasons || clues.any { it.verdict == "spam" && now - it.at in 0..SMS_WINDOW_MS }) return ScamWarning(ScamKind.SPAM_CALLER)

@@ -61,14 +61,71 @@ export function appPage(cfg: string): Response {
   return shell("Git Dailer: your assistant", cfg, `
 ${signInBlock("Your AI call assistant", "Sign in with the Google account you use in the Git Dailer app.")}
 <div data-in class="hide">
-  <h1>Assistant notes</h1>
+  <h1>Git Dailer</h1>
+  <div class="row" style="margin-bottom:14px"><button data-v="notes">Assistant notes</button><button class="soft" data-v="calls">Calls</button>
+    <button class="soft" data-v="contacts">Contacts</button><button class="soft" data-v="appts">Appointments</button></div>
+  <section data-view="calls" class="hide">
+    <div class="row" style="margin-bottom:10px"><button class="soft" data-c="all">All</button><button class="soft" data-c="missed">Missed</button>
+      <span style="flex:1"></span><button class="plain" id="callsCsv">Export CSV</button><button class="plain" id="wipe">Delete everything</button></div>
+    <div class="card"><table id="calls"></table></div>
+    <div class="muted">Copied from your phone when "Call history on the web" is on. Kept 90 days.</div>
+  </section>
+  <section data-view="contacts" class="hide">
+    <div class="row" style="margin-bottom:10px"><input id="cq" placeholder="Search name or number" style="flex:1">
+      <button class="plain" id="vcf">Export VCF</button><button class="plain" id="contactsCsv">Export CSV</button></div>
+    <div class="card"><table id="contacts"></table></div>
+  </section>
+  <section data-view="appts" class="hide"><div id="appts"></div></section>
+  <section data-view="notes">
   <div class="card row" id="status"></div>
   <div class="row" style="margin:14px 0"><button class="soft" data-f="all">All</button><button class="soft" data-f="urgent">Urgent</button>
     <button class="soft" data-f="in">Inbound</button><button class="soft" data-f="out">Outbound</button><span class="sp"></span>
     <button class="plain" id="refresh">Refresh</button></div>
   <div id="notes"></div>
+  </section>
 </div>`, `
-let all = [], filter = "all";
+let all = [], filter = "all", calls = [], callFilter = "all", contacts = [];
+const when = (ms) => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const dur = (s) => s ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : "";
+const wa = (n) => "https://wa.me/" + String(n).replace(/[^0-9]/g, "");
+const csvCell = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); }
+function view(v) {
+  document.querySelectorAll("[data-view]").forEach((s) => s.classList.toggle("hide", s.dataset.view !== v));
+  document.querySelectorAll("[data-v]").forEach((b) => { b.className = b.dataset.v === v ? "" : "soft"; });
+  ({ calls: loadCalls, contacts: loadContacts, appts: loadAppts })[v]?.();
+}
+document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => view(b.dataset.v));
+async function loadCalls() { try { calls = (await api("/api/assistant/calllog?limit=2000")).calls; } catch (e) { calls = []; } renderCalls(); }
+function renderCalls() {
+  const list = calls.filter((c) => callFilter === "all" || c.type === "missed" || c.type === "rejected");
+  $("#calls").innerHTML = list.length ? '<tr><th>Who</th><th>When</th><th>Type</th><th>Length</th><th></th></tr>' + list.map((c) => '<tr><td>' + esc(c.name || c.number)
+    + (c.name ? '<div class="muted">' + esc(c.number) + '</div>' : '') + '</td><td>' + when(c.at) + '</td><td>' + esc(c.type) + '</td><td>' + dur(c.duration_s)
+    + '</td><td><a class="btn" href="tel:' + esc(c.number) + '">Call</a></td></tr>').join("")
+    : '<tr><td class="muted">No calls here. Turn on "Call history on the web" in the app (Settings → Scam shield &amp; family).</td></tr>';
+}
+document.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { callFilter = b.dataset.c; renderCalls(); });
+$("#callsCsv").onclick = () => download("git-dailer-calls.csv", "number,name,time,type,seconds\\n" + calls.map((c) => [c.number, c.name, new Date(c.at).toISOString(), c.type, c.duration_s].map(csvCell).join(",")).join("\\n"), "text/csv");
+$("#wipe").onclick = async () => { if (!confirm("Delete all calls and contacts copied to the web? Your phone keeps its own.")) return; await api("/api/assistant/calllog", { method: "DELETE" }); calls = []; contacts = []; renderCalls(); };
+async function loadContacts() { try { contacts = (await api("/api/assistant/contacts")).contacts; } catch (e) { contacts = []; } renderContacts(); }
+function renderContacts() {
+  const q = $("#cq").value.toLowerCase();
+  const list = contacts.filter((c) => !q || c.name.toLowerCase().includes(q) || c.numbers.some((n) => n.includes(q)));
+  $("#contacts").innerHTML = list.length ? list.map((c) => '<tr><td><b>' + esc(c.name) + '</b>' + c.numbers.map((n) => '<div class="muted">' + esc(n) + '</div>').join("")
+    + '</td><td><a class="btn" href="tel:' + esc(c.numbers[0]) + '">Call</a> <a class="btn" target="_blank" rel="noopener" href="' + wa(c.numbers[0]) + '">WhatsApp</a></td></tr>').join("")
+    : '<tr><td class="muted">No contacts here yet.</td></tr>';
+}
+$("#cq").oninput = renderContacts;
+$("#vcf").onclick = () => download("git-dailer-contacts.vcf", contacts.map((c) => "BEGIN:VCARD\\r\\nVERSION:3.0\\r\\nFN:" + c.name.replace(/[,;\\\\]/g, (m) => "\\\\" + m) + "\\r\\n"
+  + c.numbers.map((n) => "TEL;TYPE=CELL:" + n + "\\r\\n").join("") + "END:VCARD\\r\\n").join(""), "text/vcard");
+$("#contactsCsv").onclick = () => download("git-dailer-contacts.csv", "name,numbers\\n" + contacts.map((c) => [c.name, c.numbers.join(" ")].map(csvCell).join(",")).join("\\n"), "text/csv");
+async function loadAppts() {
+  let list = []; try { list = (await api("/api/assistant/appointments")).appointments; } catch (e) {}
+  $("#appts").innerHTML = list.length ? list.map((m) => '<div class="card"><div class="row"><b>' + esc(m.appointment_at) + '</b><span style="flex:1"></span>'
+    + '<span class="muted">' + esc(m.caller_name || m.caller) + '</span></div><p>' + esc(m.appointment_note || m.summary || "") + '</p>'
+    + '<div class="row"><a class="btn" href="tel:' + esc(m.caller) + '">Call</a></div></div>').join("")
+    : '<div class="card muted">No appointments yet. Turn on business mode and booking in the app.</div>';
+}
 async function start() {
   const c = await api("/api/assistant/config");
   $("#status").innerHTML = c.number

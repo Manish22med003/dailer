@@ -205,4 +205,13 @@
     <string name="tile_setup_sub">Guided, 1 minute</string>
     <string name="tile_plans_sub">Minutes and billing</string>
     <string name="tile_how_sub">What callers hear</string>
+    <!-- 1.3 business mode -->
+    <string name="details_business_section">Business</string>
+    <string name="details_business_mode">Business mode</string>
+    <string name="details_business_mode_sub">Your assistant answers common questions from your list below.</string>
+    <string name="details_faq_placeholder">One per line, e.g. \"Are you open Sunday? No, Monday to Saturday 10 to 7.\"</string>
+    <string name="details_booking">Book appointments</string>
+    <string name="details_booking_sub">Callers can book a time; it shows in your notes and on the web page.</string>
+    <string name="details_booking_placeholder">When people can book, e.g. \"Mon–Sat 10 am–6 pm, 30 minutes each\"</string>
+    <string name="assistant_appointment">Appointment: %1$s</string>
 </resources>

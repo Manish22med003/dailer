@@ -28,6 +28,9 @@ data class AssistantMessage(
     val callbackNumber: String? = null,
     val needs: String? = null,
     val followUpAction: String? = null,
+    /** 1.3 business mode: when the assistant booked an appointment, and its note. */
+    val appointmentAt: String? = null,
+    val appointmentNote: String? = null,
 )
 
 sealed interface FetchResult {
@@ -133,6 +136,7 @@ object AssistantJson {
                 summary = o.str("summary"), reply = o.str("reply"),
                 reached = if (o.has("reached") && !o.isNull("reached")) o.optBoolean("reached") else null,
                 callbackNumber = o.str("callback_number"), needs = o.str("needs"), followUpAction = o.str("follow_up_action"),
+                appointmentAt = o.str("appointment_at"), appointmentNote = o.str("appointment_note"),
             )
         }
     }
@@ -270,6 +274,19 @@ object AssistantClient {
         val (code, body) = request("POST", "call", token, json, errorBody = true)
         return AssistantJson.callResult(code, body)
     }
+
+    // ---- 1.3 opt-in sync (web call history, contacts, spam reports) and the public shared spam list
+
+    /** True when the server took the batch (2xx). */
+    fun put(token: String?, path: String, json: JSONObject): Boolean = token != null && request("PUT", path, token, json).first in 200..299
+    fun delete(token: String?, path: String): Boolean = token != null && request("DELETE", path, token).first in 200..299
+
+    /** GET /api/spam/list?since= (no sign-in). Null when unreachable. */
+    fun spamList(since: String?): String? = try {
+        val url = "https://dailer.giantrock.org/api/spam/list" + (since?.let { "?since=" + URLEncoder.encode(it, "UTF-8") } ?: "")
+        val c = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10_000; readTimeout = 30_000; setRequestProperty("Accept", "application/json") }
+        try { if (c.responseCode == 200) c.inputStream.bufferedReader().use { it.readText() } else null } finally { c.disconnect() }
+    } catch (e: Exception) { null }
 
     /** True only when the server verified the purchase (HTTP 200). */
     fun verifyPurchase(token: String?, productId: String, purchaseToken: String): Boolean {

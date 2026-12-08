@@ -107,17 +107,18 @@
     <string name="why_night">late-night call</string>
     <string name="slide_to_answer">Slide right to answer · left to decline</string>
     <!-- 1.3 scam shield (warning only, worked out on the phone) -->
-    <string name="scam_digital_arrest">Possible scam: "digital arrest" calls are always fake</string>
+    <string name="scam_digital_arrest">Possible scam: \"digital arrest\" calls are always fake</string>
     <string name="scam_police">Possible scam: police or CBI never ask for money on a call</string>
     <string name="scam_courier">Possible scam: fake courier or customs call</string>
-    <string name="scam_account_blocked">Possible scam: "your account will be blocked"</string>
+    <string name="scam_account_blocked">Possible scam: \"your account will be blocked\"</string>
     <string name="scam_kyc">Possible scam: fake KYC update</string>
     <string name="scam_otp">Never share an OTP on a call</string>
     <string name="scam_sms">This caller sent you a scam text</string>
+    <string name="scam_blocked_in_kove">You blocked this number in Kove</string>
     <string name="scam_shared_list">Reported as spam by other Git Dailer users</string>
     <string name="scam_spam_caller">Looks like a spam caller</string>
     <string name="scam_from_kove">Kove flagged a text from this number %1$d min ago</string>
-    <string name="scam_advice">Don't share OTPs, PINs or pay anyone. Hang up if unsure.</string>
+    <string name="scam_advice">Don\'t share OTPs, PINs or pay anyone. Hang up if unsure.</string>
     <string name="family_alert_sms">Text %1$s</string>
     <string name="family_alert_whatsapp">WhatsApp</string>
     <string name="family_someone">family</string>
@@ -125,7 +126,7 @@
     <string name="incall_reason_shared_list">reported by other users</string>
     <string name="incall_reason_family">family mode</string>
     <!-- 1.3 "why" card -->
-    <string name="why_promise">You said you'd call back (%1$s)</string>
+    <string name="why_promise">You said you\'d call back (%1$s)</string>
     <string name="why_assistant_head">Last call with your assistant %1$s</string>
     <string name="why_ai_note">AI note: %1$s</string>
     <string name="why_callback">Asked you to call back %1$s</string>

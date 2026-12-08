@@ -354,6 +354,7 @@ private fun ScamBanner(w: com.gitdailer.domain.protection.ScamWarning, canAlert:
         com.gitdailer.domain.protection.ScamKind.KYC -> R.string.scam_kyc
         com.gitdailer.domain.protection.ScamKind.OTP -> R.string.scam_otp
         com.gitdailer.domain.protection.ScamKind.SMS_SCAM -> R.string.scam_sms
+        com.gitdailer.domain.protection.ScamKind.BLOCKED_IN_KOVE -> R.string.scam_blocked_in_kove
         com.gitdailer.domain.protection.ScamKind.SHARED_SPAM -> R.string.scam_shared_list
         com.gitdailer.domain.protection.ScamKind.SPAM_CALLER -> R.string.scam_spam_caller
     })
@@ -361,7 +362,8 @@ private fun ScamBanner(w: com.gitdailer.domain.protection.ScamWarning, canAlert:
         w.fromKove && w.minutesAgo != null -> res.getString(R.string.scam_from_kove, w.minutesAgo)
         else -> null
     }
-    val serious = w.kind != com.gitdailer.domain.protection.ScamKind.SHARED_SPAM && w.kind != com.gitdailer.domain.protection.ScamKind.SPAM_CALLER
+    val serious = w.kind != com.gitdailer.domain.protection.ScamKind.SHARED_SPAM && w.kind != com.gitdailer.domain.protection.ScamKind.SPAM_CALLER &&
+        w.kind != com.gitdailer.domain.protection.ScamKind.BLOCKED_IN_KOVE
     Spacer(Modifier.height(10.dp))
     Column(
         Modifier.widthIn(max = 340.dp).clip(RoundedCornerShape(16.dp)).background(colors.warning.copy(alpha = if (serious) 0.32f else 0.2f))

@@ -30,6 +30,13 @@ data class AssistantProfile(
     val shareableInfo: String = "",
     /** The user's own mobile number: urgent and VIP calls are put through to it. */
     val myNumber: String = "",
+    /** 1.3 business mode: the assistant answers common questions ([faq]) and can book appointments. */
+    val businessMode: Boolean = false,
+    /** "Question? Answer" lines the assistant may use. */
+    val faq: String = "",
+    val bookingOn: Boolean = false,
+    /** When appointments can be booked ("Mon–Sat 10 am–6 pm, 30 minutes each"). */
+    val bookingInfo: String = "",
 ) {
     /** A first name is required; the others are optional. */
     val isValid: Boolean get() = cleanName(ownerName) != null
@@ -41,6 +48,8 @@ data class AssistantProfile(
         backOn = backOn.trim().take(MAX_BACK_ON),
         shareableInfo = shareableInfo.trim().take(MAX_SHAREABLE),
         myNumber = AssistantCodes.normalise(myNumber).orEmpty(),
+        faq = faq.trim().take(MAX_FAQ),
+        bookingInfo = bookingInfo.trim().take(MAX_BOOKING),
     )
 
     fun toJson(): JSONObject = cleaned().let { p ->
@@ -53,6 +62,10 @@ data class AssistantProfile(
             .put("back_on", p.backOn)
             .put("shareable_info", p.shareableInfo)
             .put("my_number", p.myNumber)
+            .put("business_mode", p.businessMode)
+            .put("faq", p.faq)
+            .put("booking_on", p.bookingOn)
+            .put("booking_info", p.bookingInfo)
     }
 
     companion object {
@@ -61,6 +74,8 @@ data class AssistantProfile(
         const val MAX_NOTE = 120
         const val MAX_BACK_ON = 40
         const val MAX_SHAREABLE = 300
+        const val MAX_FAQ = 1500
+        const val MAX_BOOKING = 300
 
         /** Trims and collapses spaces; null when empty or too long. */
         fun cleanName(input: String): String? =

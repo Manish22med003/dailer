@@ -39,6 +39,14 @@ class ScamShieldTest {
         assertEquals(ScamKind.POLICE_CBI, ScamShield.assess(now, true, emptyList(), emptyList(), "police case", false)?.kind)
     }
 
+    @Test fun blockedInKove() {
+        val w = ScamShield.assess(now, false, emptyList(), listOf(ScamClue("blocked", "blocked_in_kove", now - 5 * 24 * 60 * min, true)), null, true)
+        assertEquals(ScamKind.BLOCKED_IN_KOVE, w?.kind)
+        // Our own blocks aren't repeated back as a warning; contacts are left alone.
+        assertNull(ScamShield.assess(now, false, emptyList(), listOf(ScamClue("blocked", "user_blocked", now, false)), null, false))
+        assertNull(ScamShield.assess(now, true, emptyList(), listOf(ScamClue("blocked", "blocked_in_kove", now, true)), null, false))
+    }
+
     @Test fun sharedListAndSpam() {
         assertEquals(ScamKind.SHARED_SPAM, ScamShield.assess(now, false, emptyList(), emptyList(), null, true)?.kind)
         assertEquals(ScamKind.SPAM_CALLER, ScamShield.assess(now, false, listOf(ReasonCode.LIKELY_SPAM), emptyList(), null, false)?.kind)

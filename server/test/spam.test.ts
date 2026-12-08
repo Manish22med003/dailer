@@ -1,0 +1,17 @@
+declare const process: any;
+import { buildCrowd, score, isServiceSeries, cleanReason } from "../src/spam";
+const now = new Date("2026-12-08T10:00:00Z");
+const r = (u: string, n: string, reason = "spam_marked", at = "2026-12-01 10:00:00") => ({ user_uid: u, number: n, reason, at });
+const assert = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } };
+let l = buildCrowd([r("a", "+911111111111"), r("b", "+911111111111"), r("a", "+911111111111")], now);
+assert(l.length === 0, "two users not enough");
+l = buildCrowd([r("a", "+911111111111", "fake_kyc"), r("b", "+911111111111", "fake_kyc"), r("c", "+911111111111")], now);
+assert(l.length === 1 && l[0].count === 3 && l[0].score === 0.5 && l[0].reason === "fake_kyc", "three users join");
+l = buildCrowd([r("a", "+911111111111", "x", "2026-10-01 10:00:00"), r("b", "+911111111111"), r("c", "+911111111111")], now);
+assert(l.length === 0, "old report not counted");
+l = buildCrowd([r("a", "+9116001234567"), r("b", "+9116001234567"), r("c", "+9116001234567")], now);
+assert(l.length === 0, "1600 series never listed");
+assert(score(8) === 1 && score(4) === 0.6, "score");
+assert(isServiceSeries("+9116001234567") && !isServiceSeries("+919876543210"), "series");
+assert(cleanReason("evil") === "spam_marked" && cleanReason("fake_kyc") === "fake_kyc", "reason");
+console.log("spam tests OK");

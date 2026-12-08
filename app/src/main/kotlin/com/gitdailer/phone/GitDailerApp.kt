@@ -6,6 +6,10 @@ import com.gitdailer.core.common.CrashJournal
 import com.gitdailer.telecom.CallNotifications
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class GitDailerApp : Application() {
@@ -16,6 +20,8 @@ class GitDailerApp : Application() {
     @Inject lateinit var memoryScheduler: com.gitdailer.feature.memory.pipeline.MemoryScheduler
     @Inject lateinit var callIsland: CallIsland
     @Inject lateinit var callRecorder: CallAutoRecorder
+    @Inject lateinit var settings: com.gitdailer.data.preferences.SettingsRepository
+    @Inject @com.gitdailer.core.common.di.ApplicationScope lateinit var appScope: kotlinx.coroutines.CoroutineScope
 
     override fun onCreate() {
         super.onCreate()
@@ -35,6 +41,14 @@ class GitDailerApp : Application() {
         // Personal call recording (only in builds with the recording service, and only once the user turns it on).
         runCatching { callRecorder.start() }.onFailure { AppLog.w("call recording", it) }
         runCatching { memoryScheduler.scheduleMaintenance(); memoryScheduler.runMaintenanceNow() }.onFailure { AppLog.w("memory work", it) }
+        // 1.3: shared spam list once a day; uploads only when the user switched sharing / web copy on. A switch change runs it soon.
+        runCatching {
+            com.gitdailer.feature.assistant.CloudSyncWorker.schedule(this)
+            appScope.launch {
+                settings.smart.map { Triple(it.shareSpam, it.webSync, it.sharedSpamDownload) }.distinctUntilChanged().drop(1)
+                    .collect { com.gitdailer.feature.assistant.CloudSyncWorker.runSoon(this@GitDailerApp) }
+            }
+        }.onFailure { AppLog.w("cloud sync", it) }
     }
 
     /** Records the crash (scrubbed) into the local journal, then defers to the platform handler. */

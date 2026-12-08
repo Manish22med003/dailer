@@ -12,6 +12,7 @@ import { pushNote } from "./fcm";
 import { checkPack, checkSubscription, newPeriod, PACKS, SUBSCRIPTION } from "./play";
 import { createDeployment, placeOutbound, setDeploymentStatus, switchVoice, type SarvamEnv } from "./sarvam";
 import { adminPage, appPage } from "./web";
+import { buildCrowd, cleanReason, CROWD_DAYS, type Report } from "./spam";
 
 export interface Env extends SarvamEnv {
   DB: D1Database;
@@ -26,6 +27,7 @@ export interface Env extends SarvamEnv {
 }
 
 const NOTE_DAYS = 30;
+const CALLLOG_DAYS = 90; // 1.3 web call history is kept 90 days
 const RELEASE_AFTER_DAYS = 30;
 
 const json = (body: unknown, status = 200) =>
@@ -133,6 +135,10 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
         availability: str(body.availability, 20) || "unavailable", back_on: str(body.back_on, 40), shareable_info: str(body.shareable_info, 300),
         callback_hours: str(body.callback_hours ?? prev.callback_hours, 60), ask_fields: str(body.ask_fields ?? prev.ask_fields ?? "name,reason,callback_time,urgent", 80),
         my_number: norm(body.my_number) ?? prev.my_number ?? null,
+        // 1.3 business mode: FAQ answers and booking ("call-and-book") for the assistant.
+        business_mode: body.business_mode === undefined ? !!prev.business_mode : !!body.business_mode,
+        faq: str(body.faq ?? prev.faq, 1500), booking_info: str(body.booking_info ?? prev.booking_info, 300),
+        booking_on: body.booking_on === undefined ? !!prev.booking_on : !!body.booking_on,
       };
       const voice = body.voice === "male" ? "male" : "female";
       let deployment = u.deployment_id;
@@ -200,6 +206,70 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
       await env.DB.prepare("DELETE FROM notes WHERE id = ? AND user_uid = ?").bind(id, u.uid).run();
       return nothing(204);
     }
+    // ---- 1.3 web call history and contacts (opt-in on the phone, off by default)
+    case "PUT calllog": { // batch upsert, dedupe by the phone's call id; older than 90 days is dropped
+      const calls = Array.isArray(body?.calls) ? body!.calls.slice(0, 500) : null;
+      if (!calls) return nothing(400);
+      const from = Date.now() - CALLLOG_DAYS * 86_400_000;
+      const TYPES = new Set(["incoming", "outgoing", "missed", "rejected", "blocked", "voicemail", "other"]);
+      const stmts = calls.filter((c: any) => Number(c?.at) > from && str(c?.id, 64)).map((c: any) => env.DB.prepare(
+        `INSERT INTO calllog (user_uid, id, number, name, at, duration_s, type) VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(user_uid, id) DO UPDATE SET number = excluded.number, name = excluded.name, at = excluded.at, duration_s = excluded.duration_s, type = excluded.type`,
+      ).bind(u.uid, str(c.id, 64), str(c.number, 32), str(c.name, 80) || null, Math.floor(Number(c.at)), Math.max(0, Math.floor(Number(c.duration_s) || 0)),
+        TYPES.has(String(c.type)) ? String(c.type) : "other"));
+      if (stmts.length) await env.DB.batch(stmts);
+      return nothing(204);
+    }
+    case "GET calllog": {
+      const q = new URL(req.url).searchParams;
+      const missed = q.get("missed") === "1";
+      const rows = await env.DB.prepare(`SELECT id, number, name, at, duration_s, type FROM calllog WHERE user_uid = ? ${missed ? "AND type IN ('missed','rejected')" : ""}
+        ORDER BY at DESC LIMIT ?`).bind(u.uid, Math.min(Number(q.get("limit")) || 500, 2000)).all();
+      return json({ calls: rows.results });
+    }
+    case "PUT contacts": { // the whole list each time (small); replaces what was there
+      const list = Array.isArray(body?.contacts) ? body!.contacts.slice(0, 5000) : null;
+      if (!list) return nothing(400);
+      const stmts = [env.DB.prepare("DELETE FROM web_contacts WHERE user_uid = ?").bind(u.uid)];
+      for (const c of list) {
+        const numbers = (Array.isArray(c?.numbers) ? c.numbers : []).map((n: unknown) => str(n, 32)).filter(Boolean).slice(0, 10);
+        if (!str(c?.id, 64) || !numbers.length) continue;
+        stmts.push(env.DB.prepare("INSERT OR REPLACE INTO web_contacts (user_uid, id, name, numbers_json) VALUES (?, ?, ?, ?)")
+          .bind(u.uid, str(c.id, 64), str(c.name, 80), JSON.stringify(numbers)));
+      }
+      for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
+      return nothing(204);
+    }
+    case "GET contacts": {
+      const rows = await env.DB.prepare("SELECT id, name, numbers_json FROM web_contacts WHERE user_uid = ? ORDER BY name COLLATE NOCASE").bind(u.uid).all<any>();
+      return json({ contacts: rows.results.map((r) => ({ id: r.id, name: r.name, numbers: JSON.parse(r.numbers_json || "[]") })) });
+    }
+    case "DELETE calllog": { // "delete everything" from the web page or when the user turns copying off
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM calllog WHERE user_uid = ?").bind(u.uid),
+        env.DB.prepare("DELETE FROM web_contacts WHERE user_uid = ?").bind(u.uid),
+      ]);
+      return nothing(204);
+    }
+    // ---- 1.3 business mode: appointments the assistant booked (from its notes)
+    case "GET appointments": {
+      const rows = await env.DB.prepare("SELECT * FROM notes WHERE user_uid = ? ORDER BY created_at DESC LIMIT 200").bind(u.uid).all<any>();
+      return json({ appointments: rows.results.map(noteToApp).filter((n) => n.appointment_at) });
+    }
+    // ---- 1.3 shared spam list: reports from users who switched "Share my spam reports" on (off by default)
+    case "PUT spam/reports": {
+      const reports = Array.isArray(body?.reports) ? body!.reports.slice(0, 200) : null;
+      if (!reports) return nothing(400);
+      const stmts = reports.map((r: any) => ({ n: norm(r?.number), reason: cleanReason(r?.reason) })).filter((r: any) => r.n).map((r: any) =>
+        env.DB.prepare(`INSERT INTO spam_reports (user_uid, number, reason, at) VALUES (?, ?, ?, datetime('now'))
+          ON CONFLICT(user_uid, number) DO UPDATE SET reason = excluded.reason, at = excluded.at`).bind(u.uid, r.n, r.reason));
+      if (stmts.length) await env.DB.batch(stmts);
+      return nothing(204);
+    }
+    case "DELETE spam/reports": { // the user turned sharing off: their reports go
+      await env.DB.prepare("DELETE FROM spam_reports WHERE user_uid = ?").bind(u.uid).run();
+      return nothing(204);
+    }
     case "POST call": {
       // Same status codes as before; the body now names the reason so the app can say it.
       if (status !== "active") return json({ error: status === "paused_no_minutes" ? "paused_no_minutes" : "not_active" }, 404);
@@ -250,6 +320,7 @@ function noteToApp(r: any) {
     urgent: truthy(v.urgent), category: v.category || null, summary: v.summary || v.call_summary || null,
     caller_language: v.caller_language || null,
     reply: v.reply || v.answer_to_purpose || null, reached: v.reached ? v.reached === "person" : null,
+    appointment_at: v.appointment_at || v.booked_slot || null, appointment_note: v.appointment_note || null,
     transcript: t.map((x: any) => ({ role: x.role, text: x.en_text || x.indic_text || "" })),
   };
 }
@@ -334,8 +405,61 @@ async function onStart(req: Request, env: Env): Promise<Response> {
       transfer_urgent: s.transfer_urgent === false ? "false" : "true",
       transfer_vip: s.transfer_vip === false ? "false" : "true",
       owner_phone: p.my_number || "",
+      // 1.3 business mode (the PC adds these names to the Sarvam prompt)
+      business_mode: p.business_mode ? "true" : "false",
+      faq: p.business_mode ? (p.faq || "") : "",
+      booking_on: p.business_mode && p.booking_on ? "true" : "false",
+      booking_info: p.business_mode && p.booking_on ? (p.booking_info || "") : "",
+      booked_slots: p.business_mode && p.booking_on ? await bookedSlots(env, u.uid) : "",
     },
   });
+}
+
+/** Upcoming appointments the assistant already booked, so it doesn't double-book ("2026-12-09 15:00; …"). */
+async function bookedSlots(env: Env, uid: string): Promise<string> {
+  const rows = await env.DB.prepare("SELECT vars_json FROM notes WHERE user_uid = ? AND created_at > datetime('now', '-30 days')").bind(uid).all<{ vars_json: string }>();
+  const now = new Date().toISOString().slice(0, 16);
+  return rows.results.map((r) => { try { return String(JSON.parse(r.vars_json).appointment_at || ""); } catch { return ""; } })
+    .filter((a) => a && a >= now).sort().slice(0, 30).join("; ");
+}
+
+// ---------------------------------------------------------------- 1.3 shared spam list (public, warn-only)
+
+/** GET /api/spam/list?since=ISO → numbers added or changed since then, and numbers taken off. No sign-in needed. */
+async function spamList(req: Request, env: Env): Promise<Response> {
+  const since = new URL(req.url).searchParams.get("since");
+  const ok = since && !Number.isNaN(Date.parse(since));
+  const rows = await env.DB.prepare(`SELECT number, score, reason, source, count, updated_at AS at, removed FROM spam_list
+    ${ok ? "WHERE updated_at > ?" : "WHERE removed = 0"} ORDER BY updated_at LIMIT 20000`).bind(...(ok ? [since] : [])).all<any>();
+  return new Response(JSON.stringify({
+    now: new Date().toISOString(),
+    items: rows.results.filter((r) => !r.removed).map(({ removed, ...r }) => r),
+    removed: rows.results.filter((r) => r.removed).map((r) => r.number),
+  }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=3600" } });
+}
+
+/** Daily: rebuild the crowd list. Numbers that fall below the bar are marked removed, so phones drop them. */
+async function rebuildSpamList(env: Env) {
+  const reports = (await env.DB.prepare(`SELECT user_uid, number, reason, at FROM spam_reports WHERE at > datetime('now', '-${CROWD_DAYS} days')`)
+    .all<Report>()).results;
+  const now = new Date();
+  const fresh = buildCrowd(reports, now);
+  const keep = new Set(fresh.map((r) => r.number));
+  const stamp = now.toISOString();
+  const current = (await env.DB.prepare("SELECT number, score, reason, count FROM spam_list WHERE removed = 0 AND source = 'crowd'").all<any>()).results;
+  const byNumber = new Map(current.map((r) => [r.number, r]));
+  const stmts: D1PreparedStatement[] = [];
+  for (const r of fresh) {
+    const old = byNumber.get(r.number);
+    if (old && old.score === r.score && old.reason === r.reason && old.count === r.count) continue;
+    stmts.push(env.DB.prepare(`INSERT INTO spam_list (number, score, reason, source, count, updated_at, removed) VALUES (?, ?, ?, 'crowd', ?, ?, 0)
+      ON CONFLICT(number) DO UPDATE SET score = excluded.score, reason = excluded.reason, source = excluded.source, count = excluded.count, updated_at = excluded.updated_at, removed = 0`)
+      .bind(r.number, r.score, r.reason, r.count, stamp));
+  }
+  for (const r of current) if (!keep.has(r.number)) stmts.push(env.DB.prepare("UPDATE spam_list SET removed = 1, updated_at = ? WHERE number = ?").bind(stamp, r.number));
+  for (let i = 0; i < stmts.length; i += 100) await env.DB.batch(stmts.slice(i, i + 100));
+  await env.DB.prepare(`DELETE FROM spam_list WHERE removed = 1 AND updated_at < ?`).bind(new Date(Date.now() - 90 * 86_400_000).toISOString()).run();
+  await touch(env, "last_spam_list_at");
 }
 
 // ---------------------------------------------------------------- admin API
@@ -593,6 +717,9 @@ async function recheckSubscriptions(env: Env) {
 async function daily(env: Env) {
   await recheckSubscriptions(env).catch((e) => console.error("recheck", e));
   await env.DB.prepare(`DELETE FROM notes WHERE created_at < datetime('now', '-${NOTE_DAYS} days')`).run();
+  // 1.3: web call history is kept 90 days; the shared spam list is rebuilt.
+  await env.DB.prepare("DELETE FROM calllog WHERE at < ?").bind(Date.now() - CALLLOG_DAYS * 86_400_000).run().catch((e) => console.error("calllog", e));
+  await rebuildSpamList(env).catch((e) => console.error("spam list", e));
   // Pause unpaid users right away; release their number after 30 days unpaid (grants never expire this way).
   const lapsed = await env.DB.prepare(`SELECT u.* FROM users u LEFT JOIN grants g ON g.email = u.email
     WHERE u.number IS NOT NULL AND (g.assistant_until IS NULL OR g.assistant_until < date('now'))
@@ -622,6 +749,7 @@ export default {
       if (p === "/api/assistant/sarvam/webhook" && req.method === "POST") return await sarvamWebhook(req, env);
       if (p === "/api/assistant/sarvam/outbound" && req.method === "POST") return await outboundWebhook(req, env);
       if (p === "/api/assistant/sarvam/on-start" && req.method === "POST") return await onStart(req, env);
+      if (p === "/api/spam/list" && req.method === "GET") return await spamList(req, env);
       if (p.startsWith("/api/assistant/")) return await appApi(req, env, p.slice("/api/assistant/".length));
       if (p.startsWith("/api/admin/")) return await adminApi(req, env, p.slice("/api/admin/".length));
       if (p === "/app" || p === "/app/") return appPage(env.FIREBASE_WEB_CONFIG);
