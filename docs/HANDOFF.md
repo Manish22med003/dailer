@@ -1,3 +1,149 @@
+# ✅ READY: 1.3.0 (9) (cloud session, 2026-12-08)
+
+**versionCode 9 / 1.3.0, wear 100009.** Unsigned files are in `release/1.3.0-9/`; sign them on the PC. **Nothing here was tested on a device.**
+What was tested: **411 unit tests, 0 failures**, and `lintDebug` is clean. No existing test was changed to make it pass: `MigrationTest` only gained new DB-name constants.
+
+**Permissions vs 1.2.1 (8):** **identical** (`aapt2 dump permissions`, 26 entries, no new runtime or install-time permission).
+**New manifest entries:**
+- the provider `.RecentScamContactsProvider`, authority `com.gitdailer.phone.recent_scam_contacts`. It is exported with no permission and checks the caller in code (Kove contract v2).
+- `<queries><package android:name="org.giantrock.kove"/></queries>`.
+- the receiver `com.gitdailer.feature.assistant.AutoStatusReceiver` (not exported). It listens for `ACL_CONNECTED` and `ACL_DISCONNECTED` to re-check "Driving" when a car kit connects. It uses BLUETOOTH_CONNECT, which the app already asks for.
+- Workers (no manifest entry): `CloudSyncWorker` runs daily, `AutoStatusWorker` runs once per Bluetooth change.
+
+**DB:**
+- v7 adds two tables, `scam_signal` and `shared_spam`, through the new migration `MIGRATION_6_7`.
+- `MIGRATION_5_6` is now idempotent. It reads `PRAGMA table_info` first, then does one of three things: adds the column, rebuilds the table with `DEFAULT 0`, or does nothing. It is tested with a v5 DB that already has `outgoing`.
+
+## What's new, and how to test it (per item)
+Pro items are scam shield, why card, busy replies and family mode. They use the existing Pro check, so everyone has them during the free year. Everything else is free.
+All new switches are under **Settings → Scam shield & family**, which is new and sits under Protection. Nothing in the 1.2.1 screens changed apart from the additions below.
+
+1. **Auto status: driving / sleeping** (both switches **off** by default)
+   - What it does:
+     - "Driving" turns on while the phone is in car mode, or while a car-audio or hands-free Bluetooth device is the audio output (Android 12+, using the BLUETOOTH_CONNECT permission you already granted).
+     - "Sleeping" turns on during your sleep hours (default 23:00–07:00), or when Do Not Disturb is on between 21:00 and 09:00.
+     - Priority is driving, then meeting (calendar), then sleeping.
+     - Your own status comes back afterwards, unless you changed it in the meantime.
+     - It is checked when you open the assistant page, every 30 minutes, and 20 s after a Bluetooth device connects or disconnects.
+   - Test:
+     - Turn on Driving and connect the car (or turn on car mode). Within about 30 s the assistant's status should read Driving. Call your assistant number from another phone: it should say you are driving.
+     - Disconnect: your old status should be back.
+     - Turn on Sleeping, set the sleep hours to cover now, then open the Call assistant page: the status should read Sleeping, back after the end time.
+   - Not done:
+     - **ACTIVITY_RECOGNITION was not added.** Owner question: do you want real "in a vehicle" detection without Bluetooth or car mode? That needs this new runtime permission.
+     - DND's own "Driving" rule can't be read without notification-policy access, so it is not used.
+2. **Web call history, contacts and export** (switch **off** by default, consent dialog, needs sign-in)
+   - What it does: Settings → Scam shield & family → "Call history on the web", then "I agree". Once a day, and shortly after you switch it on, the phone copies the last 90 days of calls (number, name, time, length, type; hidden numbers are skipped) and your contacts (names and numbers).
+   - Switching it off deletes everything from the server.
+   - Web `/app` has new tabs:
+     - **Calls**, with All and Missed filters, a Call button, Export CSV and Delete everything;
+     - **Contacts**, with search, Call, WhatsApp, Export VCF and Export CSV;
+     - **Appointments**.
+   - Test (after the server is deployed):
+     - Turn it on, wait a minute, open dailer.giantrock.org/app, then check Calls and Missed against your phone's Recents.
+     - Open Contacts, search, and try Call and WhatsApp. Export the VCF and import it into Google Contacts.
+     - Turn the switch off and reload: the web page should be empty.
+3. **Business mode** (Call assistant → Your details → Business)
+   - What it does:
+     - "Business mode" with an FAQ list. The assistant answers from it.
+     - "Book appointments" with booking hours.
+     - When the agent books a slot, the note shows a green "Appointment: …" chip, and the slot appears on the web Appointments tab.
+   - Test: needs the Sarvam prompt change (below). Then turn it on, add two FAQ lines, call the assistant and ask one. Ask to book a time.
+4. **Scam shield, live warning on the calling screen** (Pro, **on**, on the phone only, no recording, no microphone)
+   - What it does: an orange card under the caller details while the call rings and during it. It warns about:
+     - "digital arrest"
+     - police / CBI
+     - courier / customs
+     - "account blocked"
+     - KYC
+     - "Never share an OTP"
+   - Where the warnings come from:
+     - The pattern warnings above come from what that caller said to your AI assistant, if it answered them before.
+     - "Never share an OTP" also shows when Kove saw a bank/OTP SMS in the last 10 minutes and an unsaved number is now calling.
+     - "This caller sent you a scam text" / "Kove flagged a text from this number N min ago" (Kove scam SMS, last 24 h).
+     - "You blocked this number in Kove".
+     - "Reported as spam by other Git Dailer users" (the shared list).
+     - "Looks like a spam caller" (the existing spam score).
+   - Serious warnings add: "Don't share OTPs, PINs or pay anyone. Hang up if unsure."
+   - It only warns: it never blocks or hangs up. Contacts only get a warning for a real scam signal (assistant transcript or Kove scam SMS).
+   - Test:
+     - Have a second phone (not a contact) call your assistant number and say "this is CBI, your parcel has drugs". Then call you from that phone: the card should say police/CBI.
+     - With Kove 1.0.3 installed: send that phone's fake-KYC SMS to yourself, then get a call from it within 24 h. The card should read "Kove flagged a text … N min ago".
+5. **Caller "why" card** (Pro, **on**)
+   - What it does: under the existing "Last talked…" card, while the call rings, it shows:
+     - "You said you'd call back (in 20 min)" when a call-back reminder is pending for this number;
+     - "Last call with your assistant 2 days ago · Delivery" plus "AI note: …" (the assistant's note, labelled AI) and "Asked you to call back after 5 pm".
+   - Test:
+     - Decline a call with "I'll call you back in 10 min", then have the same number call again: the promise line should show.
+     - For a number that reached your assistant before, the AI note should show.
+6. **Busy replies and an automatic reminder** (Pro, **on**)
+   - What it does: when a decline message promises a call back, a reminder is set by itself. The time comes from the text: "in 10 min", "in an hour", "after 5 pm", or 30 min for "call you back / later". The reply's own time wins.
+   - When Kove is installed, the reply opens in Kove. If that fails, it opens in the normal SMS app.
+   - Test:
+     - Decline with "I'll call after 5 pm": Settings → Reminders should show a reminder at 5 pm.
+     - With Kove installed: the reply should open in Kove.
+7. **Family / elderly mode** (Pro, **off**)
+   - What it does:
+     - Turning it on also turns on the big-button layout; you can turn that off under Appearance.
+     - Only saved contacts ring. Emergency numbers, numbers you allowed or called recently, and a second call within 3 minutes always ring.
+     - Others go to the assistant if it is set up with busy forwarding on that SIM (switch "Others go to the assistant"). Otherwise they are silenced and still logged.
+     - Set a family member (name and number). On a serious scam warning, the card shows "Text <name>" and "WhatsApp". Each opens your SMS app or WhatsApp with a ready message, and you tap Send. No SMS permission is used.
+   - Test:
+     - Turn it on and call from an unsaved number: the phone should not ring (or the call goes to the assistant). A contact should ring normally.
+     - Call twice within 3 minutes from the unsaved number: the second call should ring.
+8. **Shared spam list**
+   - Download is **on**, warn-only. "Share my spam reports" is **off**, with a consent dialog, and needs sign-in.
+   - What it does:
+     - Once a day, with battery not low, the phone downloads the list delta into Room.
+     - An unsaved caller on the list rings with "Caution: reported by other users" plus the scam card.
+     - With sharing on, your Spam marks (number only, reason "spam_marked") are sent. Turning it off deletes your reports from the server.
+     - Server: a number joins the list after 3 or more different users report it within 30 days. 1600-series (registered banks and services) is never listed. 140-series stays an on-phone rule as before.
+   - Test (after deploy):
+     - With three test accounts, mark the same number as spam with sharing on, then wait for the server's daily cron, or run it.
+     - Next day (or clear app data), a call from that number should show the caution.
+- **Kove (contract v2, exactly as agreed):**
+  - Our read-only provider returns `number|verdict|reason_code|at_ms|source`:
+    - suspicious/spam calls from screening, last 30 min;
+    - your Spam marks and exact block rules, 180 days;
+    - scam patterns the assistant heard (`assistant_flagged`).
+  - Callers are checked on every query (`hasSigningCertificate`, SHA-256), and access fails closed. The three pins are in `TrustedSigners.kt`. We read Kove v2 and v1.
+  - K1 (cross-channel shield), K3 (one block list, read side), K4 (busy reply via Kove) and K7 (the contextual scam card) are done.
+  - Test: install Kove 1.0.3, then mark a number as spam in Git Dailer. Kove should see it. A non-Kove app querying our provider gets a SecurityException.
+
+## Later (not in this build, on purpose)
+- **K2 "one ask"** and **K5 "family mode across both apps"**: both need new provider paths beyond the agreed contract v2 (`recent` only). Agree a v3 with the Kove session first.
+- **K6** (one web, link header): spec says later.
+- 8(c) open-data allow-list (in-mob-prefix, government helplines): optional; not added.
+- ACTIVITY_RECOGNITION driving detection: owner question above.
+
+## For the owner's OK before release (Data safety / privacy)
+- **Call logs + Contacts: collected, optional (off by default, consent), for app functionality, not shared.** This is web call history: 90 days on the GIANT ROCK server, deletable from /app or by turning the switch off.
+- **Phone numbers you mark as spam: collected, optional (off by default, consent), linked to the account, used for the shared spam list, not sold.**
+  Only numbers reported by 3 or more users are published, without who reported them.
+- Update the privacy page for both. The call-log declaration is unchanged (READ_CALL_LOG was already declared).
+
+## For the PC: server deploy
+1. Run `server/migrate-1.3.sql` on the live D1 (new tables: calllog, web_contacts, spam_reports, spam_list).
+2. Copy `server/src/*.ts` (new `spam.ts`) and deploy. `/api/spam/list` is public and already covered by `run_worker_first: /api/*`.
+3. Optional test: `server/test/spam.test.ts` (tsc + node). It passed here.
+
+## For the PC: Sarvam prompt (inbound agents, both voices)
+- New on-start variables:
+  - `business_mode` ("true"/"false")
+  - `faq` (the owner's "question? answer" lines)
+  - `booking_on`
+  - `booking_info` (when bookable)
+  - `booked_slots` (upcoming, "YYYY-MM-DD HH:MM; …")
+- When `business_mode` is true: answer only from `faq` and `shareable_info`, and keep it short.
+- When `booking_on` is true: offer a time within `booking_info` that is not in `booked_slots`, then confirm it once.
+- Output variables to add:
+  - `appointment_at` ("YYYY-MM-DD HH:MM", India time)
+  - `appointment_note` (what for, max 100 chars)
+- Status words already exist: `availability` = `driving` / `sleeping`, with `back_on` like "after 7:00 AM". Please make sure both are spoken naturally.
+- Nothing else in the prompts needs to change.
+
+---
+
 # ▶▶ NOW: BUILD 1.3.0 (versionCode 9, wear 100009). Owner said GO on 2026-12-08
 
 1.2.1 (8) fifth build is final and passed the owner's test (incl. "Ask my assistant to call" end to end, after the PC fixed the server's
