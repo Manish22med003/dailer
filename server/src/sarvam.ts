@@ -20,16 +20,17 @@ export interface SarvamEnv {
 const base = (svc: string) => `https://apps.sarvam.ai/api/${svc}/v1`;
 const ws = (e: SarvamEnv) => `orgs/${e.SARVAM_ORG_ID}/workspaces/${e.SARVAM_WORKSPACE_ID}`;
 
-async function call(e: SarvamEnv, svc: string, method: string, path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any }> {
-  if (!e.SARVAM_API_KEY) return { ok: false, status: 0, json: null };
+async function call(e: SarvamEnv, svc: string, method: string, path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any; text: string }> {
+  if (!e.SARVAM_API_KEY) return { ok: false, status: 0, json: null, text: "no SARVAM_API_KEY" };
   const res = await fetch(`${base(svc)}/${ws(e)}/${path}`, {
     method,
     headers: { "X-API-Key": e.SARVAM_API_KEY, "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  const text = await res.text().catch(() => "");
   let json: any = null;
-  try { json = await res.json(); } catch { /* empty body */ }
-  return { ok: res.ok, status: res.status, json };
+  try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
+  return { ok: res.ok, status: res.status, json, text };
 }
 
 export function inboundAgent(e: SarvamEnv, voice: string): { appId: string; version: number } {
@@ -78,18 +79,22 @@ export async function switchVoice(e: SarvamEnv, number: string, oldDeploymentId:
 /** "Ask my assistant to call": one call, from the user's own assistant number, to the one number they picked. */
 export async function placeOutbound(e: SarvamEnv, fromNumber: string, to: string, voice: string, vars: Record<string, string>, webhookUrl: string): Promise<string | null> {
   const a = outboundAgent(e, voice);
+  // Send only variables the outbound agents define; "language" is not one (it goes in app_overrides below).
+  const agentVars: Record<string, string> = { ...vars };
+  delete agentVars.language;
   const r = await call(e, "outbounds", "POST", "outbounds", {
     app_config: {
       app_id: a.appId,
       app_version: a.version,
       connection_config: { connection_id: e.SARVAM_CONNECTION_ID, agent_phone_number: fromNumber },
-      agent_variables: vars,
+      agent_variables: agentVars,
       app_overrides: { initial_language_name: vars.language === "en" ? "English" : "Hindi" },
     },
     user_config: { user_phone_number: to },
     webhook_config: { url: webhookUrl, metadata: { kind: "outbound" } },
   });
   // Log-only: Sarvam's refusal reason (phone numbers masked), so a failed call can be diagnosed with `wrangler tail`.
-  if (!r.ok) console.log("sarvam outbound refused", r.status, JSON.stringify(r.json ?? null).slice(0, 500).replace(/\+?\d{10,}/g, "<num>"));
+  if (!r.ok) console.log("sarvam outbound refused", r.status, `${base("outbounds")}/orgs/…/outbounds`, "vars:", Object.keys(agentVars).join(","),
+    "body:", (r.text || "(empty)").slice(0, 500).replace(/\+?\d{10,}/g, "<num>"));
   return r.ok ? (r.json?.attempt_id ?? "started") : null;
 }
