@@ -89,5 +89,7 @@ export async function placeOutbound(e: SarvamEnv, fromNumber: string, to: string
     user_config: { user_phone_number: to },
     webhook_config: { url: webhookUrl, metadata: { kind: "outbound" } },
   });
+  // Log-only: Sarvam's refusal reason (phone numbers masked), so a failed call can be diagnosed with `wrangler tail`.
+  if (!r.ok) console.log("sarvam outbound refused", r.status, JSON.stringify(r.json ?? null).slice(0, 500).replace(/\+?\d{10,}/g, "<num>"));
   return r.ok ? (r.json?.attempt_id ?? "started") : null;
 }
