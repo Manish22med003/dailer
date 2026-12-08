@@ -17,6 +17,8 @@ import com.gitdailer.core.model.BehaviourSettings
 import com.gitdailer.core.model.HapticsLevel
 import com.gitdailer.core.model.KeypadStyle
 import com.gitdailer.core.model.ProtectionSettings
+import com.gitdailer.core.model.SmartSettings
+import com.gitdailer.core.model.FamilyUnknown
 import com.gitdailer.core.model.ThemeMode
 import dagger.Module
 import dagger.Provides
@@ -45,6 +47,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val appearance: Flow<AppearanceSettings> = prefs.map { it.toAppearance() }.distinctUntilChanged()
     val behaviour: Flow<BehaviourSettings> = prefs.map { it.toBehaviour() }.distinctUntilChanged()
     val protection: Flow<ProtectionSettings> = prefs.map { it.toProtection() }.distinctUntilChanged()
+    val smart: Flow<SmartSettings> = prefs.map { it.toSmart() }.distinctUntilChanged()
     val onboardingComplete: Flow<Boolean> = prefs.map { it[K.onboardingDone] ?: false }.distinctUntilChanged()
 
     /** When the free Pro year started (first app open); kept in backups, earliest value wins. */
@@ -65,6 +68,26 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun appearanceNow(): AppearanceSettings = appearance.first()
     suspend fun behaviourNow(): BehaviourSettings = behaviour.first()
     suspend fun protectionNow(): ProtectionSettings = protection.first()
+    suspend fun smartNow(): SmartSettings = smart.first()
+
+    suspend fun updateSmart(transform: (SmartSettings) -> SmartSettings) { store.edit { p ->
+        val n = transform(p.toSmart())
+        p[K.scamShield] = n.scamShield
+        p[K.whyCard] = n.whyCard
+        p[K.busyReplies] = n.busyReplies
+        p[K.autoDriving] = n.autoDriving
+        p[K.autoSleeping] = n.autoSleeping
+        p[K.sleepStart] = n.sleepStart
+        p[K.sleepEnd] = n.sleepEnd
+        p[K.familyMode] = n.familyMode
+        p[K.familyUnknown] = n.familyUnknown.name
+        p[K.familyNumber] = n.familyContactNumber
+        p[K.familyName] = n.familyContactName
+        p[K.familyScamAlert] = n.familyScamAlert
+        p[K.shareSpam] = n.shareSpam
+        p[K.sharedSpamDownload] = n.sharedSpamDownload
+        p[K.webSync] = n.webSync
+    } }
 
     suspend fun updateAppearance(transform: (AppearanceSettings) -> AppearanceSettings) { store.edit { p ->
         val n = transform(p.toAppearance())
@@ -194,15 +217,31 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val repeatRing = booleanPreferencesKey("repeat_callers_ring")
         val quietStart = intPreferencesKey("quiet_start")
         val quietEnd = intPreferencesKey("quiet_end")
+        val scamShield = booleanPreferencesKey("scam_shield")
+        val whyCard = booleanPreferencesKey("why_card")
+        val busyReplies = booleanPreferencesKey("busy_replies")
+        val autoDriving = booleanPreferencesKey("auto_driving")
+        val autoSleeping = booleanPreferencesKey("auto_sleeping")
+        val sleepStart = intPreferencesKey("sleep_start")
+        val sleepEnd = intPreferencesKey("sleep_end")
+        val familyMode = booleanPreferencesKey("family_mode")
+        val familyUnknown = stringPreferencesKey("family_unknown")
+        val familyNumber = stringPreferencesKey("family_number")
+        val familyName = stringPreferencesKey("family_name")
+        val familyScamAlert = booleanPreferencesKey("family_scam_alert")
+        val shareSpam = booleanPreferencesKey("share_spam")
+        val sharedSpamDownload = booleanPreferencesKey("shared_spam_download")
+        val webSync = booleanPreferencesKey("web_sync")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val proStart = longPreferencesKey("pro_free_year_started_at")
         val assistantSub = booleanPreferencesKey("assistant_subscribed")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
             confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, voiceAnswer, protEnabled,
-            silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone)
-        val strings = listOf(themeMode, accent, keypadStyle, haptics, oneHanded)
-        val ints = listOf(quietStart, quietEnd)
+            silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone,
+            scamShield, whyCard, busyReplies, autoDriving, autoSleeping, familyMode, familyScamAlert, sharedSpamDownload)
+        val strings = listOf(themeMode, accent, keypadStyle, haptics, oneHanded, familyUnknown, familyNumber, familyName)
+        val ints = listOf(quietStart, quietEnd, sleepStart, sleepEnd)
     }
 
     private fun Preferences.toAppearance(): AppearanceSettings {
@@ -266,6 +305,27 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             repeatCallersRing = this[K.repeatRing] ?: d.repeatCallersRing,
             quietHoursStart = this[K.quietStart] ?: d.quietHoursStart,
             quietHoursEnd = this[K.quietEnd] ?: d.quietHoursEnd,
+        )
+    }
+
+    private fun Preferences.toSmart(): SmartSettings {
+        val d = SmartSettings()
+        return SmartSettings(
+            scamShield = this[K.scamShield] ?: d.scamShield,
+            whyCard = this[K.whyCard] ?: d.whyCard,
+            busyReplies = this[K.busyReplies] ?: d.busyReplies,
+            autoDriving = this[K.autoDriving] ?: d.autoDriving,
+            autoSleeping = this[K.autoSleeping] ?: d.autoSleeping,
+            sleepStart = this[K.sleepStart] ?: d.sleepStart,
+            sleepEnd = this[K.sleepEnd] ?: d.sleepEnd,
+            familyMode = this[K.familyMode] ?: d.familyMode,
+            familyUnknown = enumOr<FamilyUnknown>(this[K.familyUnknown], d.familyUnknown),
+            familyContactNumber = this[K.familyNumber] ?: d.familyContactNumber,
+            familyContactName = this[K.familyName] ?: d.familyContactName,
+            familyScamAlert = this[K.familyScamAlert] ?: d.familyScamAlert,
+            shareSpam = this[K.shareSpam] ?: d.shareSpam,
+            sharedSpamDownload = this[K.sharedSpamDownload] ?: d.sharedSpamDownload,
+            webSync = this[K.webSync] ?: d.webSync,
         )
     }
 

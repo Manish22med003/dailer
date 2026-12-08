@@ -74,7 +74,8 @@ class AssistantRepository @Inject constructor(
     private val reminders: com.gitdailer.telecom.ReminderScheduler,
     private val blocked: com.gitdailer.data.blocking.BlockedNumbersRepository,
     private val calendar: com.gitdailer.data.local.replies.CalendarBusyReader,
-) : AssistantRoutingSource {
+    private val appSettings: com.gitdailer.data.preferences.SettingsRepository,
+) : AssistantRoutingSource, com.gitdailer.core.common.CallerContextSource {
     private object K {
         val enabled = booleanPreferencesKey("enabled")
         val number = stringPreferencesKey("number")
@@ -154,29 +155,41 @@ class AssistantRepository @Inject constructor(
     }
 
     /**
-     * Puts "In a meeting, back after 3:30 PM" on while a busy calendar event is on, and puts the user's
-     * own status back afterwards. Runs when the assistant page opens and with the 30-minute sync.
+     * Puts an automatic status on and the user's own status back afterwards: "Driving" (car mode or car
+     * Bluetooth), "In a meeting, back after 3:30 PM" (calendar) or "Sleeping" (sleep hours / night-time Do Not
+     * Disturb), each only if switched on. Runs when the assistant page opens, with the 30-minute sync and when a
+     * Bluetooth device connects. The name is kept from 1.2 (calendar only).
      */
     suspend fun applyCalendar(now: Long = System.currentTimeMillis()) {
         val s = settings.first()
         val restore = store.data.first()[K.calendarRestore]
+        val smart = runCatching { appSettings.smartNow() }.getOrDefault(com.gitdailer.core.model.SmartSettings())
         val until = if (s.followCalendar && s.enabled && calendar.hasPermission()) {
             val blocks = withContext(Dispatchers.IO) { calendar.around(now) }
                 .map { CalendarStatus.Block(it.startsAt.toInstant().toEpochMilli(), it.endsAt.toInstant().toEpochMilli(), it.allDay) }
             CalendarStatus.busyUntil(blocks, now)
         } else null
+        val signals = AutoSignals(context)
+        val minute = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).let { it.hour * 60 + it.minute }
+        val driving = s.enabled && smart.autoDriving && signals.driving()
+        val sleeping = s.enabled && smart.autoSleeping && AutoStatus.sleeping(minute, smart.sleepStart, smart.sleepEnd, signals.dndOn())
+        val pick = AutoStatus.pick(driving, until, sleeping, smart.sleepEnd, now)
         val p = s.profile
         if (!p.isValid) return
-        if (until != null) {
-            val back = CalendarStatus.backOnText(until, now)
-            if (p.availability == Availability.IN_MEETING && p.backOn == back) return
-            if (restore == null) store.edit { it[K.calendarRestore] = p.availability.wire + "|" + p.backOn }
-            saveProfile(p.copy(availability = Availability.IN_MEETING, backOn = back))
+        // "wire|backOn|autoWire": the user's own status, then the status the phone put on (1.2 stored only the first two = meeting).
+        val autoSet = restore?.split('|')?.getOrNull(2)?.let(Availability::from) ?: Availability.IN_MEETING
+        if (pick != null) {
+            if (p.availability == pick.availability && p.backOn == pick.backOn) return
+            // The user picked a status themselves while no automatic one was on: theirs is restored later.
+            if (restore == null) store.edit { it[K.calendarRestore] = p.availability.wire + "|" + p.backOn + "|" + pick.availability.wire }
+            else store.edit { it[K.calendarRestore] = restore.split('|').take(2).joinToString("|") + "|" + pick.availability.wire }
+            saveProfile(p.copy(availability = pick.availability, backOn = pick.backOn))
         } else if (restore != null) {
             store.edit { it.remove(K.calendarRestore) }
-            // Only undo what the calendar set; if the user changed the status since, keep theirs.
-            if (p.availability == Availability.IN_MEETING) {
-                saveProfile(p.copy(availability = Availability.from(restore.substringBefore('|')), backOn = restore.substringAfter('|', "")))
+            // Only undo what the phone set; if the user changed the status since, keep theirs.
+            if (p.availability == autoSet) {
+                val parts = restore.split('|')
+                saveProfile(p.copy(availability = Availability.from(parts.getOrNull(0)), backOn = parts.getOrNull(1).orEmpty()))
             }
         }
     }
@@ -339,6 +352,7 @@ class AssistantRepository @Inject constructor(
                 val hidden = prefs[K.hidden].orEmpty()
                 val list = result.messages.filter { it.id !in hidden }.map { m -> m.copy(callerName = m.callerName ?: contactName(m.caller)) }
                 _messages.value = MessagesState.Shown(list)
+                runCatching { callerCacheFile().writeText(CallerCache.encode(list)) }
                 val lastSeen = prefs[K.lastSeenId]
                 // The server lists newest first; everything before the last one we saw is new.
                 val fresh = if (lastSeen == null) list else list.takeWhile { it.id != lastSeen }
@@ -363,6 +377,14 @@ class AssistantRepository @Inject constructor(
             if (c.moveToFirst()) c.getString(0) else null
         }
     }.getOrNull()
+
+    private fun callerCacheFile() = java.io.File(context.noBackupFilesDir, "assistant_callers.json")
+
+    /** The assistant's last call with [number]: from the messages on screen, else from the copy kept on the phone. */
+    override suspend fun callerContext(number: String): com.gitdailer.core.common.CallerContext? = withContext(Dispatchers.IO) {
+        (_messages.value as? MessagesState.Shown)?.let { CallerCache.find(it.messages, number) }
+            ?: runCatching { callerCacheFile().takeIf { it.exists() }?.readText()?.let { CallerCache.decodeFind(it, number) } }.getOrNull()
+    }
 
     fun dropFromScreen(id: String) {
         val s = _messages.value
@@ -396,4 +418,5 @@ data class OutboundRequest(
 @dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
 abstract class AssistantModule {
     @dagger.Binds abstract fun routing(repo: AssistantRepository): AssistantRoutingSource
+    @dagger.Binds abstract fun callerContext(repo: AssistantRepository): com.gitdailer.core.common.CallerContextSource
 }

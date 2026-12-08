@@ -1,0 +1,69 @@
+package com.gitdailer.feature.assistant
+
+import android.Manifest
+import android.app.NotificationManager
+import android.app.UiModeManager
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * The status the phone puts on by itself: driving, in a meeting (calendar) or sleeping, in that order.
+ * Pure, so the rules are tested. Nothing is put on unless the user switched that signal on.
+ */
+object AutoStatus {
+    data class Pick(val availability: Availability, val backOn: String)
+
+    fun inHours(minute: Int, start: Int, end: Int): Boolean =
+        if (start == end) false else if (start < end) minute in start until end else minute >= start || minute < end
+
+    /** Sleep hours, or Do Not Disturb switched on at night (9 pm to 9 am). */
+    fun sleeping(minute: Int, start: Int, end: Int, dndOn: Boolean): Boolean =
+        inHours(minute, start, end) || (dndOn && inHours(minute, 21 * 60, 9 * 60))
+
+    fun pick(driving: Boolean, meetingUntil: Long?, sleeping: Boolean, sleepEnd: Int, now: Long, zone: ZoneId = ZoneId.systemDefault()): Pick? = when {
+        driving -> Pick(Availability.DRIVING, "")
+        meetingUntil != null -> Pick(Availability.IN_MEETING, CalendarStatus.backOnText(meetingUntil, now, zone))
+        sleeping -> Pick(Availability.SLEEPING, "after " + DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+            .format(Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atTime(sleepEnd / 60, sleepEnd % 60)))
+        else -> null
+    }
+}
+
+/** Reads the phone's own signals. No new permission: car Bluetooth needs BLUETOOTH_CONNECT (already asked, Android 12+). */
+class AutoSignals(private val context: Context) {
+    fun carMode(): Boolean = runCatching {
+        context.getSystemService(UiModeManager::class.java)?.currentModeType == Configuration.UI_MODE_TYPE_CAR
+    }.getOrDefault(false)
+
+    @android.annotation.SuppressLint("MissingPermission")
+    fun carBluetooth(): Boolean = runCatching {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return false
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return false
+        val audio = context.getSystemService(AudioManager::class.java) ?: return false
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .filter { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+            .any { d ->
+                val cls = runCatching { adapter.getRemoteDevice(d.address).bluetoothClass?.deviceClass }.getOrNull()
+                cls == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO || cls == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE
+            }
+    }.getOrDefault(false)
+
+    fun driving(): Boolean = carMode() || carBluetooth()
+
+    fun dndOn(): Boolean = runCatching {
+        val f = context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter
+        f != null && f != NotificationManager.INTERRUPTION_FILTER_ALL && f != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+    }.getOrDefault(false)
+}

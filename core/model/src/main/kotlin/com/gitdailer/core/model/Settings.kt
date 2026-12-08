@@ -83,3 +83,36 @@ data class ProtectionSettings(
 )
 
 data class QuickResponse(val id: Long, val text: String)
+
+/** Where calls from people who aren't saved contacts go while family mode is on. */
+enum class FamilyUnknown { ASSISTANT, SILENCE }
+
+/** 1.3 features. Everything new starts off unless it only warns. */
+data class SmartSettings(
+    /** Live scam warning on the calling screen (on the phone, no recording). Pro. */
+    val scamShield: Boolean = true,
+    /** "Why is this person calling" card on the incoming screen. Pro. */
+    val whyCard: Boolean = true,
+    /** Declining with a message also sets a call-back reminder. Pro. */
+    val busyReplies: Boolean = true,
+    /** Tell the assistant "driving" while the phone is in car mode or on car Bluetooth. */
+    val autoDriving: Boolean = false,
+    /** Tell the assistant "sleeping" during sleep hours (or Do Not Disturb at night). */
+    val autoSleeping: Boolean = false,
+    /** Minutes after midnight. */
+    val sleepStart: Int = 23 * 60,
+    val sleepEnd: Int = 7 * 60,
+    /** Family / elderly mode: big buttons, only contacts ring. Pro. */
+    val familyMode: Boolean = false,
+    val familyUnknown: FamilyUnknown = FamilyUnknown.ASSISTANT,
+    val familyContactNumber: String = "",
+    val familyContactName: String = "",
+    /** Offer to alert the family contact when a scam call is detected. */
+    val familyScamAlert: Boolean = true,
+    /** Upload my spam reports to the shared list (needs consent). Off by default. */
+    val shareSpam: Boolean = false,
+    /** Download the shared spam list once a day (warn only). */
+    val sharedSpamDownload: Boolean = true,
+    /** Copy call history and contacts to the web app (needs consent). Off by default. */
+    val webSync: Boolean = false,
+)
