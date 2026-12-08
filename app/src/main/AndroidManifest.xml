@@ -49,6 +49,8 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
         </intent>
+        <!-- Kove (GIANT ROCK SMS app): read its recent_scam_contacts rows when both apps are installed. -->
+        <package android:name="org.giantrock.kove" />
     </queries>
 
     <application
@@ -133,6 +135,12 @@
         </service>
         <!-- Home-screen widget: favourites. -->
         <!-- Shares images the app made itself (the "Play your year" card) from its cache; read-only, per-share grant. -->
+        <!-- Git Dailer ⇄ Kove link (contract v2). Exported with NO manifest permission on purpose: knownSigner doesn't exist on
+             API 29–30, so the provider checks the caller's signing certificate in code on every call (Kove only) and is read-only. -->
+        <provider
+            android:name=".RecentScamContactsProvider"
+            android:authorities="${applicationId}.recent_scam_contacts"
+            android:exported="true" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"
