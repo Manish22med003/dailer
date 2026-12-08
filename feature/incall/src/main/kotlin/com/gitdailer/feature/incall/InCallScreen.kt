@@ -1,5 +1,6 @@
 package com.gitdailer.feature.incall
 
+import androidx.compose.ui.semantics.liveRegion
 import android.text.format.DateUtils
 
 import android.content.Context
@@ -296,9 +297,13 @@ private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onM
         val badges = listOfNotNull(if (c.isHdAudio) stringResource(R.string.hd_call) else null, if (c.isWifi) stringResource(R.string.wifi_call) else null)
         if (badges.isNotEmpty()) Text(badges.joinToString(" · "), style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.6f))
         ProtectionNotice(c)
+        // 1.3: live scam warning (ringing and during the call) and the "why" card (while ringing).
+        val card by remember(c.id) { vm.smartCard(c) }.collectAsStateWithLifecycle()
+        card?.warning?.let { w -> if (c.state != CallState.DISCONNECTED) ScamBanner(w, card!!.familyNumber != null, card!!.familyName) { wa -> vm.alertFamily(c, card!!, wa) } }
         if (c.state.isIncomingRinging || c.state == CallState.DIALING || c.state == CallState.CONNECTING) {
             val brief by remember(c.id) { vm.brief(c) }.collectAsStateWithLifecycle()
             brief?.let { BriefCard(it) }
+            card?.let { if (c.state.isIncomingRinging && (it.why != null || it.promiseDueAt != null)) WhyCard(it) }
         }
         if (c.isConference && childCount > 0) {
             Spacer(Modifier.height(10.dp))
@@ -332,6 +337,77 @@ private fun BriefCard(b: com.gitdailer.data.calllog.stats.CallBrief) {
                 Spacer(Modifier.width(6.dp))
                 Text(it, style = DialerTheme.typography.footnote, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+}
+
+/** Scam shield: a plain warning, never a block. Family mode can tell the family contact. */
+@Composable
+private fun ScamBanner(w: com.gitdailer.domain.protection.ScamWarning, canAlert: Boolean, familyName: String?, onAlert: (whatsapp: Boolean) -> Unit) {
+    val colors = DialerTheme.colors
+    val res = androidx.compose.ui.platform.LocalResources.current
+    val title = res.getString(when (w.kind) {
+        com.gitdailer.domain.protection.ScamKind.DIGITAL_ARREST -> R.string.scam_digital_arrest
+        com.gitdailer.domain.protection.ScamKind.POLICE_CBI -> R.string.scam_police
+        com.gitdailer.domain.protection.ScamKind.COURIER_CUSTOMS -> R.string.scam_courier
+        com.gitdailer.domain.protection.ScamKind.ACCOUNT_BLOCKED -> R.string.scam_account_blocked
+        com.gitdailer.domain.protection.ScamKind.KYC -> R.string.scam_kyc
+        com.gitdailer.domain.protection.ScamKind.OTP -> R.string.scam_otp
+        com.gitdailer.domain.protection.ScamKind.SMS_SCAM -> R.string.scam_sms
+        com.gitdailer.domain.protection.ScamKind.SHARED_SPAM -> R.string.scam_shared_list
+        com.gitdailer.domain.protection.ScamKind.SPAM_CALLER -> R.string.scam_spam_caller
+    })
+    val source = when {
+        w.fromKove && w.minutesAgo != null -> res.getString(R.string.scam_from_kove, w.minutesAgo)
+        else -> null
+    }
+    val serious = w.kind != com.gitdailer.domain.protection.ScamKind.SHARED_SPAM && w.kind != com.gitdailer.domain.protection.ScamKind.SPAM_CALLER
+    Spacer(Modifier.height(10.dp))
+    Column(
+        Modifier.widthIn(max = 340.dp).clip(RoundedCornerShape(16.dp)).background(colors.warning.copy(alpha = if (serious) 0.32f else 0.2f))
+            .padding(horizontal = 14.dp, vertical = 10.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(DialerIcons.Warning, null, tint = colors.warning, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(title, style = DialerTheme.typography.footnote, color = Color.White)
+        }
+        source?.let { Text(it, style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.85f)) }
+        if (serious) Text(stringResource(R.string.scam_advice), style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.85f))
+        if (serious && canAlert) {
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(stringResource(R.string.family_alert_sms, familyName ?: stringResource(R.string.family_someone)), { onAlert(false) }, style = PillStyle.Glass)
+                PillButton(stringResource(R.string.family_alert_whatsapp), { onAlert(true) }, style = PillStyle.Glass)
+            }
+        }
+    }
+}
+
+/** Why they may be calling: the assistant's last note about them, a call-back you promised, the last call's tag. */
+@Composable
+private fun WhyCard(card: SmartCard) {
+    val res = androidx.compose.ui.platform.LocalResources.current
+    Spacer(Modifier.height(8.dp))
+    Column(
+        Modifier.widthIn(max = 340.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        card.promiseDueAt?.let { due ->
+            val whenText = DateUtils.getRelativeTimeSpanString(due, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(DialerIcons.Bell, null, tint = Color.White.copy(alpha = 0.75f), modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(res.getString(R.string.why_promise, whenText), style = DialerTheme.typography.footnote, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        card.why?.let { w ->
+            val head = listOfNotNull(
+                w.at?.let { DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString() },
+                w.category?.replace('_', ' ')?.replaceFirstChar { it.uppercase() },
+            ).joinToString(" · ")
+            Text(res.getString(R.string.why_assistant_head, head).trim().trimEnd('·', ' '), style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.7f))
+            w.note?.let { Text(res.getString(R.string.why_ai_note, it), style = DialerTheme.typography.footnote, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            w.callbackTime?.let { Text(res.getString(R.string.why_callback, it), style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.85f)) }
         }
     }
 }
@@ -395,6 +471,8 @@ private fun reasonText(code: ReasonCode): String = stringResource(
         ReasonCode.LIKELY_SPAM -> R.string.incall_reason_likely_spam
         ReasonCode.QUIET_HOURS -> R.string.reason_quiet
         ReasonCode.REPEAT_CALL_BREAKTHROUGH -> R.string.incall_reason_repeat_call
+        ReasonCode.SHARED_SPAM_LIST -> R.string.incall_reason_shared_list
+        ReasonCode.FAMILY_MODE -> R.string.incall_reason_family
         ReasonCode.USER_BLOCK_RULE, ReasonCode.PREFIX_RULE, ReasonCode.COUNTRY_RULE -> R.string.incall_reason_rule
         else -> R.string.reason_other
     },

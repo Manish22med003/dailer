@@ -62,7 +62,7 @@ import androidx.compose.material.icons.rounded.SupportAgent
 
 enum class SettingsPage {
     HOME, APPEARANCE, CALLING, QUICK_RESPONSES, PROTECTION, REMINDERS, DUPLICATES, BACKUP,
-    PERMISSIONS, DIAGNOSTICS, NETWORK, ABOUT, LICENCES, SMART, SUPPORT, PRO, APP_CALLS, ACCOUNT,
+    PERMISSIONS, DIAGNOSTICS, NETWORK, ABOUT, LICENCES, SMART, SUPPORT, PRO, APP_CALLS, ACCOUNT, SAFETY,
 }
 
 /**
@@ -104,6 +104,7 @@ fun SettingsScreen(
             SettingsPage.PRO -> ProPage(pop)
             SettingsPage.APP_CALLS -> AppCallsPage(pop)
             SettingsPage.ACCOUNT -> AccountPage(pop, onPro = { push(SettingsPage.PRO) })
+            SettingsPage.SAFETY -> SafetyPage(pop)
         }
     }
 }
@@ -183,6 +184,8 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpe
                 }
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.protection), { open(SettingsPage.PROTECTION) }, DialerIcons.Shield, SettingsRed)
+                RowSeparator(inset = 60.dp)
+                SettingsNavRow(stringResource(R.string.safety_title), { open(SettingsPage.SAFETY) }, DialerIcons.Warning, SettingsOrange)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.smart_features), { open(SettingsPage.SMART) }, DialerIcons.Sparkle, SettingsIndigo)
                 RowSeparator(inset = 60.dp)

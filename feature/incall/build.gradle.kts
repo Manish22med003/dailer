@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":data:local"))
     implementation(project(":data:preferences"))
     implementation(project(":data:calllog"))
+    implementation(project(":domain:protection"))
     implementation(project(":core:ai"))
     implementation(project(":core:recording"))
     implementation(libs.androidx.activity.compose)

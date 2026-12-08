@@ -41,8 +41,75 @@ class InCallViewModel @Inject constructor(
     private val ai: com.gitdailer.core.ai.OnDeviceAi,
     private val notes: com.gitdailer.data.local.NotesRepository,
     private val posters: com.gitdailer.data.local.CallerPosterRepository,
-    settings: com.gitdailer.data.preferences.SettingsRepository,
+    private val settings: com.gitdailer.data.preferences.SettingsRepository,
+    private val callerContexts: com.gitdailer.core.common.CallerContextSource,
+    private val kove: com.gitdailer.data.local.KoveReader,
+    private val scamSignals: com.gitdailer.data.local.ScamSignalsRepository,
+    private val sharedSpam: com.gitdailer.data.local.SharedSpamRepository,
+    private val remindersRepo: com.gitdailer.data.local.RemindersRepository,
 ) : ViewModel() {
+    val smartSettings: StateFlow<com.gitdailer.core.model.SmartSettings> =
+        settings.smart.stateIn(viewModelScope, SharingStarted.Eagerly, com.gitdailer.core.model.SmartSettings())
+
+    private val cards = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.flow.MutableStateFlow<SmartCard?>>()
+
+    /**
+     * 1.3 scam shield + "why" card for this call, worked out once per call on the phone (Pro). Never blocks;
+     * any failure shows nothing.
+     */
+    fun smartCard(c: CallSnapshot): StateFlow<SmartCard?> = cards.getOrPut(c.id) {
+        kotlinx.coroutines.flow.MutableStateFlow<SmartCard?>(null).also { flow ->
+            if (c.isHidden || c.number.isBlank() || c.isEmergency || c.isConference || c.isVoicemail) return@also
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val smart = settings.smartNow()
+                    if (!settings.isPro.first() || (!smart.scamShield && !smart.whyCard)) return@runCatching
+                    val now = System.currentTimeMillis()
+                    val region = sims.regionIso(null)
+                    val e164 = numbers.toE164(c.number, region)
+                    val ctx = runCatching { callerContexts.callerContext(c.number) }.getOrNull()
+                    val warning = if (!smart.scamShield) null else {
+                        val clues = kove.rowsFor(c.number).map { com.gitdailer.domain.protection.ScamClue(it.verdict, it.reasonCode, it.atMs, true) } +
+                            (e164?.let { scamSignals.forNumber(it, now - com.gitdailer.domain.protection.ScamShield.SMS_WINDOW_MS) }.orEmpty()
+                                .map { com.gitdailer.domain.protection.ScamClue(it.verdict, it.reasonCode, it.at, false) })
+                        val shared = smart.sharedSpamDownload && c.lookupKey == null && e164 != null && sharedSpam.find(e164) != null
+                        com.gitdailer.domain.protection.ScamShield.assess(now, c.lookupKey != null, c.protectionReasons.map { it.code }, clues, ctx?.callerText, shared)
+                    }
+                    // Remember a scam pattern the caller used with the assistant, so Kove can warn about their texts too.
+                    if (warning != null && e164 != null && com.gitdailer.domain.protection.ScamShield.fromText(ctx?.callerText) != null) {
+                        runCatching { scamSignals.record(e164, "scam", "assistant_flagged", now) }
+                    }
+                    val promise = if (!smart.whyCard) null else remindersRepo.pending.first()
+                        .filter { !it.done && it.kind == com.gitdailer.core.model.ReminderKind.CALLBACK && numbers.isSameNumber(it.number.orEmpty(), c.number, region) }
+                        .minByOrNull { it.dueAt }
+                    val card = SmartCard(
+                        warning = warning,
+                        why = if (smart.whyCard) ctx?.takeIf { it.note != null || it.category != null || it.callbackTime != null } else null,
+                        promiseDueAt = promise?.dueAt,
+                        promiseNote = promise?.note,
+                        familyName = smart.familyContactName.ifBlank { null },
+                        familyNumber = smart.familyContactNumber.takeIf { smart.familyMode && smart.familyScamAlert && it.isNotBlank() },
+                    )
+                    if (!card.isEmpty) flow.value = card
+                }.onFailure { com.gitdailer.core.common.AppLog.w("smart card skipped", it) }
+            }
+        }
+    }
+
+    /** Family mode: tell the family contact about a scam call, through their SMS app or WhatsApp (no permission). */
+    fun alertFamily(c: CallSnapshot, card: SmartCard, whatsapp: Boolean) {
+        val to = card.familyNumber ?: return
+        val text = context.getString(R.string.family_alert_text, title(c), format(c.number))
+        val intent = if (whatsapp) {
+            android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://wa.me/" + to.filter(Char::isDigit) + "?text=" + android.net.Uri.encode(text)))
+        } else {
+            android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + android.net.Uri.encode(to))).putExtra("sms_body", text)
+        }
+        runCatching { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { com.gitdailer.core.common.AppLog.w("family alert: no app", it) }
+    }
+
     val behaviour: StateFlow<com.gitdailer.core.model.BehaviourSettings> =
         settings.behaviour.stateIn(viewModelScope, SharingStarted.Eagerly, com.gitdailer.core.model.BehaviourSettings())
     fun poster(lookupKey: String?): kotlinx.coroutines.flow.Flow<com.gitdailer.data.local.CallerPoster?> =
@@ -124,19 +191,36 @@ class InCallViewModel @Inject constructor(
      * with the text filled in, so the user only taps Send. No SMS permission is needed either way.
      */
     fun declineWithMessage(c: CallSnapshot, text: String) {
+        val smart = smartSettings.value
+        if (smart.busyReplies) autoRemind(c, text)
         if (ReplyRules.telecomSends(c)) { controller.reject(c.id, text); return }
         controller.reject(c.id)
-        runCatching {
-            context.startActivity(
-                android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + android.net.Uri.encode(c.number)))
-                    .putExtra("sms_body", text).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        }.onFailure { com.gitdailer.core.common.AppLog.w("no sms app for reply", it) }
+        val sms = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + android.net.Uri.encode(c.number)))
+            .putExtra("sms_body", text).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        // 1.3 (K4): when Kove is installed, the reply opens in Kove; if that fails, the usual SMS app.
+        val viaKove = smart.busyReplies && kove.installed() &&
+            runCatching { context.startActivity(android.content.Intent(sms).setPackage(com.gitdailer.data.local.KoveContract.KOVE_PACKAGE)) }.isSuccess
+        if (!viaKove) runCatching { context.startActivity(sms) }.onFailure { com.gitdailer.core.common.AppLog.w("no sms app for reply", it) }
+    }
+
+    private var remindedFor: String? = null
+
+    /** Busy replies (Pro): a reply that promises a call back sets the reminder by itself, once per call. */
+    private fun autoRemind(c: CallSnapshot, text: String) {
+        if (remindedFor == c.id) return
+        val inMs = CallbackTime.remindIn(text, java.time.ZonedDateTime.now()) ?: return
+        remindedFor = c.id
+        viewModelScope.launch {
+            if (!settings.isPro.first()) return@launch
+            reminders.remindToCallBack(c.number, c.displayName, c.lookupKey, inMs.coerceAtLeast(60_000), note = text)
+        }
     }
 
     fun replyWith(c: CallSnapshot, r: SmartReply) {
+        val at = r.remindAt
+        if (at != null) remindedFor = c.id  // the reply's own time wins over the parsed one
         declineWithMessage(c, r.text)
-        val at = r.remindAt ?: return
+        at ?: return
         viewModelScope.launch {
             reminders.remindToCallBack(c.number, c.displayName, c.lookupKey, (at - System.currentTimeMillis()).coerceAtLeast(60_000), note = r.text)
         }
@@ -175,6 +259,18 @@ class InCallViewModel @Inject constructor(
         viewModelScope.launch { reminders.remindToCallBack(c.number, c.displayName, c.lookupKey, inMillis) }
         controller.reject(c.id)
     }
+}
+
+/** What the calling screen adds in 1.3: the scam warning and the "why" card. */
+data class SmartCard(
+    val warning: com.gitdailer.domain.protection.ScamWarning?,
+    val why: com.gitdailer.core.common.CallerContext?,
+    val promiseDueAt: Long?,
+    val promiseNote: String?,
+    val familyName: String?,
+    val familyNumber: String?,
+) {
+    val isEmpty: Boolean get() = warning == null && why == null && promiseDueAt == null
 }
 
 /** The first release's English defaults; replaced by the new set only if the user never edited them. */
