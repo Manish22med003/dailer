@@ -1,3 +1,33 @@
+# ▶▶ NOW: BUILD 1.3.0 (versionCode 9, wear 100009). Owner said GO on 2026-12-08
+
+1.2.1 (8) fifth build is final and passed the owner's test (incl. "Ask my assistant to call" end to end, after the PC fixed the server's
+Sarvam key). Build the whole of "📋 NEXT UPDATE (1.3)" + "1.3 also: Git Dailer + Kove together" below, in ONE build. Read both sections; they are the spec.
+
+**Context that changed since the plan was written:**
+- **The GIANT ROCK Play account is TERMINATED (8 Dec); an appeal is pending.** Build normally (AAB + APK), but: don't add or change Play Billing products;
+  keep the existing Pro check as is (first year free, so everyone is Pro today). Release will be via Play if the appeal wins, else a website APK (owner decides).
+- The Kove link: pin BOTH the shared upload cert SHA-256 (the PC-signed installs everyone has today) AND each app's Play app-signing SHA-256
+  (values: ask the PC in READY if not in the repo; do NOT guess). Kove's side is built by the Kove session; the contract is below; don't change it.
+- Server work goes in `server/` (the PC copies it to dailer-site and PDF Office deploys). Sarvam agent prompt changes: the PC does them, so list what you need in READY.
+
+**Rules (owner, strict):**
+- Do NOT change any working 1.2.1 feature, screen, text or default unless an item below needs it. No regressions. Failing test first for logic.
+- **No new runtime permission without the owner's OK.** Item 1 driving: use signals we already have (car Bluetooth if the permission is already
+  granted, Android Auto/car mode, DND "Driving" mode). If real driving detection needs ACTIVITY_RECOGNITION, do NOT add it: list it in READY as a question.
+  Bedtime: the app's own sleep hours + DND schedule. Item 4 scam shield: no recording / no new mic permission.
+- Item 8 shared spam list: build it with the **"Share my spam reports" switch OFF by default** + a consent screen; the download of the shared
+  list (warn-only) can be on. The owner must OK the Data safety/privacy change before release, so list it in READY.
+- **DB:** new migrations only (v6→7…); never edit an existing one. Also make `MIGRATION_5_6` idempotent (PRAGMA check before the ALTER, test with a
+  v5 DB that already has `outgoing`). The owner's phone crashed once on this.
+- Pro gating per "Plan placement" (scam shield, family mode, why card, busy replies = Pro; the rest free).
+- Keep the speed work (baseline profile); extend it to the new screens.
+- If something can't be done safely, ship the rest and mark it "later" in READY. Don't block the build.
+
+**Done means:** all tests + lint green (no existing test edited to fit), permissions diff vs 1.2.1 (8) listed (ideally none), new manifest entries listed,
+unsigned phone AAB+APK + wear AAB in `release/1.3.0-9/`, a "✅ READY: 1.3.0 (9)" section above this with a per-item test list for the owner, push.
+
+---
+
 # ✅ READY: 1.2.1 (8) FIFTH build: only two fixes, nothing else touched (cloud session, 2026-12-08)
 
 Still **versionCode 8 / 1.2.1**. Replaces the files in `release/1.2.1-8/`. **Not tested on a device.**
