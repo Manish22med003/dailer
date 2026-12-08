@@ -102,6 +102,55 @@ class MigrationTest {
         room.close()
     }
 
+    /** The owner's phone: v5 from the SECOND 1.2.1 build already had `outgoing` (no default). 5→6 must not crash ("duplicate column"). */
+    @Test fun migrate5To6_whenSecondBuildAlreadyAddedOutgoing() = runTest {
+        helper.createDatabase(DB7, 5).use { db ->
+            db.execSQL("DROP TABLE `app_calls`")
+            db.execSQL("CREATE TABLE IF NOT EXISTS `app_calls` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `app` TEXT NOT NULL, " +
+                "`title` TEXT NOT NULL, `at` INTEGER NOT NULL, `missed` INTEGER NOT NULL, `notificationKey` TEXT, `outgoing` INTEGER NOT NULL)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_app_calls_app_at` ON `app_calls` (`app`, `at`)")
+            db.execSQL("INSERT INTO app_calls (app, title, at, missed, notificationKey, outgoing) VALUES ('com.whatsapp', 'Meera', 9, 0, 'k', 1)")
+        }
+        helper.runMigrationsAndValidate(DB7, 6, true, AppDatabase.MIGRATION_5_6).close()
+        helper.runMigrationsAndValidate(DB7, 7, true, AppDatabase.MIGRATION_6_7).close()
+        val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, DB7)
+            .addMigrations(*AppDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        val all = AppCallsRepository(room.appCalls()).observe(0).first()
+        assertThat(all.map { Triple(it.title, it.missed, it.outgoing) }).containsExactly(Triple("Meera", false, true))
+        room.close()
+    }
+
+    /** Running 5→6 on a table that already has the column with its default changes nothing. */
+    @Test fun migrate5To6_isIdempotent() = runTest {
+        helper.createDatabase(DB8, 5).use { db ->
+            db.execSQL("ALTER TABLE `app_calls` ADD COLUMN `outgoing` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("INSERT INTO app_calls (app, title, at, missed, notificationKey) VALUES ('com.whatsapp', 'Asha', 5, 1, 'k')")
+        }
+        helper.runMigrationsAndValidate(DB8, 6, true, AppDatabase.MIGRATION_5_6).use { db ->
+            AppDatabase.migrate5To6(db) // a second run is harmless
+            db.query("SELECT COUNT(*) FROM app_calls").use { c -> c.moveToFirst(); assertThat(c.getInt(0)).isEqualTo(1) }
+        }
+    }
+
+    @Test fun migrate6To7_addsScamSignalsAndSharedSpam() = runTest {
+        helper.createDatabase(DB9, 6).use { db ->
+            db.execSQL("INSERT INTO app_calls (app, title, at, missed, notificationKey, outgoing) VALUES ('com.whatsapp', 'Asha', 5, 1, 'k', 0)")
+        }
+        helper.runMigrationsAndValidate(DB9, 7, true, AppDatabase.MIGRATION_6_7).close()
+        val room = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java, DB9)
+            .addMigrations(*AppDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        val signals = ScamSignalsRepository(room.scamSignals(), room.spamReports(), room.blockRules())
+        signals.record("+919876543210", KoveContract.SPAM, KoveContract.R_SPAM_SERIES, at = 1_000_000L)
+        signals.record("+919876543210", KoveContract.SPAM, KoveContract.R_SPAM_SERIES, at = 1_060_000L) // same call minute: one row
+        assertThat(signals.forNumber("+919876543210", 0)).hasSize(1)
+        val shared = SharedSpamRepository(room.sharedSpam())
+        shared.apply(listOf(SharedSpamEntity("+911400000000", 0.9, "crowd", 5, 1)), emptyList())
+        assertThat(shared.find("+911400000000")?.count).isEqualTo(5)
+        shared.apply(emptyList(), listOf("+911400000000"))
+        assertThat(shared.count()).isEqualTo(0)
+        room.close()
+    }
+
     @Test fun mediaKinds() {
         assertThat(CallerMediaRepository.kindOf("video/mp4")).isEqualTo(CallerMediaKind.VIDEO)
         assertThat(CallerMediaRepository.kindOf("image/gif")).isEqualTo(CallerMediaKind.ANIMATED)
@@ -111,5 +160,5 @@ class MigrationTest {
         assertThat(CallerMediaRepository.fileName("abc", "video/mp4")).doesNotContain("abc")
     }
 
-    private companion object { const val DB = "migration-test.db"; const val DB3 = "migration-test-3.db"; const val DB4 = "migration-test-4.db"; const val DB5 = "migration-test-5.db"; const val DB6 = "migration-test-6.db" }
+    private companion object { const val DB = "migration-test.db"; const val DB3 = "migration-test-3.db"; const val DB4 = "migration-test-4.db"; const val DB5 = "migration-test-5.db"; const val DB6 = "migration-test-6.db"; const val DB7 = "migration-test-7.db"; const val DB8 = "migration-test-8.db"; const val DB9 = "migration-test-9.db" }
 }

@@ -120,3 +120,28 @@ data class AppCallEntity(
     @androidx.room.ColumnInfo(defaultValue = "0")
     val outgoing: Boolean = false,
 )
+
+/**
+ * One suspicious, spam or blocked call seen by this phone (1.3). Feeds the scam shield and the read-only
+ * `recent_scam_contacts` provider Kove reads. Numbers are E.164; never names or text.
+ */
+@Entity(tableName = "scam_signal", indices = [Index("number"), Index("at")])
+data class ScamSignalEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val number: String,
+    /** `scam` | `spam` | `blocked` (Kove contract v2). */
+    val verdict: String,
+    /** Contract reason code, e.g. `spam_marked`, `spam_series`, `scam_pattern`, `assistant_flagged`, `user_blocked`. */
+    val reasonCode: String,
+    val at: Long,
+)
+
+/** The community spam list downloaded from the GIANT ROCK server (warn-only; the user can always override). */
+@Entity(tableName = "shared_spam")
+data class SharedSpamEntity(
+    @PrimaryKey val number: String,
+    val score: Double,
+    val reason: String,
+    val count: Int,
+    val updatedAt: Long,
+)

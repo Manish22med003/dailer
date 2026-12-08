@@ -20,9 +20,9 @@ import javax.inject.Singleton
         SimPreferenceEntity::class, FavoriteOrderEntity::class, ContactNoteEntity::class,
         BlockRuleEntity::class, SpamReportEntity::class, ReminderEntity::class,
         QuickResponseEntity::class, DismissedWarningEntity::class, CallArchiveEntity::class, CallerMediaEntity::class, CallerPosterEntity::class,
-        AppCallEntity::class,
+        AppCallEntity::class, ScamSignalEntity::class, SharedSpamEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -38,6 +38,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun callerMedia(): CallerMediaDao
     abstract fun callerPoster(): CallerPosterDao
     abstract fun appCalls(): AppCallDao
+    abstract fun scamSignals(): ScamSignalDao
+    abstract fun sharedSpam(): SharedSpamDao
 
     companion object {
         const val NAME = "gitdailer.db"
@@ -82,11 +84,54 @@ abstract class AppDatabase : RoomDatabase() {
          * migrations are never edited; add the next version instead.
          */
         val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
-            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE `app_calls` ADD COLUMN `outgoing` INTEGER NOT NULL DEFAULT 0")
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) = migrate5To6(db)
+        }
+
+        /**
+         * Idempotent (1.3): a test phone that ran the second 1.2.1 (8) build already has `outgoing` in v5, but
+         * without the default Room expects. Three cases: column missing → add it; present without default →
+         * rebuild the table with the default (rows kept); present with default → nothing to do.
+         */
+        internal fun migrate5To6(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+            var exists = false
+            var hasDefault = false
+            db.query("PRAGMA table_info(`app_calls`)").use { c ->
+                val name = c.getColumnIndex("name")
+                val dflt = c.getColumnIndex("dflt_value")
+                while (c.moveToNext()) if (c.getString(name) == "outgoing") { exists = true; hasDefault = !c.isNull(dflt) }
+            }
+            when {
+                !exists -> db.execSQL("ALTER TABLE `app_calls` ADD COLUMN `outgoing` INTEGER NOT NULL DEFAULT 0")
+                !hasDefault -> {
+                    db.execSQL(
+                        "CREATE TABLE `app_calls_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `app` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                            "`at` INTEGER NOT NULL, `missed` INTEGER NOT NULL, `notificationKey` TEXT, `outgoing` INTEGER NOT NULL DEFAULT 0)",
+                    )
+                    db.execSQL("INSERT INTO `app_calls_new` (`id`, `app`, `title`, `at`, `missed`, `notificationKey`, `outgoing`) " +
+                        "SELECT `id`, `app`, `title`, `at`, `missed`, `notificationKey`, `outgoing` FROM `app_calls`")
+                    db.execSQL("DROP TABLE `app_calls`")
+                    db.execSQL("ALTER TABLE `app_calls_new` RENAME TO `app_calls`")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_app_calls_app_at` ON `app_calls` (`app`, `at`)")
+                }
             }
         }
-        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+
+        /** 1.3: scam signals (scam shield + the Kove link) and the shared spam list (download only, warn-only). */
+        val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `scam_signal` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `number` TEXT NOT NULL, " +
+                        "`verdict` TEXT NOT NULL, `reasonCode` TEXT NOT NULL, `at` INTEGER NOT NULL)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_scam_signal_number` ON `scam_signal` (`number`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_scam_signal_at` ON `scam_signal` (`at`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `shared_spam` (`number` TEXT NOT NULL, `score` REAL NOT NULL, `reason` TEXT NOT NULL, " +
+                        "`count` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`number`))",
+                )
+            }
+        }
+        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
     }
 }
 
@@ -111,4 +156,6 @@ object DatabaseModule {
     @Provides fun callerMedia(db: AppDatabase) = db.callerMedia()
     @Provides fun callerPoster(db: AppDatabase) = db.callerPoster()
     @Provides fun appCalls(db: AppDatabase) = db.appCalls()
+    @Provides fun scamSignals(db: AppDatabase) = db.scamSignals()
+    @Provides fun sharedSpam(db: AppDatabase) = db.sharedSpam()
 }

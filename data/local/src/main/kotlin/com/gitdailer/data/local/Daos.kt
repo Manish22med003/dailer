@@ -139,3 +139,22 @@ interface AppCallDao {
     @Query("DELETE FROM app_calls WHERE id = :id") suspend fun delete(id: Long)
     @Query("DELETE FROM app_calls") suspend fun clear()
 }
+
+@Dao
+interface ScamSignalDao {
+    @Insert suspend fun insert(e: ScamSignalEntity): Long
+    @Query("SELECT * FROM scam_signal WHERE at >= :from ORDER BY at DESC")
+    suspend fun since(from: Long): List<ScamSignalEntity>
+    @Query("SELECT * FROM scam_signal WHERE number = :number AND at >= :from ORDER BY at DESC")
+    suspend fun forNumber(number: String, from: Long): List<ScamSignalEntity>
+    @Query("DELETE FROM scam_signal WHERE at < :before") suspend fun deleteOlder(before: Long)
+}
+
+@Dao
+interface SharedSpamDao {
+    @androidx.room.Upsert suspend fun upsert(rows: List<SharedSpamEntity>)
+    @Query("SELECT * FROM shared_spam WHERE number = :number") suspend fun find(number: String): SharedSpamEntity?
+    @Query("DELETE FROM shared_spam WHERE number IN (:numbers)") suspend fun delete(numbers: List<String>)
+    @Query("SELECT COUNT(*) FROM shared_spam") suspend fun count(): Int
+    @Query("DELETE FROM shared_spam") suspend fun clear()
+}
