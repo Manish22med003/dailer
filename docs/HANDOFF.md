@@ -28,7 +28,11 @@ Sarvam key). Build the whole of "📋 NEXT UPDATE (1.3)" + "1.3 also: Git Dailer
   app-signing key. So **export our provider WITHOUT a manifest permission** and check the caller in code on EVERY call:
   `Binder.getCallingUid()` → packages → `PackageManager.hasSigningCertificate(pkg, sha256, CERT_INPUT_SHA256)` against a pinned list; fail closed (SecurityException).
 - Our provider: authority `com.gitdailer.phone.recent_scam_contacts`, path `recent`, read-only. Pins: Kove's Play app-signing SHA-256, the shared upload SHA-256 (+ our own).
-  Full fingerprints come from the PC/Kove (public cert fingerprints, not secrets); don't guess them; leave a TODO constant if missing.
+  Pins (public cert fingerprints; keep them in ONE editable list, e.g. `TrustedSigners.kt`, because app-signing keys sit in the suspended Play account and may change):
+  - Kove Play app-signing: `F0:46:FC:01:71:46:0F:1A:38:B4:FC:1A:6D:A4:7C:7E:8B:24:5C:8A:D1:B1:4B:0E:A9:AC:C7:BD:E1:88:D7:C5`
+  - Shared upload key (the PC checked it against the signed 1.2.1 APK): `3D:EA:A3:46:9E:B1:8A:3E:4C:B1:1A:6B:FD:AF:A9:E1:4F:5B:03:10:58:DA:CF:D0:E0:E6:AE:78:73:E7:0B:73`
+  - Git Dailer Play app-signing (our own, for completeness): `C6:33:91:14:18:E1:A1:FB:EE:41:92:B9:AE:E0:04:C6:73:12:58:BD:79:07:BF:71:4F:15:42:FE:5F:68:54:A3`
+  Allowed callers = package `org.giantrock.kove` signed by one of the first two (and our own package).
 - Kove's provider: `content://org.giantrock.kove.recent_scam_contacts/recent` (no permission; it checks us in code). Contract VERSION 2 columns, used by BOTH apps:
   `number` (E.164) | `verdict` (`scam`|`spam`|`blocked`|`otp_recent`|`bank_recent`) | `reason_code` | `at_ms` | `source` (`kove` / `dailer`).
   Kove reason codes: fake_kyc, account_block, refund_bait, electricity_cut, job_offer, fake_customer_care, otp_request, brand_impersonation,
