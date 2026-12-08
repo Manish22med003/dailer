@@ -23,6 +23,20 @@ Sarvam key). Build the whole of "📋 NEXT UPDATE (1.3)" + "1.3 also: Git Dailer
 - Keep the speed work (baseline profile); extend it to the new screens.
 - If something can't be done safely, ship the rest and mark it "later" in READY. Don't block the build.
 
+**Kove contract, agreed with the Kove session on 2026-12-08 (this REPLACES the "knownSigner" wording in the section below):**
+- `signature|knownSigner` exists only from API 31 and degrades to plain `signature` on 29–30, which would lock out an app with a different
+  app-signing key. So **export our provider WITHOUT a manifest permission** and check the caller in code on EVERY call:
+  `Binder.getCallingUid()` → packages → `PackageManager.hasSigningCertificate(pkg, sha256, CERT_INPUT_SHA256)` against a pinned list; fail closed (SecurityException).
+- Our provider: authority `com.gitdailer.phone.recent_scam_contacts`, path `recent`, read-only. Pins: Kove's Play app-signing SHA-256, the shared upload SHA-256 (+ our own).
+  Full fingerprints come from the PC/Kove (public cert fingerprints, not secrets); don't guess them; leave a TODO constant if missing.
+- Kove's provider: `content://org.giantrock.kove.recent_scam_contacts/recent` (no permission; it checks us in code). Contract VERSION 2 columns, used by BOTH apps:
+  `number` (E.164) | `verdict` (`scam`|`spam`|`blocked`|`otp_recent`|`bank_recent`) | `reason_code` | `at_ms` | `source` (`kove` / `dailer`).
+  Kove reason codes: fake_kyc, account_block, refund_bait, electricity_cut, job_offer, fake_customer_care, otp_request, brand_impersonation,
+  lookalike_link, user_blocked, none. Ours add: spam_marked, spam_series, scam_pattern, assistant_flagged, user_blocked.
+  Windows: Kove scam/spam SMS 24 h, blocked 180 days, otp/bank recent via `?minutes=` (default 10, max 60). Ours: suspicious/spam calls 30 min, blocked 180 days.
+  Read Kove's VERSION 1 too, if it's what's installed (columns _id|number|display|reason="blocked_in_kove"|blocked_at), treating it as verdict=blocked.
+- No text, no names, nothing off the phone. SMS reasons to our D1 are still NOT approved.
+
 **Done means:** all tests + lint green (no existing test edited to fit), permissions diff vs 1.2.1 (8) listed (ideally none), new manifest entries listed,
 unsigned phone AAB+APK + wear AAB in `release/1.3.0-9/`, a "✅ READY: 1.3.0 (9)" section above this with a per-item test list for the owner, push.
 
