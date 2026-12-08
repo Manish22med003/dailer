@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalTime
 import javax.inject.Inject
@@ -45,6 +46,8 @@ class ProtectionScreeningService : CallScreeningService() {
     @Inject lateinit var verdicts: ProtectionVerdictCache
     @Inject lateinit var assistant: com.gitdailer.core.common.AssistantRoutingSource
     @Inject lateinit var callStore: CallStore
+    @Inject lateinit var scamSignals: com.gitdailer.data.local.ScamSignalsRepository
+    @Inject lateinit var sharedSpam: com.gitdailer.data.local.SharedSpamRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -140,17 +143,39 @@ class ProtectionScreeningService : CallScreeningService() {
             samePrefixCallsToday = if (hidden || contact != null) 0 else learned(number, region, now) { seen, d -> com.gitdailer.domain.protection.SpamLearner.campaignToday(seen, d, now) } ?: 0,
             learnedSpamBlock = if (hidden || contact != null) 0 else learned(number, region, now) { seen, d -> com.gitdailer.domain.protection.SpamLearner.learnedBlock(seen, d, now) } ?: 0,
         )
-        val verdict = ProtectionEngine.evaluate(facts, rules.rulesNow(), settings.protectionNow())
-        verdicts.put(number, verdict)
+        val base = ProtectionEngine.evaluate(facts, rules.rulesNow(), settings.protectionNow())
         // Call assistant routing: one isolated check, only for calls that would ring anyway. Switches off = vc4 behaviour.
-        if (verdict.action == RuleAction.ALLOW || verdict.action == RuleAction.WARN) runCatching {
+        var toAssistant = false
+        var switches: com.gitdailer.core.common.RoutingSwitches? = null
+        val simKey = d.accountHandle?.let { sims.accountFor(it)?.key }
+        if (base.action == RuleAction.ALLOW || base.action == RuleAction.WARN) runCatching {
             val f = com.gitdailer.core.common.RoutingFacts(
-                simKey = d.accountHandle?.let { sims.accountFor(it)?.key }, hidden = hidden, emergency = facts.isEmergency,
-                favourite = facts.isFavourite, alwaysRing = verdict.primaryReason?.code == com.gitdailer.core.model.ReasonCode.USER_ALLOW_RULE,
+                simKey = simKey, hidden = hidden, emergency = facts.isEmergency,
+                favourite = facts.isFavourite, alwaysRing = base.primaryReason?.code == com.gitdailer.core.model.ReasonCode.USER_ALLOW_RULE,
                 inContacts = facts.inContacts, seenBefore = facts.hasCalledBefore, inCall = callStore.state.value.hasCalls,
             )
-            onAssistant(com.gitdailer.core.common.AssistantRouting.shouldRedirect(assistant.switchesNow(), f))
+            switches = assistant.switchesNow()
+            toAssistant = com.gitdailer.core.common.AssistantRouting.shouldRedirect(switches!!, f)
         }.onFailure { AppLog.w("assistant routing skipped", it) }
+        // 1.3: shared spam list (warn only) and family mode. Any failure keeps the 1.2.1 result.
+        val outcome = runCatching {
+            val smart = settings.smartNow()
+            val pro = settings.isPro.first()
+            val shared = smart.sharedSpamDownload && !hidden && !facts.inContacts && facts.e164 != null && sharedSpam.find(facts.e164!!) != null
+            val canTake = switches?.let { it.enabled && simKey != null && simKey in it.busySims } == true
+            com.gitdailer.domain.protection.SmartScreening.adjust(base, facts, shared, smart.familyMode && pro,
+                smart.familyUnknown == com.gitdailer.core.model.FamilyUnknown.ASSISTANT, canTake, toAssistant)
+        }.onFailure { AppLog.w("smart screening skipped", it) }.getOrNull()
+        val verdict = outcome?.verdict ?: base
+        verdicts.put(number, verdict)
+        onAssistant(outcome?.toAssistant ?: toAssistant)
+        // Remember spam signals for Kove's shared shield (read-only provider), on the phone only.
+        if (!hidden && facts.e164 != null) com.gitdailer.domain.protection.SmartScreening.signal(verdict)?.let { (v, r) ->
+            scope.launch { runCatching {
+                scamSignals.record(facts.e164!!, v, r, now)
+                contentResolver.notifyChange(android.net.Uri.parse("content://" + packageName + ".recent_scam_contacts/recent"), null)
+            } }
+        }
         return verdict
     }
 

@@ -67,3 +67,23 @@ class AutoSignals(private val context: Context) {
         f != null && f != NotificationManager.INTERRUPTION_FILTER_ALL && f != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
     }.getOrDefault(false)
 }
+
+/** A car kit connected or disconnected: re-check the automatic status shortly after (audio routing settles first). */
+class AutoStatusReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        runCatching {
+            androidx.work.WorkManager.getInstance(context).enqueueUniqueWork(
+                "auto-status-check", androidx.work.ExistingWorkPolicy.REPLACE,
+                androidx.work.OneTimeWorkRequestBuilder<AutoStatusWorker>().setInitialDelay(20, java.util.concurrent.TimeUnit.SECONDS).build(),
+            )
+        }
+    }
+}
+
+class AutoStatusWorker(context: Context, params: androidx.work.WorkerParameters) : androidx.work.CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val repo = dagger.hilt.android.EntryPointAccessors.fromApplication(applicationContext, AssistantEntryPoint::class.java).assistantRepository()
+        runCatching { repo.applyCalendar() }
+        return Result.success()
+    }
+}
