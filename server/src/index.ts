@@ -901,7 +901,11 @@ export default {
   },
   async scheduled(ctl: ScheduledController, env: Env) {
     // 1.4: the every-minute trigger only places scheduled calls; any other trigger is the daily cleanup, as before.
-    if (ctl.cron === "* * * * *") { await runScheduledCalls(env); return; }
+    // One trigger only (Workers Free allows 5 crons per account): it runs every minute.
+    // Each minute it places due scheduled calls; at 21:30 UTC (03:00 IST) it also runs the daily job, as the old daily cron did.
+    await runScheduledCalls(env).catch((e) => console.error("scheduled calls", e));
+    const t = new Date(ctl.scheduledTime);
+    if (!(t.getUTCHours() === 21 && t.getUTCMinutes() === 30)) return;
     await daily(env);
     await env.DB.prepare("DELETE FROM scheduled_calls WHERE status IN ('done', 'no_answer', 'failed', 'cancelled') AND updated_at < ?")
       .bind(Date.now() - SCHEDULED_KEEP_DAYS * 86_400_000).run().catch((e) => console.error("scheduled cleanup", e));
