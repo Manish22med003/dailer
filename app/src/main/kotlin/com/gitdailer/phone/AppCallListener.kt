@@ -61,7 +61,7 @@ class AppCallListener : NotificationListenerService() {
         val category = n.notification.category
         if (category == Notification.CATEGORY_CALL || category == "missed_call" || kind != null) {
             // Call notifications only; never names, numbers or message text.
-            AppLog.i("app call notification pkg=${n.packageName} category=$category callType=$callType " +
+            AppLog.i("app call notification pkg=${n.packageName} work=${n.user != android.os.Process.myUserHandle()} category=$category callType=$callType " +
                 "fullScreen=${n.notification.fullScreenIntent != null} title=${!rawTitle.isNullOrBlank()} person=${!person.isNullOrBlank()} " +
                 "text=${!text.isNullOrBlank()} -> ${kind ?: "ignored"}")
         }

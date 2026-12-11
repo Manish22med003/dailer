@@ -52,6 +52,8 @@ class SettingsViewModel @Inject constructor(
     private val speedDialRepo: com.gitdailer.data.local.SpeedDialRepository,
 ) : ViewModel() {
     val speedDial = speedDialRepo.entries
+    /** Settings → Support → Setup guide: the app shows the first-run guided setup again. */
+    fun runSetupGuide() = viewModelScope.launch { settings.setOnboardingComplete(false) }
     fun removeSpeedDial(d: Int) = speedDialRepo.remove(d)
     val appearance = settings.appearance.stateIn(this, AppearanceSettings())
     val behaviour = settings.behaviour.stateIn(this, BehaviourSettings())

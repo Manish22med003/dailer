@@ -138,7 +138,7 @@ class RecentsViewModel @Inject constructor(
         }.let { rows ->
             val smart = com.gitdailer.data.calllog.stats.RecentsSearch.parse(q, System.currentTimeMillis())
             if (smart != null) rows.filter { r -> smart.matches(r.title, r.number, r.type, r.date, r.talkSeconds, r.contact != null) }
-            else rows.filter { r -> q.isBlank() || r.title.contains(q, ignoreCase = true) || r.number.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "\u0000" }) }
+            else rows.filter { r -> q.isBlank() || r.title.contains(q, ignoreCase = true) || com.gitdailer.core.common.NameMatch.matches(r.title, q) || r.number.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "\u0000" }) }
         }
         RecentsUiState(
             loading = false,

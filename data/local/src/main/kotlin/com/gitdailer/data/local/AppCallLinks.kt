@@ -18,7 +18,8 @@ object AppCallLinks {
             if (runCatching { pi.send() }.isSuccess) return true
             byKey.remove(notificationKey)
         }
-        val launch = context.packageManager.getLaunchIntentForPackage(app)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return false
+        val launch = context.packageManager.getLaunchIntentForPackage(app)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ?: return com.gitdailer.core.common.ProfileApps.open(context, app) // 1.4: app only in the work profile
         return runCatching { context.startActivity(launch) }.isSuccess
     }
 

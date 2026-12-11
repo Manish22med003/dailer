@@ -22,3 +22,16 @@ class ContactSearchTest {
         assertThat(s.first().contacts.map { it.id }).containsExactly(1L, 4L)
     }
 }
+
+class ContactSearchWordsTest {
+    private fun c(id: Long, name: String) =
+        ContactSummary(id, "k$id", name, null, null, false, emptyList(), indexLabel = name.take(1))
+
+    private val list = listOf(c(1, "SYK AO Amit kumar"), c(2, "Amit Shah"), c(3, "SYK Rahul"))
+
+    @Test fun separateWordsAnyOrder() {
+        assertThat(ContactSearch.filter(list, "syk amit").map { it.id }).containsExactly(1L)
+        assertThat(ContactSearch.filter(list, "amit syk").map { it.id }).containsExactly(1L)
+        assertThat(ContactSearch.filter(list, "amit").map { it.id }).containsExactly(1L, 2L)
+    }
+}

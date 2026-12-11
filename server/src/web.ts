@@ -39,7 +39,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 async function api(path, opts = {}) {
   const t = await auth.currentUser.getIdToken();
   const r = await fetch(path, { ...opts, headers: { authorization: "Bearer " + t, "content-type": "application/json", ...(opts.headers || {}) } });
-  if (!r.ok) throw Object.assign(new Error("http " + r.status), { status: r.status });
+  if (!r.ok) { let error = null; try { error = (await r.json()).error; } catch (_) {} throw Object.assign(new Error("http " + r.status), { status: r.status, error }); }
   return r.status === 204 ? null : r.json();
 }
 $("#out").onclick = () => signOut(auth);
@@ -63,7 +63,32 @@ ${signInBlock("Your AI call assistant", "Sign in with the Google account you use
 <div data-in class="hide">
   <h1>Git Dailer</h1>
   <div class="row" style="margin-bottom:14px"><button data-v="notes">Assistant notes</button><button class="soft" data-v="calls">Calls</button>
-    <button class="soft" data-v="contacts">Contacts</button><button class="soft" data-v="appts">Appointments</button></div>
+    <button class="soft" data-v="contacts">Contacts</button><button class="soft" data-v="appts">Appointments</button>
+    <button class="soft" data-v="ask">Assistant calls</button></div>
+  <section data-view="ask" class="hide">
+    <div class="card">
+      <h2 style="margin-top:0" id="askTitle">Ask my assistant to call</h2>
+      <div class="muted">Your assistant calls from your assistant number and says your message. Calls are made between 9 am and 9 pm (India time).</div>
+      <div id="people" style="margin-top:12px"></div>
+      <div class="row" id="addRow"><button class="plain" id="addPerson">+ Add person</button><span class="muted">Several people are called one after another, 3 minutes apart.</span></div>
+      <datalist id="cl"></datalist>
+      <p class="muted" style="margin:14px 0 4px">Message (what the assistant says)</p>
+      <textarea id="msg" rows="3" maxlength="500" style="width:100%;font:16px Inter,system-ui;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)"></textarea>
+      <div class="row" style="margin-top:10px">
+        <label class="row"><input type="checkbox" id="reply"> I need their reply</label>
+        <select id="lang"><option value="hi">Hindi</option><option value="en">English</option></select>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="row"><input type="radio" name="when" value="now" checked> Now</label>
+        <label class="row"><input type="radio" name="when" value="later"> Later</label>
+        <input type="datetime-local" id="at" class="hide">
+      </div>
+      <div class="row" style="margin-top:14px"><button id="askGo">Call now</button><button class="plain hide" id="askCancelEdit">Cancel editing</button><span class="muted" id="askMsg"></span></div>
+    </div>
+    <h2>Scheduled calls</h2>
+    <div id="sched"></div>
+    <div class="muted">Calls you schedule in the app are made by your phone and are listed there.</div>
+  </section>
   <section data-view="calls" class="hide">
     <div class="row" style="margin-bottom:10px"><button class="soft" data-c="all">All</button><button class="soft" data-c="missed">Missed</button>
       <span style="flex:1"></span><button class="plain" id="callsCsv">Export CSV</button><button class="plain" id="wipe">Delete everything</button></div>
@@ -93,7 +118,7 @@ function download(name, text, type) { const a = document.createElement("a"); a.h
 function view(v) {
   document.querySelectorAll("[data-view]").forEach((s) => s.classList.toggle("hide", s.dataset.view !== v));
   document.querySelectorAll("[data-v]").forEach((b) => { b.className = b.dataset.v === v ? "" : "soft"; });
-  ({ calls: loadCalls, contacts: loadContacts, appts: loadAppts })[v]?.();
+  ({ calls: loadCalls, contacts: loadContacts, appts: loadAppts, ask: loadAsk })[v]?.();
 }
 document.querySelectorAll("[data-v]").forEach((b) => b.onclick = () => view(b.dataset.v));
 async function loadCalls() { try { calls = (await api("/api/assistant/calllog?limit=2000")).calls; } catch (e) { calls = []; } renderCalls(); }
@@ -126,6 +151,95 @@ async function loadAppts() {
     + '<div class="row"><a class="btn" href="tel:' + esc(m.caller) + '">Call</a></div></div>').join("")
     : '<div class="card muted">No appointments yet. Turn on business mode and booking in the app.</div>';
 }
+// ---- 1.4 Assistant calls: call now or schedule, for one or more people, with the name the assistant should say.
+let sched = [], editing = null, people = [{ to: "", name: "", own: "" }];
+const ERR = { outside_hours: "Only between 9 am and 9 pm (India time).", invalid_number: "Enter full numbers with the country code, like +91 98765 43210.",
+  no_message: "Write the message first.", bad_time: "Pick a time in the next 90 days.", not_active: "Your assistant isn't active.", paused_no_minutes: "You're out of minutes.",
+  no_number: "Your account has no assistant number yet. Set it up in the app.", spam_number: "That number is on your spam list.", try_again: "Couldn't reach the calling service. Try again.",
+  in_progress: "That call is happening now.", empty: "Add someone to call." };
+const STATUS = { scheduled: "Scheduled", placed: "Calling / waiting for the result", done: "Done", no_answer: "No answer", failed: "Didn't go", cancelled: "Cancelled" };
+const fixNum = (n) => { const d = String(n).replace(/[^0-9+]/g, ""); return d.startsWith("+") ? d : d.length === 10 ? "+91" + d : d.length === 11 && d.startsWith("0") ? "+91" + d.slice(1) : d; };
+function renderPeople() {
+  $("#people").innerHTML = people.map((p, i) => '<div class="row" style="margin:6px 0">'
+    + '<input list="cl" placeholder="Number or contact" value="' + esc(p.to) + '" oninput="setP(' + i + ',\\'to\\',this.value)" style="flex:1.2">'
+    + '<input placeholder="Name to use (e.g. Amit ji)" value="' + esc(p.name) + '" oninput="setP(' + i + ',\\'name\\',this.value)" style="flex:1">'
+    + (editing ? '' : '<input placeholder="Own message (optional)" value="' + esc(p.own) + '" oninput="setP(' + i + ',\\'own\\',this.value)" style="flex:1.4">')
+    + (people.length > 1 ? '<button class="plain" onclick="rmP(' + i + ')">Remove</button>' : '') + '</div>').join("");
+  $("#addRow").classList.toggle("hide", !!editing);
+}
+window.setP = (i, k, v) => {
+  people[i][k] = v;
+  if (k === "to") { // picked from the contacts list: "Name · +91…" fills the number and the name to use
+    const m = v.match(/^(.*) · (\\+?[0-9 ]+)$/);
+    if (m) { people[i].to = m[2].trim(); if (!people[i].name) people[i].name = m[1].trim(); renderPeople(); }
+  }
+};
+window.rmP = (i) => { people.splice(i, 1); renderPeople(); };
+$("#addPerson").onclick = () => { people.push({ to: "", name: "", own: "" }); renderPeople(); };
+document.querySelectorAll("input[name=when]").forEach((r) => r.onchange = () => {
+  const later = $("input[name=when]:checked").value === "later";
+  $("#at").classList.toggle("hide", !later); $("#askGo").textContent = editing ? "Save" : later ? "Schedule" : "Call now";
+});
+function resetAsk() {
+  editing = null; people = [{ to: "", name: "", own: "" }]; $("#msg").value = ""; $("#reply").checked = false; $("#askTitle").textContent = "Ask my assistant to call";
+  $("#askCancelEdit").classList.add("hide"); document.querySelector("input[name=when][value=now]").checked = true; $("#at").classList.add("hide"); $("#askGo").textContent = "Call now"; renderPeople();
+}
+$("#askCancelEdit").onclick = resetAsk;
+async function loadAsk() {
+  renderPeople();
+  if (!contacts.length) { try { contacts = (await api("/api/assistant/contacts")).contacts; } catch (e) {} }
+  $("#cl").innerHTML = contacts.flatMap((c) => c.numbers.map((n) => '<option value="' + esc(c.name + " · " + n) + '">')).join("");
+  await loadSched();
+}
+async function loadSched() { try { sched = (await api("/api/assistant/scheduled")).items; } catch (e) { sched = []; } renderSched(); }
+function renderSched() {
+  $("#sched").innerHTML = sched.length ? sched.slice().reverse().map((j) => '<div class="card"><div class="row"><b>' + esc(j.contact_name || j.to) + '</b>'
+    + '<span class="chip' + (j.status === "failed" ? " urgent" : "") + '">' + esc(STATUS[j.status] || j.status) + '</span><span style="flex:1"></span>'
+    + '<span class="muted">' + when(j.due_at) + '</span></div>' + (j.contact_name ? '<div class="muted">' + esc(j.to) + '</div>' : '')
+    + '<p>' + esc(j.message) + '</p>'
+    + (j.failure && j.status === "failed" ? '<div class="muted">' + esc(ERR[j.failure] || j.failure) + '</div>' : '')
+    + (j.summary ? '<div class="muted">Summary: ' + esc(j.summary) + '</div>' : '') + (j.reply ? '<div><b>Reply:</b> ' + esc(j.reply) + '</div>' : '')
+    + '<div class="row" style="margin-top:10px">'
+    + (j.status === "scheduled" ? '<button class="soft" onclick="editJ(\\'' + esc(j.id) + '\\')">Edit / reschedule</button><button class="plain" onclick="cancelJ(\\'' + esc(j.id) + '\\')">Cancel</button>' : '')
+    + (["failed", "cancelled", "no_answer", "done"].includes(j.status) ? '<button class="soft" onclick="editJ(\\'' + esc(j.id) + '\\')">Reschedule</button><button class="plain" onclick="cancelJ(\\'' + esc(j.id) + '\\')">Remove</button>' : '')
+    + '</div></div>').join("") : '<div class="card muted">Nothing scheduled.</div>';
+}
+window.cancelJ = async (id) => { await api("/api/assistant/scheduled/" + encodeURIComponent(id), { method: "DELETE" }); await loadSched(); };
+window.editJ = (id) => {
+  const j = sched.find((x) => x.id === id); if (!j) return;
+  editing = id; people = [{ to: j.to, name: j.contact_name || "", own: "" }]; $("#msg").value = j.message; $("#reply").checked = j.reply_needed; $("#lang").value = j.language;
+  document.querySelector("input[name=when][value=later]").checked = true; $("#at").classList.remove("hide");
+  const d = new Date(Math.max(j.due_at, Date.now() + 10 * 60_000)); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); $("#at").value = d.toISOString().slice(0, 16);
+  $("#askTitle").textContent = "Edit scheduled call"; $("#askGo").textContent = "Save"; $("#askCancelEdit").classList.remove("hide"); renderPeople(); window.scrollTo(0, 0);
+};
+$("#askGo").onclick = async () => {
+  const later = $("input[name=when]:checked").value === "later";
+  const due = later ? new Date($("#at").value).getTime() : Date.now();
+  const message = $("#msg").value.trim();
+  const list = people.filter((p) => p.to.trim()).map((p) => ({ to: fixNum(p.to), contact_name: p.name.trim() || null, message: (p.own || "").trim() || message,
+    purpose: "deliver_message", reply_needed: $("#reply").checked, language: $("#lang").value }));
+  $("#askMsg").textContent = "";
+  if (!list.length) { $("#askMsg").textContent = ERR.empty; return; }
+  if (list.some((x) => !x.message)) { $("#askMsg").textContent = ERR.no_message; return; }
+  if (later && !Number.isFinite(due)) { $("#askMsg").textContent = ERR.bad_time; return; }
+  $("#askGo").disabled = true;
+  try {
+    if (editing) {
+      await api("/api/assistant/scheduled/" + encodeURIComponent(editing), { method: "PUT", body: JSON.stringify({ ...list[0], due_at: due }) });
+      $("#askMsg").textContent = "Saved.";
+    } else if (!later && list.length === 1) {
+      await api("/api/assistant/call", { method: "POST", body: JSON.stringify(list[0]) });
+      $("#askMsg").textContent = "Calling " + (list[0].contact_name || list[0].to) + " now. The result shows in Assistant notes.";
+    } else {
+      await api("/api/assistant/scheduled", { method: "POST", body: JSON.stringify({ items: list.map((x, i) => ({ ...x, due_at: due + i * 180_000 })) }) });
+      $("#askMsg").textContent = later ? "Scheduled." : "Calling now, one after another.";
+    }
+    resetAsk(); await loadSched();
+  } catch (e) {
+    let reason = ""; try { reason = (await e.response?.json())?.error; } catch (_) {}
+    $("#askMsg").textContent = ERR[e.error || reason] || (e.status === 425 ? ERR.outside_hours : e.status === 404 ? ERR.not_active : "Couldn't do that. Try again.");
+  } finally { $("#askGo").disabled = false; }
+};
 async function start() {
   const c = await api("/api/assistant/config");
   $("#status").innerHTML = c.number

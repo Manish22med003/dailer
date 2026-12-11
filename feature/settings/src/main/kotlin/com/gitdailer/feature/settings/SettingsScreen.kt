@@ -215,9 +215,14 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpe
 
 @Composable
 private fun SupportPage(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
+    val vm: SettingsViewModel = hiltViewModel()
     SettingsPageFrame(stringResource(R.string.section_support), onBack) {
         item {
             GroupedSection {
+                // 1.4: opens the first-run guided setup again (default app, access, other apps, sign-in, AI).
+                SettingsNavRow(stringResource(R.string.setup_guide), { vm.runSetupGuide() }, DialerIcons.Sparkle, SettingsIndigo,
+                    subtitle = stringResource(R.string.setup_guide_sub))
+                RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.permissions), { open(SettingsPage.PERMISSIONS) }, Icons.Rounded.Key, SettingsGray)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.diagnostics), { open(SettingsPage.DIAGNOSTICS) }, Icons.Rounded.BugReport, SettingsGray)

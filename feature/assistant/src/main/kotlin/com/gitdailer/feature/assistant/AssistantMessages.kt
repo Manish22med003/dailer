@@ -281,6 +281,13 @@ object AssistantClient {
     fun put(token: String?, path: String, json: JSONObject): Boolean = token != null && request("PUT", path, token, json).first in 200..299
     fun delete(token: String?, path: String): Boolean = token != null && request("DELETE", path, token).first in 200..299
 
+    /** 1.4: the calls scheduled on the web page (the server makes them). Null when unreachable or not deployed yet. */
+    fun scheduled(token: String?): String? {
+        token ?: return null
+        val (code, body) = request("GET", "scheduled", token)
+        return if (code == 200) body else null
+    }
+
     /** GET /api/spam/list?since= (no sign-in). Null when unreachable. */
     fun spamList(since: String?): String? = try {
         val url = "https://dailer.giantrock.org/api/spam/list" + (since?.let { "?since=" + URLEncoder.encode(it, "UTF-8") } ?: "")

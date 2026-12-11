@@ -19,5 +19,13 @@
                 <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
             </intent-filter>
         </receiver>
+        <!-- 1.4 scheduled assistant calls: the alarm for the next one (idle-allowed, no exact-alarm permission). -->
+        <receiver
+            android:name=".ScheduledCallReceiver"
+            android:exported="false" />
+        <!-- 1.4 wish suggestions: "Schedule" / "Ignore" on the notification. -->
+        <receiver
+            android:name=".WishActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>

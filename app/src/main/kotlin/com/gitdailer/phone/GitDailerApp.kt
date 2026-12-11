@@ -49,6 +49,8 @@ class GitDailerApp : Application() {
                     .collect { com.gitdailer.feature.assistant.CloudSyncWorker.runSoon(this@GitDailerApp) }
             }
         }.onFailure { AppLog.w("cloud sync", it) }
+        // 1.4: the birthday / anniversary wish look-ahead (does nothing unless the call assistant is on).
+        runCatching { com.gitdailer.feature.assistant.WishPlannerWorker.schedule(this) }.onFailure { AppLog.w("wish planner", it) }
     }
 
     /** Records the crash (scrubbed) into the local journal, then defers to the platform handler. */

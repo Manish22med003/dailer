@@ -55,6 +55,7 @@ class ContactDetailViewModel @Inject constructor(
     private val temporary: com.gitdailer.data.local.TemporaryContactsRepository,
     private val ai: com.gitdailer.core.ai.OnDeviceAi,
     remindersRepo: com.gitdailer.data.local.RemindersRepository,
+    private val autoWishes: com.gitdailer.core.common.AutoWishSource,
 ) : ViewModel() {
     /** Open call-backs for this contact ("Call Asha: send the quote"), soonest first. */
     val followUps: StateFlow<List<com.gitdailer.core.model.Reminder>> = remindersRepo.pending
@@ -128,6 +129,13 @@ class ContactDetailViewModel @Inject constructor(
     }
 
     val lookupKey: String = savedState.get<String>("lookupKey").orEmpty()
+
+    /** 1.4: "Wish automatically every year" (the call assistant calls on the birthday / anniversary). */
+    val autoWish: StateFlow<com.gitdailer.core.common.AutoWish?> = autoWishes.observe(lookupKey)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val assistantOn: StateFlow<Boolean> = autoWishes.assistantOn().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    fun setAutoWish(name: String, number: String, wish: com.gitdailer.core.common.AutoWish) =
+        viewModelScope.launch { autoWishes.set(lookupKey, name, number, wish) }
 
     /** Video / GIF / photo shown full-screen when this contact calls. */
     val callerMedia: StateFlow<com.gitdailer.data.local.CallerMedia?> = callerMediaRepo.observe(lookupKey)

@@ -21,8 +21,9 @@ import javax.inject.Singleton
         BlockRuleEntity::class, SpamReportEntity::class, ReminderEntity::class,
         QuickResponseEntity::class, DismissedWarningEntity::class, CallArchiveEntity::class, CallerMediaEntity::class, CallerPosterEntity::class,
         AppCallEntity::class, ScamSignalEntity::class, SharedSpamEntity::class,
+        AssistantJobEntity::class, AutoWishEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -40,6 +41,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun appCalls(): AppCallDao
     abstract fun scamSignals(): ScamSignalDao
     abstract fun sharedSpam(): SharedSpamDao
+    abstract fun assistantJobs(): AssistantJobDao
+    abstract fun autoWishes(): AutoWishDao
 
     companion object {
         const val NAME = "gitdailer.db"
@@ -131,7 +134,26 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             }
         }
-        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+        /** 1.4: scheduled assistant calls and the contacts wished automatically every year. Only new tables. */
+        val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `assistant_job` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `batchId` TEXT NOT NULL, " +
+                        "`number` TEXT NOT NULL, `name` TEXT, `purpose` TEXT NOT NULL, `message` TEXT NOT NULL, `detailsJson` TEXT NOT NULL, " +
+                        "`replyNeeded` INTEGER NOT NULL, `hindi` INTEGER NOT NULL, `dueAt` INTEGER NOT NULL, `status` TEXT NOT NULL, " +
+                        "`failure` TEXT, `attempts` INTEGER NOT NULL, `placedAt` INTEGER, `noteId` TEXT, `reply` TEXT, `summary` TEXT, " +
+                        "`reached` INTEGER, `origin` TEXT NOT NULL, `originKey` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_assistant_job_dueAt` ON `assistant_job` (`dueAt`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_assistant_job_status` ON `assistant_job` (`status`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_assistant_job_originKey` ON `assistant_job` (`originKey`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `auto_wish` (`lookupKey` TEXT NOT NULL, `name` TEXT NOT NULL, `number` TEXT NOT NULL, " +
+                        "`birthday` INTEGER NOT NULL, `anniversary` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`lookupKey`))",
+                )
+            }
+        }
+        val MIGRATIONS = arrayOf<androidx.room.migration.Migration>(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
     }
 }
 
@@ -158,4 +180,6 @@ object DatabaseModule {
     @Provides fun appCalls(db: AppDatabase) = db.appCalls()
     @Provides fun scamSignals(db: AppDatabase) = db.scamSignals()
     @Provides fun sharedSpam(db: AppDatabase) = db.sharedSpam()
+    @Provides fun assistantJobs(db: AppDatabase) = db.assistantJobs()
+    @Provides fun autoWishes(db: AppDatabase) = db.autoWishes()
 }

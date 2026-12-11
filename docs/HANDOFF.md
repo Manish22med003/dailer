@@ -1,3 +1,61 @@
+# ✅ READY: 1.4.0 (10) (cloud session, 2026-12-11)
+
+**versionCode 10 / 1.4.0, wear 100010.** Unsigned files are in `release/1.4.0-10/`; sign them on the PC. **Nothing here was tested on a device.**
+Only the owner's 1.4 asks were done; nothing else in 1.3.0 was changed.
+What was tested: **491 unit tests, 0 failures** (new: NameMatchTest, ContactSearchWordsTest, ScheduleLogicTest, WebScheduledJsonTest, Migration7To8Test), and `lintDebug` is clean. Server: `tsc --strict` clean, and the inline web scripts pass `node --check`.
+No existing test was changed. The new setup guide keeps "Welcome to Git Dailer" and "Not now" (skip everything) on its first page, as 1.3.0 had.
+
+**Permissions vs 1.3.0 (9):** **identical** (`aapt2 dump permissions`). No new permission. Scheduled calls use an inexact alarm (no exact-alarm permission) plus WorkManager.
+**New manifest entries:** the receivers `com.gitdailer.feature.assistant.ScheduledCallReceiver` and `com.gitdailer.feature.assistant.WishActionReceiver`, both not exported.
+Workers (no manifest entry): `ScheduledWakeWorker`, `ScheduledCallWorker` and `ScheduledResultWorker` (once each, as calls come due), and `WishPlannerWorker` (every 6 h).
+**DB:** v8 adds two tables, `assistant_job` (scheduled calls) and `auto_wish` (contacts wished every year), through the new migration `MIGRATION_7_8`. The older migrations are untouched.
+
+## What's new, and how to test it (per item)
+1. **Search by separate words.** Contacts and Recents search now also match when every word you type starts a word of the name, in any order. "syk amit" and "amit syk" both find "SYK AO Amit kumar"; the old matching still works as before.
+   - Test: save a contact as "SYK AO Amit kumar", then search "syk amit", "amit syk" and "ao ku".
+2. **Guided setup for new users** (first run, or Settings → Support → **Setup guide** to see it again)
+   - Pages: Welcome → default phone app → permissions → calls from other apps (notification access) → sign in with Google → download the on-device AI → done (checklist).
+   - Every page explains why, can be skipped, and moves on by itself once the step is done. "Not now" on the first page and "Skip setup" at the top skip everything.
+   - Test: clear app data (or use Setup guide), then go through each page. Check that each step really changes, and that skipping leaves the app usable.
+3. **Teams (or any app) installed only in the work profile**
+   - Cause found: the app name and icon were looked up in the personal profile only, so a work-only app (Teams) was treated as a normal mobile call.
+   - Fix: it now also looks in the work profile (LauncherApps, no permission), and shows the badged name ("Work Teams") and icon. Tapping opens the work app.
+   - Limit: if your company's work-profile policy stops personal apps from reading work notifications, Android never delivers them and no app can see those calls. The log line `AppCallListener` now shows `work=true` for work notifications.
+   - Test: get a Teams call in the work profile. It should show in Recents as Teams (work). If nothing shows, check logcat for `AppCallListener ... work=true`. If that line never appears, the work policy is blocking it.
+4. **Scheduled assistant calls** (Call assistant → **Scheduled calls**, or "Schedule for later" on Ask my assistant to call)
+   - Set the date and time, the reason or message, and reply needed (yes/no) with Hindi or English. Add one or more people by typing a number or picking from contacts.
+   - With more than one person, the same message goes to everyone, unless you write an own message for someone.
+   - Calls go one at a time, at least 3 minutes apart, only between 9 am and 9 pm IST. If the line is busy, it tries again (3 tries, 5 minutes apart).
+   - The list has three sections:
+     - **Upcoming:** edit, reschedule or cancel.
+     - **Waiting for result.**
+     - **Done:** status, the reply and the summary, matched from the call note. Remove is available here.
+   - Calls scheduled on the web show in the same list (cancel only).
+   - Limits:
+     - The phone must be on with internet at the time.
+     - Android may delay the alarm by a few minutes in deep sleep (no exact-alarm permission).
+   - Test: schedule two people 5 minutes from now. Both should be called about 3 minutes apart. Check the status and reply after the calls. Then try edit, reschedule and cancel on a new one.
+5. **Birthday and anniversary wishes** (Call assistant → **Wishes**, plus a switch on the contact page)
+   - "Ask me 3 days before" (on by default): a notification with **Schedule** / **Ignore**. Schedule books a wish call on the day at your chosen time (default 10:00, 9 am–9 pm). Ignore does nothing.
+   - Contact page → "Wish their birthday every year" / "anniversary": the wish call is booked automatically every year, without asking. Shown only when the assistant is on and the contact has that date saved.
+   - The Wishes page also has: the next 30 days with Schedule now, the list of contacts wished every year, the time, the language, and the message text ({name} is replaced).
+   - Test: give a contact a birthday 3 days from today. Within about 6 hours the notification should come (the check runs every 6 hours, and at once when you turn on an "every year" switch). Tap Schedule and check it in Scheduled calls. Also try the "every year" switch on a contact with a birthday today or tomorrow.
+6. **Name to use** (Ask my assistant to call, scheduled calls, wishes)
+   - A "Name to use" field per person. It starts as the name saved in your phone and can be changed (e.g. "Amit ji"). The assistant says this name, not the saved one.
+7. **Ask my assistant to call, and scheduled calls, on the web** (`/app` → **Assistant calls** tab, needs the server deploy below)
+   - People (number, with contact suggestions), name to use, own message, the message, reply needed, language. Then **Call now**, or **Later** with a date and time → Schedule.
+   - The list below shows the scheduled calls with status, reply and summary, and has Edit/reschedule, Cancel and Remove.
+   - Web-scheduled calls are placed by the server (every-minute cron), so the phone does not need to be on. They also show in the app's Scheduled calls list.
+
+## For the PC: server deploy (1.4)
+1. Run `server/migrate-1.4.sql` on the live D1 (new table `scheduled_calls`).
+2. In the Worker config, add the every-minute cron next to the daily one: `"triggers": { "crons": ["30 21 * * *", "* * * * *"] }` (server/README.md is updated).
+3. Optional: set the var `PUBLIC_ORIGIN` (default `https://dailer.giantrock.org`).
+4. Copy `server/src/*.ts` and deploy. The new routes are `GET/POST /api/scheduled` and `PUT/DELETE /api/scheduled/<id>`. `POST /api/call` behaves as before.
+No Sarvam prompt change is needed: the name to use goes in the existing `contact_name`.
+
+---
+
 # ✅ READY: 1.3.0 (9) (cloud session, 2026-12-08)
 
 **versionCode 9 / 1.3.0, wear 100009.** Unsigned files are in `release/1.3.0-9/`; sign them on the PC. **Nothing here was tested on a device.**

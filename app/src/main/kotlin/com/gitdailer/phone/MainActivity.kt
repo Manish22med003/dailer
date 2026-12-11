@@ -221,6 +221,11 @@ private object Routes {
     const val ASSISTANT_PLANS = "assistantPlans"
     const val ASK_ASSISTANT = "askAssistant?to={to}&name={name}"
     fun askAssistant(to: String, name: String?) = "askAssistant?to=${Uri.encode(to)}&name=${Uri.encode(name.orEmpty())}"
+    const val SCHEDULED = "assistantScheduled"
+    const val WISHES = "assistantWishes"
+    const val SCHEDULE = "assistantSchedule?id={id}&to={to}&name={name}"
+    fun schedule(id: Long? = null, to: String? = null, name: String? = null) =
+        "assistantSchedule?id=${id ?: ""}&to=${Uri.encode(to.orEmpty())}&name=${Uri.encode(name.orEmpty())}"
     const val MINUTES = "minutes?number={number}&name={name}&lookupKey={lookupKey}&date={date}&incoming={incoming}&uri={uri}"
     fun minutes(number: String? = null, name: String? = null, lookupKey: String? = null, date: Long = 0, incoming: Boolean? = null, uri: String? = null) =
         "minutes?number=${Uri.encode(number.orEmpty())}&name=${Uri.encode(name.orEmpty())}&lookupKey=${Uri.encode(lookupKey.orEmpty())}" +
@@ -256,6 +261,7 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             // Shared audio goes into the encrypted conversation library (transcribed on the phone, matched to a call).
             is LaunchRequest.Minutes -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(MemoryRoutes.import(launch.uri)) }
             LaunchRequest.AssistantMessages -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.ASSISTANT_MESSAGES) }
+            LaunchRequest.AssistantScheduled -> { nav.popBackStack(Routes.HOME, inclusive = false); nav.navigate(Routes.SCHEDULED) }
             LaunchRequest.None -> return@LaunchedEffect
         }
         onLaunchHandled()
@@ -353,7 +359,8 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             }
             composable(Routes.ASSISTANT) {
                 com.gitdailer.feature.assistant.CallAssistantScreen(onBack = { nav.popBackStack() }, onOpenMessages = { nav.navigate(Routes.ASSISTANT_MESSAGES) },
-                    onOpenPlans = { nav.navigate(Routes.ASSISTANT_PLANS) })
+                    onOpenPlans = { nav.navigate(Routes.ASSISTANT_PLANS) },
+                    onOpenScheduled = { nav.navigate(Routes.SCHEDULED) }, onOpenWishes = { nav.navigate(Routes.WISHES) })
             }
             composable(Routes.ASSISTANT_PLANS) {
                 com.gitdailer.feature.assistant.AssistantPlansScreen(onBack = { nav.popBackStack() })
@@ -361,7 +368,21 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             composable(Routes.ASK_ASSISTANT, arguments = listOf("to", "name").map { n ->
                 navArgument(n) { type = NavType.StringType; nullable = true; defaultValue = null }
             }) {
-                com.gitdailer.feature.assistant.AskAssistantCallScreen(onBack = { nav.popBackStack() })
+                com.gitdailer.feature.assistant.AskAssistantCallScreen(onBack = { nav.popBackStack() },
+                    onSchedule = { to, name -> nav.navigate(Routes.schedule(to = to, name = name)) })
+            }
+            // 1.4: scheduled assistant calls and birthday / anniversary wishes.
+            composable(Routes.SCHEDULED) {
+                com.gitdailer.feature.assistant.ScheduledCallsScreen(onBack = { nav.popBackStack() }, onNew = { nav.navigate(Routes.schedule()) },
+                    onEdit = { nav.navigate(Routes.schedule(id = it)) }, onWishes = { nav.navigate(Routes.WISHES) })
+            }
+            composable(Routes.SCHEDULE, arguments = listOf("id", "to", "name").map { n ->
+                navArgument(n) { type = NavType.StringType; nullable = true; defaultValue = null }
+            }) {
+                com.gitdailer.feature.assistant.ScheduleCallScreen(onBack = { nav.popBackStack() })
+            }
+            composable(Routes.WISHES) {
+                com.gitdailer.feature.assistant.WishesScreen(onBack = { nav.popBackStack() })
             }
             composable(Routes.ASSISTANT_MESSAGES) {
                 com.gitdailer.feature.assistant.AssistantMessagesScreen(onBack = { nav.popBackStack() })

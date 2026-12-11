@@ -24,6 +24,7 @@ export interface Env extends SarvamEnv {
   FCM_SERVICE_ACCOUNT?: string;
   PLAY_SERVICE_ACCOUNT?: string;
   INCLUDED_MINUTES: string; // "100"
+  PUBLIC_ORIGIN?: string; // 1.4: for scheduled calls placed by the cron (no request to take it from); default https://dailer.giantrock.org
 }
 
 const NOTE_DAYS = 30;
@@ -272,20 +273,31 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
     }
     case "POST call": {
       // Same status codes as before; the body now names the reason so the app can say it.
-      if (status !== "active") return json({ error: status === "paused_no_minutes" ? "paused_no_minutes" : "not_active" }, 404);
-      if (!u.number) return json({ error: "no_number" }, 404); // active, but no assistant number linked to the account
-      const to = norm(body?.to);
-      if (!to) return json({ error: "invalid_number" }, 400);
-      if (JSON.parse(u.spam_json).includes(to)) return json({ error: "spam_number" }, 400);
-      const hour = Number(new Date().toLocaleString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }));
-      if (hour < 9 || hour >= 21) return json({ error: "outside_hours" }, 425); // personal calls only 9 am–9 pm
-      const p = JSON.parse(u.profile_json || "{}");
-      const hook = `${new URL(req.url).origin}/api/assistant/sarvam/outbound?k=${encodeURIComponent(env.HOOK_SECRET ?? "")}&u=${encodeURIComponent(u.uid)}`;
-      const started = await placeOutbound(env, u.number, to, u.voice, {
-        owner_name: p.owner_name || "", contact_name: str(body?.contact_name, 60), purpose: str(body?.purpose, 30) || "deliver_message",
-        message: str(body?.message, 500), reply_needed: body?.reply_needed ? "true" : "false", language: body?.language === "en" ? "en" : "hi",
-      }, hook);
-      return started ? nothing(202) : nothing(503);
+      const r = await startCall(env, u, status, new URL(req.url).origin, body);
+      return r.ok ? nothing(202) : r.error ? json({ error: r.error }, r.code) : nothing(r.code);
+    }
+    // 1.4 scheduled calls made by the server (from the web page /app; the phone also lists them).
+    case "GET scheduled": {
+      const rows = await env.DB.prepare(`SELECT s.*, n.vars_json FROM scheduled_calls s LEFT JOIN notes n ON n.id = s.note_id
+        WHERE s.user_uid = ? AND (s.status IN ('scheduled', 'placed') OR s.updated_at > ?) ORDER BY s.due_at LIMIT 500`)
+        .bind(u.uid, Date.now() - SCHEDULED_KEEP_DAYS * 86_400_000).all<any>();
+      return json({ items: rows.results.map(scheduledToApp) });
+    }
+    case "POST scheduled": {
+      const items = Array.isArray(body?.items) ? body!.items.slice(0, 25) : [];
+      if (!items.length) return json({ error: "empty" }, 400);
+      const now = Date.now();
+      const rows: any[] = [];
+      for (let i = 0; i < items.length; i++) {
+        const v = checkScheduled(items[i], now);
+        if ("error" in v) return json({ error: v.error, index: i }, 400);
+        rows.push(v);
+      }
+      const ids = rows.map(() => crypto.randomUUID());
+      await env.DB.batch(rows.map((r, i) => env.DB.prepare(`INSERT INTO scheduled_calls (id, user_uid, to_number, contact_name, purpose, message,
+          reply_needed, language, due_at, status, attempts, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', 0, ?, ?)`)
+        .bind(ids[i], u.uid, r.to, r.contact_name, r.purpose, r.message, r.reply_needed ? 1 : 0, r.language, r.due_at, now, now)));
+      return json({ ids }, 201);
     }
     case "POST purchase": {
       const productId = str(body?.productId, 60), token = str(body?.purchaseToken, 2000);
@@ -293,8 +305,134 @@ async function appApi(req: Request, env: Env, path: string): Promise<Response> {
       return verifyPurchase(env, u, productId, token);
     }
   }
+  if (path.startsWith("scheduled/")) return scheduledItem(env, u, req.method, decodeURIComponent(path.slice("scheduled/".length)), body);
   return nothing(404);
 }
+
+// ---------------------------------------------------------------- 1.4: calls the assistant makes (now, or at a set time)
+
+const SCHEDULED_KEEP_DAYS = 60;
+const SCHEDULED_GAP_MS = 3 * 60_000; // the assistant makes one call at a time per user
+const SCHEDULED_RETRY_MS = 5 * 60_000;
+const SCHEDULED_MAX_ATTEMPTS = 3;
+const PURPOSES = ["deliver_message", "ask_question", "confirm_appointment", "reschedule", "running_late", "custom"];
+
+const istHour = (ms = Date.now()) => Number(new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }));
+const outboundHook = (env: Env, origin: string, uid: string) =>
+  `${origin}/api/assistant/sarvam/outbound?k=${encodeURIComponent(env.HOOK_SECRET ?? "")}&u=${encodeURIComponent(uid)}`;
+
+/** Places one assistant call for [u] (the "Ask my assistant to call" rules). [code]/[error] say why not. */
+async function startCall(env: Env, u: UserRow, status: string, origin: string, body: Record<string, any> | null):
+    Promise<{ ok: true } | { ok: false; code: number; error?: string }> {
+  if (status !== "active") return { ok: false, code: 404, error: status === "paused_no_minutes" ? "paused_no_minutes" : "not_active" };
+  if (!u.number) return { ok: false, code: 404, error: "no_number" }; // active, but no assistant number linked to the account
+  const to = norm(body?.to);
+  if (!to) return { ok: false, code: 400, error: "invalid_number" };
+  if (JSON.parse(u.spam_json).includes(to)) return { ok: false, code: 400, error: "spam_number" };
+  const hour = istHour();
+  if (hour < 9 || hour >= 21) return { ok: false, code: 425, error: "outside_hours" }; // personal calls only 9 am–9 pm
+  const p = JSON.parse(u.profile_json || "{}");
+  const started = await placeOutbound(env, u.number, to, u.voice, {
+    owner_name: p.owner_name || "", contact_name: str(body?.contact_name, 60), purpose: str(body?.purpose, 30) || "deliver_message",
+    message: str(body?.message, 500), reply_needed: body?.reply_needed ? "true" : "false", language: body?.language === "en" ? "en" : "hi",
+  }, outboundHook(env, origin, u.uid));
+  return started ? { ok: true } : { ok: false, code: 503 };
+}
+
+/** A scheduled call from the web page, checked: a full number, a message, a time in the next 90 days between 9 am and 9 pm India time. */
+function checkScheduled(x: any, now: number) {
+  const to = norm(x?.to);
+  if (!to) return { error: "invalid_number" };
+  const message = str(x?.message, 500);
+  if (!message) return { error: "no_message" };
+  const due = Number(x?.due_at);
+  if (!Number.isFinite(due) || due < now - 60_000 || due > now + 90 * 86_400_000) return { error: "bad_time" };
+  const h = istHour(due);
+  if (h < 9 || h >= 21) return { error: "outside_hours" };
+  const purpose = PURPOSES.includes(x?.purpose) ? x.purpose : "deliver_message";
+  return { to, message, due_at: Math.max(due, now), purpose, contact_name: str(x?.contact_name, 60) || null,
+    reply_needed: !!x?.reply_needed, language: x?.language === "en" ? "en" : "hi" };
+}
+
+function scheduledToApp(r: any) {
+  const v = JSON.parse(r.vars_json || "{}");
+  return {
+    id: r.id, to: r.to_number, contact_name: r.contact_name, purpose: r.purpose, message: r.message, reply_needed: !!r.reply_needed,
+    language: r.language, due_at: r.due_at, status: r.status, failure: r.failure, attempts: r.attempts, placed_at: r.placed_at,
+    note_id: r.note_id, reply: v.reply || v.answer_to_purpose || null, summary: v.summary || v.call_summary || null,
+    reached: v.reached ? v.reached === "person" : null, source: "web",
+  };
+}
+
+/** PUT = edit / reschedule (back to "scheduled"); DELETE = cancel an upcoming call, or remove a finished one from the list. */
+async function scheduledItem(env: Env, u: UserRow, method: string, id: string, body: Record<string, any> | null): Promise<Response> {
+  const row = await env.DB.prepare("SELECT * FROM scheduled_calls WHERE id = ? AND user_uid = ?").bind(id, u.uid).first<any>();
+  if (!row) return nothing(404);
+  const now = Date.now();
+  if (method === "DELETE") {
+    if (row.status === "scheduled") await env.DB.prepare("UPDATE scheduled_calls SET status = 'cancelled', updated_at = ? WHERE id = ?").bind(now, id).run();
+    else if (row.status !== "placed") await env.DB.prepare("DELETE FROM scheduled_calls WHERE id = ?").bind(id).run();
+    return nothing(204);
+  }
+  if (method === "PUT") {
+    if (row.status === "placed") return json({ error: "in_progress" }, 409);
+    const v = checkScheduled({ to: row.to_number, contact_name: row.contact_name, purpose: row.purpose, message: row.message,
+      reply_needed: !!row.reply_needed, language: row.language, due_at: row.due_at, ...(body ?? {}) }, now);
+    if ("error" in v) return json({ error: v.error }, 400);
+    await env.DB.prepare(`UPDATE scheduled_calls SET to_number = ?, contact_name = ?, purpose = ?, message = ?, reply_needed = ?, language = ?,
+        due_at = ?, status = 'scheduled', failure = NULL, attempts = 0, placed_at = NULL, note_id = NULL, updated_at = ? WHERE id = ?`)
+      .bind(v.to, v.contact_name, v.purpose, v.message, v.reply_needed ? 1 : 0, v.language, v.due_at, now, id).run();
+    return nothing(204);
+  }
+  return nothing(405);
+}
+
+/** Every minute (cron "* * * * *"): places due scheduled calls, one per user per run and 3 minutes apart. */
+async function runScheduledCalls(env: Env) {
+  const now = Date.now();
+  const due = await env.DB.prepare("SELECT * FROM scheduled_calls WHERE status = 'scheduled' AND due_at <= ? ORDER BY due_at LIMIT 50").bind(now).all<any>();
+  const seen = new Set<string>();
+  for (const job of due.results) {
+    if (seen.has(job.user_uid)) continue;
+    seen.add(job.user_uid);
+    try {
+      const last = await env.DB.prepare("SELECT MAX(placed_at) AS t FROM scheduled_calls WHERE user_uid = ?").bind(job.user_uid).first<{ t: number | null }>();
+      if (last?.t && now - last.t < SCHEDULED_GAP_MS) continue;
+      const u = await getUser(env, job.user_uid);
+      if (!u) { await failScheduled(env, job.id, "not_active"); continue; }
+      const status = effectiveStatus(env, u, await grantFor(env, u.email));
+      const r = await startCall(env, u, status, env.PUBLIC_ORIGIN || "https://dailer.giantrock.org", {
+        to: job.to_number, contact_name: job.contact_name, purpose: job.purpose, message: job.message,
+        reply_needed: !!job.reply_needed, language: job.language,
+      });
+      if (r.ok) {
+        await env.DB.prepare("UPDATE scheduled_calls SET status = 'placed', placed_at = ?, attempts = attempts + 1, failure = NULL, updated_at = ? WHERE id = ?")
+          .bind(Date.now(), Date.now(), job.id).run();
+      } else if (r.code === 503 && job.attempts + 1 < SCHEDULED_MAX_ATTEMPTS) {
+        await env.DB.prepare("UPDATE scheduled_calls SET due_at = ?, attempts = attempts + 1, failure = 'try_again', updated_at = ? WHERE id = ?")
+          .bind(now + SCHEDULED_RETRY_MS, now, job.id).run();
+      } else {
+        await failScheduled(env, job.id, r.error ?? "try_again");
+      }
+    } catch (e) {
+      console.error("scheduled call", e);
+    }
+  }
+}
+
+async function failScheduled(env: Env, id: string, reason: string) {
+  await env.DB.prepare("UPDATE scheduled_calls SET status = 'failed', failure = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?")
+    .bind(reason, Date.now(), id).run();
+}
+
+/** An outbound note: the scheduled call it answers (same number, placed in the last 6 hours, oldest first) gets it. */
+async function linkScheduled(env: Env, uid: string, caller: string, noteId: string, vars: any) {
+  const status = vars?.reached && vars.reached !== "person" ? "no_answer" : "done";
+  await env.DB.prepare(`UPDATE scheduled_calls SET status = ?, note_id = ?, updated_at = ? WHERE id = (
+      SELECT id FROM scheduled_calls WHERE user_uid = ? AND to_number = ? AND status = 'placed' AND placed_at > ? ORDER BY placed_at LIMIT 1)`)
+    .bind(status, noteId, Date.now(), uid, caller, Date.now() - 6 * 3_600_000).run();
+}
+
 
 /**
  * Sarvam sends UTC ("2026-12-05T16:11:00Z"); people read India time. Returns "2026-12-05T21:41:00+05:30", so the app
@@ -364,6 +502,7 @@ async function storeNote(env: Env, owner: UserRow, direction: string, p: any) {
         JSON.stringify(vars), JSON.stringify(p.interaction_transcript ?? [])),
     env.DB.prepare("UPDATE users SET minutes_used = minutes_used + ? WHERE uid = ?").bind(minutes, owner.uid),
   ]);
+  if (direction === "outbound") await linkScheduled(env, owner.uid, caller, id, vars).catch((e) => console.error("link scheduled", e));
   await pushNote(env.FCM_SERVICE_ACCOUNT, owner.fcm_token, {
     type: "assistant_note", id, direction, caller,
     caller_name: String(vars.caller_name ?? ""), summary: String(vars.summary ?? vars.call_summary ?? "").slice(0, 300),
@@ -760,7 +899,11 @@ export default {
     }
     return env.ASSETS.fetch(req);
   },
-  async scheduled(_: ScheduledController, env: Env) {
+  async scheduled(ctl: ScheduledController, env: Env) {
+    // 1.4: the every-minute trigger only places scheduled calls; any other trigger is the daily cleanup, as before.
+    if (ctl.cron === "* * * * *") { await runScheduledCalls(env); return; }
     await daily(env);
+    await env.DB.prepare("DELETE FROM scheduled_calls WHERE status IN ('done', 'no_answer', 'failed', 'cancelled') AND updated_at < ?")
+      .bind(Date.now() - SCHEDULED_KEEP_DAYS * 86_400_000).run().catch((e) => console.error("scheduled cleanup", e));
   },
 } satisfies ExportedHandler<Env>;

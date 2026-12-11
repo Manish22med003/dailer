@@ -193,4 +193,7 @@
     <string name="tl_missed">Call didn’t connect</string>
     <string name="tl_more">Show all %1$d</string>
     <string name="tl_less">Show fewer</string>
+    <string name="auto_wish_birthday">Wish their birthday every year</string>
+    <string name="auto_wish_anniversary">Wish their anniversary every year</string>
+    <string name="auto_wish_sub">Your call assistant calls and wishes them on the day, without asking</string>
 </resources>

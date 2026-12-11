@@ -158,3 +158,27 @@ interface SharedSpamDao {
     @Query("SELECT COUNT(*) FROM shared_spam") suspend fun count(): Int
     @Query("DELETE FROM shared_spam") suspend fun clear()
 }
+
+@Dao
+interface AssistantJobDao {
+    @Query("SELECT * FROM assistant_job ORDER BY dueAt") fun observeAll(): Flow<List<AssistantJobEntity>>
+    @Query("SELECT * FROM assistant_job WHERE id = :id") suspend fun get(id: Long): AssistantJobEntity?
+    @Query("SELECT * FROM assistant_job WHERE status = :status ORDER BY dueAt") suspend fun withStatus(status: String): List<AssistantJobEntity>
+    @Query("SELECT * FROM assistant_job WHERE status = 'SCHEDULED' AND dueAt <= :until ORDER BY dueAt") suspend fun due(until: Long): List<AssistantJobEntity>
+    @Query("SELECT MIN(dueAt) FROM assistant_job WHERE status = 'SCHEDULED'") suspend fun nextDue(): Long?
+    @Query("SELECT * FROM assistant_job WHERE originKey = :key LIMIT 1") suspend fun byOriginKey(key: String): AssistantJobEntity?
+    @Query("SELECT noteId FROM assistant_job WHERE noteId IS NOT NULL") suspend fun usedNoteIds(): List<String>
+    @Insert suspend fun insertAll(rows: List<AssistantJobEntity>): List<Long>
+    @Upsert suspend fun upsert(row: AssistantJobEntity): Long
+    @Query("DELETE FROM assistant_job WHERE id = :id") suspend fun delete(id: Long)
+    @Query("DELETE FROM assistant_job WHERE status IN ('DONE', 'NO_ANSWER', 'FAILED', 'CANCELLED') AND updatedAt < :before") suspend fun deleteFinishedBefore(before: Long)
+}
+
+@Dao
+interface AutoWishDao {
+    @Query("SELECT * FROM auto_wish ORDER BY name") fun observeAll(): Flow<List<AutoWishEntity>>
+    @Query("SELECT * FROM auto_wish") suspend fun all(): List<AutoWishEntity>
+    @Query("SELECT * FROM auto_wish WHERE lookupKey = :key") fun observe(key: String): Flow<AutoWishEntity?>
+    @Upsert suspend fun upsert(row: AutoWishEntity)
+    @Query("DELETE FROM auto_wish WHERE lookupKey = :key") suspend fun delete(key: String)
+}

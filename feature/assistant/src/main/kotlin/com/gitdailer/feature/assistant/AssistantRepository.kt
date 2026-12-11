@@ -75,6 +75,7 @@ class AssistantRepository @Inject constructor(
     private val blocked: com.gitdailer.data.blocking.BlockedNumbersRepository,
     private val calendar: com.gitdailer.data.local.replies.CalendarBusyReader,
     private val appSettings: com.gitdailer.data.preferences.SettingsRepository,
+    private val scheduled: dagger.Lazy<ScheduledCallsRepository>,
 ) : AssistantRoutingSource, com.gitdailer.core.common.CallerContextSource {
     private object K {
         val enabled = booleanPreferencesKey("enabled")
@@ -318,6 +319,16 @@ class AssistantRepository @Inject constructor(
         AssistantClient.call(t, req.toJson())
     }
 
+    /** 1.4: calls scheduled on the web page (made by the server). Null when the server can't say (offline, not deployed). */
+    suspend fun webScheduled(): List<ScheduledCall>? = withContext(Dispatchers.IO) {
+        AssistantClient.scheduled(token())?.let { WebScheduledJson.parse(it) }
+    }
+
+    /** Cancels an upcoming web-scheduled call, or removes a finished one from the list. */
+    suspend fun cancelWebScheduled(id: String): Boolean = withContext(Dispatchers.IO) {
+        AssistantClient.delete(token(), "scheduled/" + java.net.URLEncoder.encode(id, "UTF-8"))
+    }
+
     /** Adds the note's summary as a private note on the caller's contact. False if the number isn't a contact. */
     suspend fun saveToContact(m: AssistantMessage): Boolean = withContext(Dispatchers.IO) {
         val key = runCatching { contacts.lookupNumber(m.caller)?.lookupKey }.getOrNull() ?: return@withContext false
@@ -367,6 +378,8 @@ class AssistantRepository @Inject constructor(
                     p[K.unread] = (p[K.unread].orEmpty() + fresh.map { it.id }) - hidden
                 }
                 fresh.forEach { remindFor(it) }
+                // 1.4: a scheduled call's note brings its reply to the scheduled calls list.
+                runCatching { scheduled.get().matchNotes(list) }.onFailure { com.gitdailer.core.common.AppLog.w("scheduled notes", it) }
                 if (prefs[K.autoSave] == true) {
                     val saved = prefs[K.saved].orEmpty()
                     fresh.filter { it.id !in saved }.forEach { saveToContact(it) }

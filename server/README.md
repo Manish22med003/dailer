@@ -34,7 +34,7 @@ A daily cron deletes notes older than 30 days, pauses unpaid users and releases 
 "assets": { "directory": "public", "binding": "ASSETS", "html_handling": "drop-trailing-slash", "not_found_handling": "404-page",
             "run_worker_first": ["/api/*", "/app", "/app/*", "/admin", "/admin/*"] },  // without this, browsers get the 404 page for /app and /admin
 "d1_databases": [{ "binding": "DB", "database_name": "dailer-assistant", "database_id": "<from step 3>" }],
-"triggers": { "crons": ["30 21 * * *"] },
+"triggers": { "crons": ["30 21 * * *", "* * * * *"] },  // 1.4: the every-minute cron places scheduled calls
 "vars": {
   "FIREBASE_PROJECT_ID": "pdf-office-giantrock",
   "FIREBASE_WEB_CONFIG": "<the project's public web config JSON: apiKey, authDomain, projectId, appId>",

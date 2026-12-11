@@ -241,14 +241,15 @@ class AskAssistantCallViewModel @Inject constructor(
     val result: StateFlow<AskState?> = _result
 
     /** One call to the one number picked; a second tap while sending does nothing. */
-    fun send(purpose: OutboundRequest.Purpose, values: Map<String, String>, reply: Boolean, hindi: Boolean) {
+    fun send(purpose: OutboundRequest.Purpose, values: Map<String, String>, reply: Boolean, hindi: Boolean, spokenName: String? = null) {
         if (_result.value == AskState.Sending || to.isBlank() || !PurposeForm.ready(purpose, values)) return
         if (!CallHours.allowedNow()) { _result.value = AskState.Done(CallResult.OUTSIDE_HOURS); return }
         val message = PurposeForm.message(purpose, values)
         val details = PurposeForm.details(purpose, values)
         _result.value = AskState.Sending
         viewModelScope.launch {
-            _result.value = AskState.Done(repo.askToCall(OutboundRequest(to, name, purpose, message, reply, hindi, details)))
+            // 1.4: the name the assistant says is the one the user chose (defaults to the saved contact name).
+            _result.value = AskState.Done(repo.askToCall(OutboundRequest(to, ScheduleLogic.spokenName(spokenName, name), purpose, message, reply, hindi, details)))
         }
     }
 }

@@ -139,6 +139,8 @@ fun ContactDetailScreen(
 
     val c = s.contact
     val wishTo = c?.let { it.phones.firstOrNull { p -> p.isPrimary } ?: it.phones.firstOrNull() }
+    val autoWish by vm.autoWish.collectAsStateWithLifecycle()
+    val assistantOn by vm.assistantOn.collectAsStateWithLifecycle()
     val hasBirthday = c?.events?.any { it.type == android.provider.ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY } == true
     val sendWishes: () -> Unit = {
         if (c != null && wishTo != null && !drafting) {
@@ -297,6 +299,21 @@ fun ContactDetailScreen(
                         com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.birthday_send), sendWishes,
                             enabled = !drafting, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp))
                     }
+                }
+            }
+            // 1.4: mark the contact so the call assistant wishes them automatically every year (only while the assistant is on).
+            val hasBirthday = c.events.any { it.type == android.provider.ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY }
+            val hasAnniversary = c.events.any { it.type == android.provider.ContactsContract.CommonDataKinds.Event.TYPE_ANNIVERSARY }
+            if (assistantOn && wishTo != null && (hasBirthday || hasAnniversary)) item(key = "autoWish") {
+                val w = autoWish ?: com.gitdailer.core.common.AutoWish(false, false)
+                com.gitdailer.core.designsystem.component.GroupedSection(Modifier.padding(vertical = 8.dp)) {
+                    if (hasBirthday) com.gitdailer.core.designsystem.component.SettingsToggleRow(stringResource(R.string.auto_wish_birthday), w.birthday,
+                        { vm.setAutoWish(c.displayName, wishTo.number, w.copy(birthday = it)) }, icon = DialerIcons.Cake,
+                        subtitle = stringResource(R.string.auto_wish_sub))
+                    if (hasBirthday && hasAnniversary) com.gitdailer.core.designsystem.component.RowSeparator(inset = 60.dp)
+                    if (hasAnniversary) com.gitdailer.core.designsystem.component.SettingsToggleRow(stringResource(R.string.auto_wish_anniversary), w.anniversary,
+                        { vm.setAutoWish(c.displayName, wishTo.number, w.copy(anniversary = it)) }, icon = DialerIcons.Event,
+                        subtitle = stringResource(R.string.auto_wish_sub))
                 }
             }
             if (aiBrief != com.gitdailer.core.ui.AiBrief.Unavailable && (s.notes.isNotEmpty() || s.allCalls.isNotEmpty())) {

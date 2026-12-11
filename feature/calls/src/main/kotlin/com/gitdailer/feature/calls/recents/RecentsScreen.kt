@@ -374,7 +374,8 @@ private fun AppBadge(pkg: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val icon = remember(pkg) {
         runCatching {
-            val d = context.packageManager.getApplicationIcon(pkg)
+            val d = runCatching { context.packageManager.getApplicationIcon(pkg) }.getOrNull()
+                ?: com.gitdailer.core.common.ProfileApps.icon(context, pkg)!! // 1.4: work-profile-only apps
             val b = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
             d.setBounds(0, 0, 64, 64); d.draw(android.graphics.Canvas(b))
             b.asImageBitmap()

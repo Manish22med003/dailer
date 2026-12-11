@@ -25,6 +25,9 @@ class MainViewModel @Inject constructor(
     calls: CallController,
     val sources: com.gitdailer.data.sim.CallSourceResolver,
     private val archive: com.gitdailer.data.calllog.stats.CallArchiveRepository,
+    private val accounts: com.gitdailer.core.common.AccountProvider,
+    private val aiDownloader: com.gitdailer.core.ai.ModelDownloader,
+    private val ai: com.gitdailer.core.ai.OnDeviceAi,
 ) : ViewModel() {
     /** Null until DataStore has loaded, so the first frame never flashes the wrong screen. */
     val appearance: StateFlow<AppearanceSettings?> = settings.appearance
@@ -59,4 +62,17 @@ class MainViewModel @Inject constructor(
     fun answeredAppCalls() = viewModelScope.launch { settings.updateBehaviour { it.copy(appCallsAsked = true) } }
 
     fun finishOnboarding() = viewModelScope.launch { settings.setOnboardingComplete(true) }
+
+    // ---- 1.4 guided setup: Google sign-in and the on-device AI download, both optional.
+    val account: StateFlow<com.gitdailer.core.common.SignedInAccount?> get() = accounts.account
+    /** Sign-in needed before the AI download (owner's build flag); calling never needs it. */
+    fun aiNeedsSignIn(): Boolean = accounts.signInRequired && accounts.account.value == null
+    /** [done] gets null on success, the failure otherwise. */
+    fun signIn(activity: android.app.Activity, done: (com.gitdailer.core.common.SignInResult) -> Unit) = viewModelScope.launch {
+        done(runCatching { accounts.signIn(activity) }.getOrElse { com.gitdailer.core.common.SignInResult.Failed(it.message) })
+    }
+    val aiDownload: StateFlow<com.gitdailer.core.ai.ModelDownloadState> get() = aiDownloader.state
+    fun aiInstalled(): Boolean = runCatching { ai.localModelInstalled() }.getOrDefault(false)
+    fun resumeAiDownload() = runCatching { aiDownloader.resume() }
+    fun startAiDownload() = runCatching { aiDownloader.start() }
 }

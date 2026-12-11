@@ -13,6 +13,8 @@ sealed interface LaunchRequest {
     data class Minutes(val uri: String) : LaunchRequest
     /** Tapped an "AI took a message" notification. */
     data object AssistantMessages : LaunchRequest
+    /** 1.4: tapped a scheduled-call or wish notification. */
+    data object AssistantScheduled : LaunchRequest
     data object None : LaunchRequest
 }
 
@@ -46,6 +48,7 @@ object LaunchIntentParser {
                 else LaunchRequest.None
             }
             else -> if (intent.getBooleanExtra(com.gitdailer.feature.assistant.AssistantSyncWorker.EXTRA_OPEN_MESSAGES, false)) LaunchRequest.AssistantMessages
+                else if (intent.getBooleanExtra(com.gitdailer.feature.assistant.ScheduledCallNotifications.EXTRA_OPEN_SCHEDULED, false)) LaunchRequest.AssistantScheduled
                 else LaunchRequest.None
         }
     }

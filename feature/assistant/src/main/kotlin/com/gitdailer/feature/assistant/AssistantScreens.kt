@@ -83,7 +83,8 @@ private fun ForwardType.label(): Int = when (this) {
 
 /** Settings → Call assistant. */
 @Composable
-fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPlans: () -> Unit = {}, vm: CallAssistantViewModel = hiltViewModel()) {
+fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPlans: () -> Unit = {}, onOpenScheduled: (() -> Unit)? = null,
+                        onOpenWishes: (() -> Unit)? = null, vm: CallAssistantViewModel = hiltViewModel()) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -133,6 +134,11 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
                     Tile(stringResource(R.string.setup_again), DialerIcons.Sparkle, Modifier.weight(1f), Color(0xFFAF52DE), stringResource(R.string.tile_setup_sub)) { vm.runSetupAgain() }
                     if (AssistantStatus.plansVisible(config)) Tile(stringResource(R.string.assistant_plans), DialerIcons.Star, Modifier.weight(1f), Color(0xFFFF9500), stringResource(R.string.tile_plans_sub), onOpenPlans)
                     else Tile(stringResource(R.string.assistant_how), DialerIcons.InfoOutline, Modifier.weight(1f), Color(0xFF8E8E93), stringResource(R.string.tile_how_sub)) { howItWorks = true }
+                }
+                // 1.4: calls the assistant makes later, and birthday / anniversary wishes.
+                if (onOpenScheduled != null && onOpenWishes != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Tile(stringResource(R.string.sched_title), DialerIcons.Calendar, Modifier.weight(1f), Color(0xFFFF9500), stringResource(R.string.sched_tile_sub), onOpenScheduled)
+                    Tile(stringResource(R.string.wish_tile), DialerIcons.Cake, Modifier.weight(1f), Color(0xFFFF2D55), stringResource(R.string.wish_tile_sub), onOpenWishes)
                 }
             }
         }
@@ -601,7 +607,7 @@ private fun planTitle(id: String): Int = when (id) {
 
 /** "Ask my assistant to call" this one number. */
 @Composable
-fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = hiltViewModel()) {
+fun AskAssistantCallScreen(onBack: () -> Unit, onSchedule: ((String, String?) -> Unit)? = null, vm: AskAssistantCallViewModel = hiltViewModel()) {
     val colors = DialerTheme.colors
     val result by vm.result.collectAsStateWithLifecycle()
     var purpose by rememberSaveable { mutableStateOf(OutboundRequest.Purpose.DELIVER_MESSAGE) }
@@ -614,6 +620,8 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
     var reply by rememberSaveable { mutableStateOf(false) }
     var hindi by rememberSaveable { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    // 1.4: the name the assistant says for the person; starts as the saved contact name, the user can change it.
+    var spoken by rememberSaveable { mutableStateOf(vm.name.orEmpty()) }
     val who = vm.name ?: vm.to
     val ready = PurposeForm.ready(purpose, values)
     // Re-checked every minute so Send greys out at 9 pm and comes back at 9 am while the page is open.
@@ -622,6 +630,11 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
     }
     Frame(stringResource(R.string.assistant_ask_call), onBack) {
         item { Note(who) }
+        item {
+            OutlinedTextField(spoken, { spoken = it.take(60) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                label = { Text(stringResource(R.string.name_to_use)) }, singleLine = true,
+                supportingText = { Text(stringResource(R.string.name_to_use_hint)) })
+        }
         item { SectionHeader(stringResource(R.string.assistant_purpose)) }
         item {
             GroupedSection {
@@ -663,6 +676,11 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
                 PillButton(stringResource(R.string.assistant_confirm), { confirm = true }, enabled = ready && inHours && result != AskState.Sending, icon = DialerIcons.Call)
             }
         }
+        if (onSchedule != null) item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.Center) {
+                PillButton(stringResource(R.string.sched_later), { onSchedule(vm.to, spoken.trim().ifEmpty { null } ?: vm.name) }, style = PillStyle.Soft, icon = DialerIcons.Calendar)
+            }
+        }
         if (!inHours) item {
             Text(stringResource(R.string.ask_outside_hours), style = DialerTheme.typography.footnote, color = colors.textSecondary,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -680,7 +698,7 @@ fun AskAssistantCallScreen(onBack: () -> Unit, vm: AskAssistantCallViewModel = h
         AlertDialog(
             onDismissRequest = { confirm = false },
             text = { Text(stringResource(R.string.assistant_confirm_call, who)) },
-            confirmButton = { TextButton(onClick = { confirm = false; vm.send(purpose, values.toMap(), reply, hindi) }) { Text(stringResource(R.string.assistant_confirm)) } },
+            confirmButton = { TextButton(onClick = { confirm = false; vm.send(purpose, values.toMap(), reply, hindi, spoken) }) { Text(stringResource(R.string.assistant_confirm)) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.assistant_confirm_no)) } },
         )
     }
@@ -698,7 +716,7 @@ internal fun availabilityLabel(a: Availability): Int = when (a) {
     Availability.SLEEPING -> R.string.assistant_av_sleeping
 }
 
-private fun purposeLabel(p: OutboundRequest.Purpose): Int = when (p) {
+internal fun purposeLabel(p: OutboundRequest.Purpose): Int = when (p) {
     OutboundRequest.Purpose.DELIVER_MESSAGE -> R.string.assistant_p_deliver
     OutboundRequest.Purpose.ASK_QUESTION -> R.string.assistant_p_ask
     OutboundRequest.Purpose.CONFIRM_APPOINTMENT -> R.string.assistant_p_confirm
@@ -722,7 +740,7 @@ private fun askResultText(r: CallResult, who: String): String = when (r) {
     CallResult.NO_NUMBER -> stringResource(R.string.ask_no_number)
 }
 
-private fun fieldLabel(f: PurposeForm.Field): Int = when (f) {
+internal fun fieldLabel(f: PurposeForm.Field): Int = when (f) {
     PurposeForm.Field.MESSAGE -> R.string.assistant_f_message
     PurposeForm.Field.QUESTION -> R.string.assistant_f_question
     PurposeForm.Field.WHEN -> R.string.assistant_f_when

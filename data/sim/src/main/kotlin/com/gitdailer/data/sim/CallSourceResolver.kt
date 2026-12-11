@@ -33,10 +33,12 @@ class CallSourceResolver @Inject constructor(
         return CallSource.App(pkg, label)
     }
 
-    fun labelOf(packageName: String): String? = labels[packageName] ?: runCatching {
+    fun labelOf(packageName: String): String? = labels[packageName] ?: (runCatching {
         val pm = context.packageManager
         pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
-    }.getOrNull()?.also { labels[packageName] = it }
+    }.getOrNull()
+        // 1.4: an app installed only in the work profile (e.g. Teams) is invisible here; find it there ("Work Microsoft Teams").
+        ?: com.gitdailer.core.common.ProfileApps.find(context, packageName)?.label)?.also { labels[packageName] = it }
 
     fun launchIntent(packageName: String): Intent? =
         runCatching { context.packageManager.getLaunchIntentForPackage(packageName) }.getOrNull()

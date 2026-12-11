@@ -145,3 +145,49 @@ data class SharedSpamEntity(
     val count: Int,
     val updatedAt: Long,
 )
+
+/**
+ * 1.4: a call the call assistant will make (or made) at a set time: "Ask my assistant to call", scheduled.
+ * One row per person; rows saved together share [batchId]. [status] is a ScheduledCallStatus name.
+ */
+@Entity(tableName = "assistant_job", indices = [Index("dueAt"), Index("status"), Index("originKey")])
+data class AssistantJobEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val batchId: String,
+    val number: String,
+    val name: String?,
+    val purpose: String,
+    val message: String,
+    /** The purpose's own fields as JSON (so the form can be edited later). */
+    val detailsJson: String,
+    val replyNeeded: Boolean,
+    val hindi: Boolean,
+    val dueAt: Long,
+    val status: String,
+    /** Why it failed (a CallResult name), when it did. */
+    val failure: String?,
+    val attempts: Int,
+    val placedAt: Long?,
+    /** The assistant's note for this call, once it came back. */
+    val noteId: String?,
+    val reply: String?,
+    val summary: String?,
+    val reached: Boolean?,
+    /** MANUAL, BIRTHDAY or ANNIVERSARY. */
+    val origin: String,
+    /** For wishes: "<lookupKey>|<kind>|<yyyy-MM-dd>", so a wish is never scheduled twice. */
+    val originKey: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/** 1.4: contacts the assistant wishes every year by itself (birthday and/or anniversary), no approval needed. */
+@Entity(tableName = "auto_wish")
+data class AutoWishEntity(
+    @PrimaryKey val lookupKey: String,
+    val name: String,
+    val number: String,
+    val birthday: Boolean,
+    val anniversary: Boolean,
+    val createdAt: Long,
+)

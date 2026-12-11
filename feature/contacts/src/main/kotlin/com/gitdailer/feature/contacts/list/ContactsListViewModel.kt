@@ -76,6 +76,7 @@ object ContactSearch {
         return list.filter { c ->
             val name = normalize(c.displayName)
             name.contains(n) || name.split(' ').any { it.startsWith(n) } ||
+                com.gitdailer.core.common.NameMatch.matches(c.displayName, query) ||
                 (digitQuery && c.phones.any { p -> p.number.filter(Char::isDigit).contains(digits) })
         }.sortedBy { c -> if (normalize(c.displayName).startsWith(n)) 0 else 1 }
     }
