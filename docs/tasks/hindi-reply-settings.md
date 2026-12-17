@@ -34,8 +34,8 @@ Show the Neutral / Male / Female choice only when Hinglish or Hindi is selected.
    - Add `replyGender: ReplyGender = ReplyGender.NEUTRAL` and the reply language to `ReplyContext`
      (`:data:local` already depends on `:core:model`).
    - For Hindi/Hinglish take the texts from `reply_bank.json` (in this folder, ship it as an asset; do not retype it). Each entry has
-     `kind`, `lang`, `gender` (`any` = English, `neutral`, `male`, `female`), `needs_time`, `text`. Keep the
-     conditions in `suggest()` as they are. English texts change only as listed in "Wording change" below. `{time}` is filled by code, 12-hour without AM/PM in Hindi/Hinglish ("4:30").
+     `kind`, `lang`, `gender` (`any` = English, `neutral`, `male`, `female`), `needs_time`, `text`. The
+     conditions in `suggest()` and the English texts change only as listed in "Wording change" and "Situation rules" below. `{time}` is filled by code, 12-hour without AM/PM in Hindi/Hinglish ("4:30").
    - Filter, the same rule as `gender_ok()` in `data/reply_bank.py`:
      `reply.gender == "any" || reply.gender == "neutral" || reply.gender == setting.wire`.
    - Order: with Male or Female chosen, show that form first; use neutral only if it is missing. Never show two forms of the same reply.
@@ -63,6 +63,86 @@ The app only knows that a time is busy, not why, so a smart reply must not claim
 `aiPrompt` must not tell the model it is a meeting either. Do not change texts the user picks or writes: the default quick replies
 and the assistant's "I'm in a meeting" status stay. Whether the assistant's automatic calendar status should also say "busy" is not decided.
 
+## Situation rules (owner decision, 17 Dec 2026)
+A reply must not promise or claim something that is false for what the owner is doing. The rules are `fit()`, `read_status()` and
+`rule_replies()` in `data/reply_bank.py` (training folder, not in this repo); everything the app needs is written here.
+`reply_bank.json` in this folder has the new texts: prayer replies now suit every faith and praying at home ("Abhi prayer mein hain").
+
+### A. Build now: these need no status
+1. **4:00 to 5:59 am.** "It's late here. I'll call you tomorrow morning." is shown only from 22:00 to 3:59. From 4:00 to 5:59 show
+   "Can't take calls right now. Please send me a text." (`TEXT_ME`, no reminder). Example: a call at 05:10 must not get "tomorrow morning".
+2. **Busy soon.** Do not add `LATER_TIME` when an event starts within 10 minutes: now a call at 13:55 before a 14:00-14:45 event can
+   get "I'll call you back at 2:30 PM", which is inside the event. Show `SOON_MEETING` only.
+
+### B. Build ready, but unused until a status is passed in
+Today nothing gives `SmartReplies` a status. Add `statusText: String = ""` to `ReplyContext` and leave it empty in
+`loadSmartReplies`. **Where the text comes from is not decided yet** (a new field, or the assistant's "Right now I'm..." choice): do not
+connect one without the owner's answer. Never use calendar titles.
+
+**Step 1: read the status.** New pure function `ReplyStatus.read(text)`. The order matters:
+1. Blank text = `none`.
+2. Normalise the text and every phrase the same way: lower case; `Normalizer` NFD; remove U+093C (nukta); change U+0901 to U+0902;
+   keep only a-z, 0-9 and U+0900-U+0963, with one space between words and one at each end. Match whole phrases: `" $text ".contains(" $phrase ")`.
+3. Collect every status with a matching phrase. If `overnight` or `boarding` matched, drop `travel`.
+4. Not exactly one status left = `unknown`.
+5. Any doubt phrase matches = `unknown`. For `driving` and `asleep` the "other person" phrases count as doubt too.
+6. Otherwise that status. Never guess, and do not add fuzzy matching: spelling mistakes are the trained model's job.
+
+| Status | Phrases (English, Hinglish, Hindi) |
+|---|---|
+| `driving` | driving, at the wheel, gaadi chala raha, gaadi chala rahi, chala raha hoon, chala rahi hoon, drive kar raha, drive kar rahi, ड्राइविंग, चला रहा हूँ, चला रही हूँ, ड्राइव कर रहा, ड्राइव कर रही |
+| `class` | in class, lecture, tuition, class mein, class chal, coaching, क्लास में, क्लास चल, लेक्चर, ट्यूशन, कोचिंग |
+| `prayer` | praying, prayer, temple, mosque, church, gurudwara, puja kar, puja mein, puja chal, namaz, mandir, masjid, पूजा कर, पूजा में, पूजा चल, नमाज़, प्रार्थना, मंदिर, मस्जिद, चर्च, गुरुद्वारे |
+| `travel` | travel, travelling, train, on the bus, metro, safar, bus mein, सफ़र, यात्रा, ट्रेन, बस में, मेट्रो |
+| `gym` | gym, workout, yoga, kasrat, जिम, कसरत, योग |
+| `hospital` | hospital, icu, surgery, aspatal, अस्पताल, हॉस्पिटल, आईसीयू, ऑपरेशन |
+| `funeral` | funeral, cremation, condolence, antim sanskar, shok sabha, अंतिम संस्कार, शोक सभा |
+| `film` | movie, film, cinema, फ़िल्म, मूवी, सिनेमा |
+| `exam` | exam, pariksha, परीक्षा, एग्ज़ाम |
+| `wedding` | wedding, shaadi, शादी |
+| `asleep` | sleeping, asleep, so raha, so rahi, सो रहा, सो रही |
+| `boarding` | boarding, flight, बोर्डिंग, फ़्लाइट |
+| `overnight` | overnight, night train, night bus, raat ki train, raat ki bus, raat bhar ka safar, रात की ट्रेन, रात की बस, रात भर का सफ़र |
+| doubt | or, maybe, not, tomorrow, over, finished, ended, parked, cancelled, back from, waiting, licence, license, test, ya, shayad, nahi, kal, khatam, wapas, cancel, या, शायद, नहीं, कल, ख़त्म, वापस, रद्द, लाइसेंस |
+| other person | is driving, is sleeping, driver, raha hai, rahi hai, rahe hain, ड्राइवर, रहा है, रही है, रहे हैं |
+
+**Step 2: which replies may be shown.** "Yes" means the status allows it; the usual conditions (clock, calendar, attempts, contact) still apply.
+
+| Status | Own reply | Fixed time (`LATER_TIME`) | "Soon" (`GENERIC`, `MISSED_SORRY`) | Cheerful (`WARM`) | `TEXT_ME` |
+|---|---|---|---|---|---|
+| none, gym | - | yes | yes | yes | yes |
+| driving | `DRIVING` | no | yes | yes | no |
+| class | `CLASS` | no | yes | yes | yes |
+| prayer | `PRAYER` | no | yes | yes | yes |
+| travel | `TRAVEL` | no | yes | yes | yes |
+| film, exam, wedding | - | no | yes | yes | yes |
+| hospital, funeral | - | no | yes | **no** | yes |
+| asleep | - | no | **no** | **no** | yes |
+| boarding, overnight | `TRAVEL` | no | **no** | **no** | yes |
+| unknown | - | no | **no** | **no** | yes |
+
+- `MEETING` and `SOON_MEETING` stay allowed with every status: their time comes from the owner's calendar.
+- `URGENT` and `LATE` are not used while driving. `GENERIC` and `WARM` are not used from 22:00 to 5:59; `WARM` only for saved contacts and not during an event.
+- **After a missed call** (`moment=after_missed`): `MISSED_SORRY` from 6:00 to 21:59, `MISSED_LATE` from 22:00 to 3:59, `URGENT` as above, and also
+  `DRIVING` or `CLASS` when that is the status. If neither missed-call reply is allowed (4:00-5:59, or a "no soon" status by day), use `TEXT_ME`;
+  while driving the `DRIVING` reply is there.
+
+**Step 3: order.** Keep the allowed replies in this order, one per kind, at most 3. Use the `_1` text, but for `TRAVEL` the `_2` text
+(`_1` also claims a weak network, which may be untrue):
+`URGENT > DRIVING > CLASS > PRAYER > TRAVEL > MEETING > SOON_MEETING > LATE > MISSED_LATE > MISSED_SORRY > LATER_TIME > GENERIC > TEXT_ME > WARM`.
+With an **empty** status keep today's list and order: do not add `GENERIC`, `TEXT_ME` or `WARM`, except `TEXT_ME` at 4:00-5:59.
+Add the missing names to `SmartReply.Kind`. `remindAt` stays null for every kind without a time; `LATE` keeps its morning reminder.
+
+| Situation (English) | Shown first | Must not be shown |
+|---|---|---|
+| "driving", event until 4:30 PM | I'm driving right now. I'll call you when I stop. | Please send me a text. |
+| "at the hospital", 2:10 PM, contact | Sorry, I can't talk right now. I'll call you back soon. | I'll call you back at 2:45 PM. / Hey, can't pick up now... |
+| "sleeping", 11:00 AM | Can't take calls right now. Please send me a text. | I'll call you back soon. / I'll call you back at 11:30 AM. |
+| "boarding now", 1:40 PM | Travelling right now. Will call once I arrive. | I'll call you back soon. |
+| "my husband is driving" (unknown) | Can't take calls right now. Please send me a text. | I'm driving right now. |
+| "in class", after a missed call, 12:05 PM | I'm in class right now. I'll call you after it ends. | I'll call you back at 12:45 PM. |
+| "fixing a tap" (unknown) | Can't take calls right now. Please send me a text. | I'll call you back soon. |
+
 ## Tests (write first)
 In `data/local/src/test/kotlin/com/gitdailer/data/local/replies/SmartRepliesTest.kt`:
 - Default: no `karta/karti/raha hoon/rahi hoon/sakta/sakti/करता/करती` in any Hindi/Hinglish reply. Note that "meeting chal rahi hai",
@@ -70,6 +150,10 @@ In `data/local/src/test/kotlin/com/gitdailer/data/local/replies/SmartRepliesTest
 - Male never returns a `female` reply, Female never a `male` one, for every kind.
 - English output is the same under all three settings, and all existing tests still pass. Update only the
   tests that check the old "meeting" or "step out" wording.
+- Situation rules: every row of the example table above; 3:59, 4:00, 5:59 and 6:00; an event in 5 minutes gives no `LATER_TIME`; every status at every
+  hour, ringing and after a missed call, gives at least one reply in all three languages.
+- `ReplyStatus.read`: one phrase per status and language, "gaadi chala rahi hoon" = driving, "गाडी चला रहा हूं" (no nukta) = driving, "bhai drive kar raha hai",
+  "car parked", "kal exam hai", "gym ya class" and "Pooja ke saath" = unknown.
 - Settings round trip: an unknown or missing stored value reads as NEUTRAL; export and import keep the choice.
 
 ## Done when

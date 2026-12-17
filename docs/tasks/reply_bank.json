@@ -897,7 +897,7 @@
   "gender": "any",
   "tone": "neutral",
   "needs_time": false,
-  "text": "At a place of worship. Will call you once I'm out."
+  "text": "I'm praying right now. Will call you once I'm done."
  },
  {
   "id": "hinglish_prayer_1",
@@ -906,7 +906,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Abhi puja-path mein hain. Baad mein call karte hain."
+  "text": "Abhi prayer mein hain. Baad mein call karte hain."
  },
  {
   "id": "hinglish_prayer_2",
@@ -915,7 +915,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Abhi prayer mein hain, nikalte hi baat karte hain."
+  "text": "Abhi prayer mein hain, khatam hote hi baat karte hain."
  },
  {
   "id": "hinglish_prayer_1_m",
@@ -924,7 +924,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Abhi puja-path mein hoon. Baad mein call karta hoon."
+  "text": "Abhi prayer mein hoon. Baad mein call karta hoon."
  },
  {
   "id": "hinglish_prayer_2_m",
@@ -933,7 +933,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Abhi prayer mein hoon, nikalte hi baat karta hoon."
+  "text": "Abhi prayer mein hoon, khatam hote hi baat karta hoon."
  },
  {
   "id": "hinglish_prayer_1_f",
@@ -942,7 +942,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Abhi puja-path mein hoon. Baad mein call karti hoon."
+  "text": "Abhi prayer mein hoon. Baad mein call karti hoon."
  },
  {
   "id": "hinglish_prayer_2_f",
@@ -951,7 +951,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Abhi prayer mein hoon, nikalte hi baat karti hoon."
+  "text": "Abhi prayer mein hoon, khatam hote hi baat karti hoon."
  },
  {
   "id": "hi_prayer_1",
@@ -960,7 +960,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": false,
-  "text": "अभी पूजा-पाठ में हैं। बाद में कॉल करते हैं।"
+  "text": "अभी प्रार्थना में हैं। बाद में कॉल करते हैं।"
  },
  {
   "id": "hi_prayer_2",
@@ -969,7 +969,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": false,
-  "text": "अभी प्रार्थना में हैं, निकलते ही बात करते हैं।"
+  "text": "अभी प्रार्थना में हैं, ख़त्म होते ही बात करते हैं।"
  },
  {
   "id": "hi_prayer_1_m",
@@ -978,7 +978,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": false,
-  "text": "अभी पूजा-पाठ में हूँ। बाद में कॉल करता हूँ।"
+  "text": "अभी प्रार्थना में हूँ। बाद में कॉल करता हूँ।"
  },
  {
   "id": "hi_prayer_2_m",
@@ -987,7 +987,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": false,
-  "text": "अभी प्रार्थना में हूँ, निकलते ही बात करता हूँ।"
+  "text": "अभी प्रार्थना में हूँ, ख़त्म होते ही बात करता हूँ।"
  },
  {
   "id": "hi_prayer_1_f",
@@ -996,7 +996,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": false,
-  "text": "अभी पूजा-पाठ में हूँ। बाद में कॉल करती हूँ।"
+  "text": "अभी प्रार्थना में हूँ। बाद में कॉल करती हूँ।"
  },
  {
   "id": "hi_prayer_2_f",
@@ -1005,7 +1005,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": false,
-  "text": "अभी प्रार्थना में हूँ, निकलते ही बात करती हूँ।"
+  "text": "अभी प्रार्थना में हूँ, ख़त्म होते ही बात करती हूँ।"
  },
  {
   "id": "en_travel_1",
@@ -1023,7 +1023,7 @@
   "gender": "any",
   "tone": "neutral",
   "needs_time": false,
-  "text": "On the move with poor signal. Will call once I arrive."
+  "text": "Travelling right now. Will call once I arrive."
  },
  {
   "id": "hinglish_travel_1",
@@ -1410,7 +1410,7 @@
   "gender": "neutral",
   "tone": "warm",
   "needs_time": false,
-  "text": "Arre, abhi utha nahi sakte. Thodi der mein call karte hain!"
+  "text": "Arre, abhi phone nahi utha sakte. Thodi der mein call karte hain!"
  },
  {
   "id": "hinglish_warm_2",
@@ -1419,7 +1419,7 @@
   "gender": "neutral",
   "tone": "warm",
   "needs_time": false,
-  "text": "Abhi thoda busy, baad mein aaram se baat karte hain!"
+  "text": "Abhi thoda busy hain, baad mein aaram se baat karte hain!"
  },
  {
   "id": "hinglish_warm_1_m",
@@ -1464,7 +1464,7 @@
   "gender": "neutral",
   "tone": "warm",
   "needs_time": false,
-  "text": "अरे, अभी उठा नहीं सकते। थोड़ी देर में कॉल करते हैं!"
+  "text": "अरे, अभी फ़ोन नहीं उठा सकते। थोड़ी देर में कॉल करते हैं!"
  },
  {
   "id": "hi_warm_2",
@@ -1653,7 +1653,7 @@
   "gender": "any",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Saw your missed call late at night. Will call you in the morning."
+  "text": "Just saw your missed call. It's late, so I'll call you in the morning."
  },
  {
   "id": "hinglish_missed_late_1",
@@ -1671,7 +1671,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Raat ko aapki missed call dekhi. Subah call karte hain."
+  "text": "Abhi aapki missed call dekhi, raat ho gayi hai. Subah call karte hain."
  },
  {
   "id": "hinglish_missed_late_1_m",
@@ -1689,7 +1689,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Raat ko aapki missed call dekhi. Subah call karunga."
+  "text": "Abhi aapki missed call dekhi, raat ho gayi hai. Subah call karunga."
  },
  {
   "id": "hinglish_missed_late_1_f",
@@ -1707,7 +1707,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Raat ko aapki missed call dekhi. Subah call karungi."
+  "text": "Abhi aapki missed call dekhi, raat ho gayi hai. Subah call karungi."
  },
  {
   "id": "hi_missed_late_1",
@@ -1725,7 +1725,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": false,
-  "text": "रात को आपकी मिस्ड कॉल देखी। सुबह कॉल करते हैं।"
+  "text": "अभी आपकी मिस्ड कॉल देखी, रात हो गई है। सुबह कॉल करते हैं।"
  },
  {
   "id": "hi_missed_late_1_m",
@@ -1743,7 +1743,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": false,
-  "text": "रात को आपकी मिस्ड कॉल देखी। सुबह कॉल करूँगा।"
+  "text": "अभी आपकी मिस्ड कॉल देखी, रात हो गई है। सुबह कॉल करूँगा।"
  },
  {
   "id": "hi_missed_late_1_f",
@@ -1761,6 +1761,6 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": false,
-  "text": "रात को आपकी मिस्ड कॉल देखी। सुबह कॉल करूँगी।"
+  "text": "अभी आपकी मिस्ड कॉल देखी, रात हो गई है। सुबह कॉल करूँगी।"
  }
 ]
