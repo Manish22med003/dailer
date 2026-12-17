@@ -61,7 +61,9 @@ The app only knows that a time is busy, not why, so a smart reply must not claim
 - several calls: "Saw your calls. Is it urgent? Please text me." ("I'll step out" is removed)
 
 `aiPrompt` must not tell the model it is a meeting either. Do not change texts the user picks or writes: the default quick replies
-and the assistant's "I'm in a meeting" status stay. Whether the assistant's automatic calendar status should also say "busy" is not decided.
+and the assistant's "I'm in a meeting" status stay. **The assistant's automatic calendar status also says busy
+(owner decision, 17 Dec 2026):** "Busy right now, back after 3:30 PM" instead of "In a meeting, back after 3:30 PM". Change the spoken text, the
+screen text and the settings footnote (`details_calendar_foot`). "In a meeting" stays when the owner picks it.
 
 ## Situation rules (owner decision, 17 Dec 2026)
 A reply must not promise or claim something that is false for what the owner is doing. The rules are `fit()`, `read_status()` and
@@ -74,10 +76,17 @@ A reply must not promise or claim something that is false for what the owner is 
 2. **Busy soon.** Do not add `LATER_TIME` when an event starts within 10 minutes: now a call at 13:55 before a 14:00-14:45 event can
    get "I'll call you back at 2:30 PM", which is inside the event. Show `SOON_MEETING` only.
 
-### B. Build ready, but unused until a status is passed in
-Today nothing gives `SmartReplies` a status. Add `statusText: String = ""` to `ReplyContext` and leave it empty in
-`loadSmartReplies`. **Where the text comes from is not decided yet** (a new field, or the assistant's "Right now I'm..." choice): do not
-connect one without the owner's answer. Never use calendar titles.
+### B. Status comes from "Right now I'm..." (owner decision, 17 Dec 2026)
+Use the assistant's existing choice (`Availability` in `feature/assistant/.../AssistantProfile.kt`); no new typing box. Add three choices:
+at a hospital, in prayer, in class. Keep existing wire names unchanged; before shipping, check that our server and the Sarvam agent accept the
+new ones (an old app reads an unknown name as UNAVAILABLE).
+- Map the choice straight to a status, without `ReplyStatus.read`: DRIVING = `driving`, TRAVELLING = `travel`, SLEEPING = `asleep`,
+  hospital = `hospital`, prayer = `prayer`, class = `class`. UNAVAILABLE, BUSY, IN_MEETING, OUT_OF_OFFICE, ON_HOLIDAY and UNWELL = `unknown`
+  (no promise of "soon" or of a fixed time), but only if the owner really chose one: a default that was never chosen = `none`.
+- Use it only while it is on and not expired, including a status the phone put on by itself (driving, sleeping). Never use calendar titles.
+- Add `status` to `ReplyContext` (default `none`) and fill it in `loadSmartReplies`. It must also work when the assistant is off; if the choice
+  cannot be read without the assistant, say so in the handoff instead of guessing.
+- `ReplyStatus.read` (step 1) is needed only for the owner's own note text, if the app uses it here.
 
 **Step 1: read the status.** New pure function `ReplyStatus.read(text)`. The order matters:
 1. Blank text = `none`.
