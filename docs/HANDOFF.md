@@ -1273,3 +1273,6 @@ Rules: each app keeps working 100% alone; extras turn on only when both are inst
 | ~~G4~~ | Rokvault | ~~Scam-call shield~~ | **Declined by the owner 2026-12-04. Do not build.** |
 | ~~G5~~ | Rokvault | ~~Fill phone-banking PIN~~ | **Declined by the owner 2026-12-04. Do not build.** (Emergency speed-dial, shared approve pattern and a More-apps row with Rokvault were declined too.) |
 | G6 | Kove only (Rokvault declined) | App-to-app trust | `protectionLevel="knownSigner"` + `knownCerts` (each app's Play app-signing SHA-256, known after its first Play upload) and a runtime `hasSigningCertificate(SHA256)` allow-list for API 26–30 |
+
+## Next task (owner decisions, 17 Dec 2026): reply language and Hindi reply gender
+Spec: `docs/tasks/hindi-reply-settings.md`; texts: `docs/tasks/reply_bank.json`. Batch it into the next planned build; no separate release.

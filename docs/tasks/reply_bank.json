@@ -1,0 +1,1766 @@
+[
+ {
+  "id": "en_meeting_1",
+  "kind": "MEETING",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "I'm in a meeting until {time}. I'll call you back after."
+ },
+ {
+  "id": "en_meeting_2",
+  "kind": "MEETING",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "In a meeting till {time}. Will call you right after."
+ },
+ {
+  "id": "hinglish_meeting_1",
+  "kind": "MEETING",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "{time} tak meeting hai. Uske baad baat karte hain."
+ },
+ {
+  "id": "hinglish_meeting_2",
+  "kind": "MEETING",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Abhi meeting chal rahi hai, {time} ke baad call karte hain."
+ },
+ {
+  "id": "hinglish_meeting_1_m",
+  "kind": "MEETING",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "{time} tak meeting mein hoon. Uske baad call karta hoon."
+ },
+ {
+  "id": "hinglish_meeting_2_m",
+  "kind": "MEETING",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Abhi meeting chal rahi hai, {time} ke baad call karta hoon."
+ },
+ {
+  "id": "hinglish_meeting_1_f",
+  "kind": "MEETING",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "{time} tak meeting mein hoon. Uske baad call karti hoon."
+ },
+ {
+  "id": "hinglish_meeting_2_f",
+  "kind": "MEETING",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Abhi meeting chal rahi hai, {time} ke baad call karti hoon."
+ },
+ {
+  "id": "hi_meeting_1",
+  "kind": "MEETING",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "{time} तक मीटिंग है। उसके बाद बात करते हैं।"
+ },
+ {
+  "id": "hi_meeting_2",
+  "kind": "MEETING",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी मीटिंग चल रही है, {time} के बाद बात करते हैं।"
+ },
+ {
+  "id": "hi_meeting_1_m",
+  "kind": "MEETING",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "{time} तक मीटिंग में हूँ। उसके बाद कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_meeting_2_m",
+  "kind": "MEETING",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी मीटिंग चल रही है, {time} के बाद बात करता हूँ।"
+ },
+ {
+  "id": "hi_meeting_1_f",
+  "kind": "MEETING",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "{time} तक मीटिंग में हूँ। उसके बाद कॉल करती हूँ।"
+ },
+ {
+  "id": "hi_meeting_2_f",
+  "kind": "MEETING",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी मीटिंग चल रही है, {time} के बाद बात करती हूँ।"
+ },
+ {
+  "id": "en_soon_meeting_1",
+  "kind": "SOON_MEETING",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "About to go into a meeting. I'll call you back around {time}."
+ },
+ {
+  "id": "en_soon_meeting_2",
+  "kind": "SOON_MEETING",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Heading into a meeting now. Can we talk around {time}?"
+ },
+ {
+  "id": "hinglish_soon_meeting_1",
+  "kind": "SOON_MEETING",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Bas meeting shuru hone wali hai. {time} ke aas-paas baat karte hain."
+ },
+ {
+  "id": "hinglish_soon_meeting_2",
+  "kind": "SOON_MEETING",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Meeting mein ja rahe hain, {time} ke baad call karte hain."
+ },
+ {
+  "id": "hinglish_soon_meeting_1_m",
+  "kind": "SOON_MEETING",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Bas meeting shuru hone wali hai. {time} ke aas-paas call karta hoon."
+ },
+ {
+  "id": "hinglish_soon_meeting_2_m",
+  "kind": "SOON_MEETING",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Meeting mein ja raha hoon, {time} ke baad call karta hoon."
+ },
+ {
+  "id": "hinglish_soon_meeting_1_f",
+  "kind": "SOON_MEETING",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Bas meeting shuru hone wali hai. {time} ke aas-paas call karti hoon."
+ },
+ {
+  "id": "hinglish_soon_meeting_2_f",
+  "kind": "SOON_MEETING",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Meeting mein ja rahi hoon, {time} ke baad call karti hoon."
+ },
+ {
+  "id": "hi_soon_meeting_1",
+  "kind": "SOON_MEETING",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "मीटिंग शुरू होने वाली है। {time} के आसपास बात करते हैं।"
+ },
+ {
+  "id": "hi_soon_meeting_2",
+  "kind": "SOON_MEETING",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी मीटिंग में जाना है, {time} के बाद बात करते हैं।"
+ },
+ {
+  "id": "hi_soon_meeting_1_m",
+  "kind": "SOON_MEETING",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "मीटिंग शुरू होने वाली है। {time} के आसपास बात करता हूँ।"
+ },
+ {
+  "id": "hi_soon_meeting_2_m",
+  "kind": "SOON_MEETING",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी मीटिंग में जा रहा हूँ, {time} के बाद बात करता हूँ।"
+ },
+ {
+  "id": "hi_soon_meeting_1_f",
+  "kind": "SOON_MEETING",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "मीटिंग शुरू होने वाली है। {time} के आसपास बात करती हूँ।"
+ },
+ {
+  "id": "hi_soon_meeting_2_f",
+  "kind": "SOON_MEETING",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी मीटिंग में जा रही हूँ, {time} के बाद बात करती हूँ।"
+ },
+ {
+  "id": "en_late_1",
+  "kind": "LATE",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "It's late here. I'll call you tomorrow morning."
+ },
+ {
+  "id": "en_late_2",
+  "kind": "LATE",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "It's quite late now. Let's talk tomorrow morning."
+ },
+ {
+  "id": "hinglish_late_1",
+  "kind": "LATE",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Kaafi raat ho gayi hai. Kal subah baat karte hain."
+ },
+ {
+  "id": "hinglish_late_2",
+  "kind": "LATE",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi late ho gaya hai, kal subah call karte hain."
+ },
+ {
+  "id": "hinglish_late_1_m",
+  "kind": "LATE",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Kaafi raat ho gayi hai. Kal subah call karunga."
+ },
+ {
+  "id": "hinglish_late_2_m",
+  "kind": "LATE",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi late ho gaya hai, kal subah baat karta hoon."
+ },
+ {
+  "id": "hinglish_late_1_f",
+  "kind": "LATE",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Kaafi raat ho gayi hai. Kal subah call karungi."
+ },
+ {
+  "id": "hinglish_late_2_f",
+  "kind": "LATE",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi late ho gaya hai, kal subah baat karti hoon."
+ },
+ {
+  "id": "hi_late_1",
+  "kind": "LATE",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "काफ़ी रात हो गई है। कल सुबह बात करते हैं।"
+ },
+ {
+  "id": "hi_late_2",
+  "kind": "LATE",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी देर हो गई है, कल सुबह बात करते हैं।"
+ },
+ {
+  "id": "hi_late_1_m",
+  "kind": "LATE",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "काफ़ी रात हो गई है। कल सुबह कॉल करूँगा।"
+ },
+ {
+  "id": "hi_late_2_m",
+  "kind": "LATE",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी देर हो गई है, कल सुबह बात करता हूँ।"
+ },
+ {
+  "id": "hi_late_1_f",
+  "kind": "LATE",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "काफ़ी रात हो गई है। कल सुबह कॉल करूँगी।"
+ },
+ {
+  "id": "hi_late_2_f",
+  "kind": "LATE",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी देर हो गई है, कल सुबह बात करती हूँ।"
+ },
+ {
+  "id": "en_urgent_1",
+  "kind": "URGENT",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Saw your calls. Is it urgent? Text me and I'll step out."
+ },
+ {
+  "id": "en_urgent_2",
+  "kind": "URGENT",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "I see you've called a few times. If it's urgent, please text me."
+ },
+ {
+  "id": "hinglish_urgent_1",
+  "kind": "URGENT",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Aapki calls dekhi. Urgent hai kya? Message kar dijiye."
+ },
+ {
+  "id": "hinglish_urgent_2",
+  "kind": "URGENT",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Kai baar call aayi hai. Zaroori ho to text kar dijiye."
+ },
+ {
+  "id": "hinglish_urgent_1_m",
+  "kind": "URGENT",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Aapki calls dekhi. Urgent hai kya? Message kar dijiye, main jaldi call karta hoon."
+ },
+ {
+  "id": "hinglish_urgent_2_m",
+  "kind": "URGENT",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Kai baar call aayi hai. Zaroori ho to text kar dijiye, main dekh lunga."
+ },
+ {
+  "id": "hinglish_urgent_1_f",
+  "kind": "URGENT",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Aapki calls dekhi. Urgent hai kya? Message kar dijiye, main jaldi call karti hoon."
+ },
+ {
+  "id": "hinglish_urgent_2_f",
+  "kind": "URGENT",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Kai baar call aayi hai. Zaroori ho to text kar dijiye, main dekh lungi."
+ },
+ {
+  "id": "hi_urgent_1",
+  "kind": "URGENT",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "आपकी कॉल देखीं। ज़रूरी है क्या? मैसेज कर दीजिए।"
+ },
+ {
+  "id": "hi_urgent_2",
+  "kind": "URGENT",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "कई बार कॉल आई है। ज़रूरी हो तो मैसेज कर दीजिए।"
+ },
+ {
+  "id": "hi_urgent_1_m",
+  "kind": "URGENT",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "आपकी कॉल देखीं। ज़रूरी है क्या? मैसेज कर दीजिए, मैं जल्दी कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_urgent_2_m",
+  "kind": "URGENT",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "कई बार कॉल आई है। ज़रूरी हो तो मैसेज कर दीजिए, मैं देख लूँगा।"
+ },
+ {
+  "id": "hi_urgent_1_f",
+  "kind": "URGENT",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "आपकी कॉल देखीं। ज़रूरी है क्या? मैसेज कर दीजिए, मैं जल्दी कॉल करती हूँ।"
+ },
+ {
+  "id": "hi_urgent_2_f",
+  "kind": "URGENT",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "कई बार कॉल आई है। ज़रूरी हो तो मैसेज कर दीजिए, मैं देख लूँगी।"
+ },
+ {
+  "id": "en_later_time_1",
+  "kind": "LATER_TIME",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Can't talk right now. I'll call you back at {time}."
+ },
+ {
+  "id": "en_later_time_2",
+  "kind": "LATER_TIME",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Busy at the moment. Will call you at {time}."
+ },
+ {
+  "id": "hinglish_later_time_1",
+  "kind": "LATER_TIME",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Abhi baat nahi ho paayegi. {time} baje call karte hain."
+ },
+ {
+  "id": "hinglish_later_time_2",
+  "kind": "LATER_TIME",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Thoda busy hain, {time} baje call back karte hain."
+ },
+ {
+  "id": "hinglish_later_time_1_m",
+  "kind": "LATER_TIME",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Abhi baat nahi kar paunga. {time} baje call karta hoon."
+ },
+ {
+  "id": "hinglish_later_time_2_m",
+  "kind": "LATER_TIME",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Thoda busy hoon, {time} baje call back karta hoon."
+ },
+ {
+  "id": "hinglish_later_time_1_f",
+  "kind": "LATER_TIME",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Abhi baat nahi kar paungi. {time} baje call karti hoon."
+ },
+ {
+  "id": "hinglish_later_time_2_f",
+  "kind": "LATER_TIME",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "Thodi busy hoon, {time} baje call back karti hoon."
+ },
+ {
+  "id": "hi_later_time_1",
+  "kind": "LATER_TIME",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी बात नहीं हो पाएगी। {time} बजे बात करते हैं।"
+ },
+ {
+  "id": "hi_later_time_2",
+  "kind": "LATER_TIME",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी थोड़ा व्यस्त हैं, {time} बजे कॉल करते हैं।"
+ },
+ {
+  "id": "hi_later_time_1_m",
+  "kind": "LATER_TIME",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी बात नहीं कर पाऊँगा। {time} बजे कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_later_time_2_m",
+  "kind": "LATER_TIME",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी थोड़ा व्यस्त हूँ, {time} बजे कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_later_time_1_f",
+  "kind": "LATER_TIME",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी बात नहीं कर पाऊँगी। {time} बजे कॉल करती हूँ।"
+ },
+ {
+  "id": "hi_later_time_2_f",
+  "kind": "LATER_TIME",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": true,
+  "text": "अभी थोड़ी व्यस्त हूँ, {time} बजे कॉल करती हूँ।"
+ },
+ {
+  "id": "en_driving_1",
+  "kind": "DRIVING",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "I'm driving right now. I'll call you when I stop."
+ },
+ {
+  "id": "en_driving_2",
+  "kind": "DRIVING",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Driving at the moment. Will call back once I park."
+ },
+ {
+  "id": "hinglish_driving_1",
+  "kind": "DRIVING",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi drive kar rahe hain. Rukte hi call karte hain."
+ },
+ {
+  "id": "hinglish_driving_2",
+  "kind": "DRIVING",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Gaadi chala rahe hain, park karke call karte hain."
+ },
+ {
+  "id": "hinglish_driving_1_m",
+  "kind": "DRIVING",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi drive kar raha hoon. Rukte hi call karta hoon."
+ },
+ {
+  "id": "hinglish_driving_2_m",
+  "kind": "DRIVING",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Gaadi chala raha hoon, park karke call karta hoon."
+ },
+ {
+  "id": "hinglish_driving_1_f",
+  "kind": "DRIVING",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi drive kar rahi hoon. Rukte hi call karti hoon."
+ },
+ {
+  "id": "hinglish_driving_2_f",
+  "kind": "DRIVING",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Gaadi chala rahi hoon, park karke call karti hoon."
+ },
+ {
+  "id": "hi_driving_1",
+  "kind": "DRIVING",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी गाड़ी चला रहे हैं। रुकते ही बात करते हैं।"
+ },
+ {
+  "id": "hi_driving_2",
+  "kind": "DRIVING",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "ड्राइव कर रहे हैं, गाड़ी रोककर कॉल करते हैं।"
+ },
+ {
+  "id": "hi_driving_1_m",
+  "kind": "DRIVING",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी गाड़ी चला रहा हूँ। रुकते ही बात करता हूँ।"
+ },
+ {
+  "id": "hi_driving_2_m",
+  "kind": "DRIVING",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "ड्राइव कर रहा हूँ, गाड़ी रोककर कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_driving_1_f",
+  "kind": "DRIVING",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी गाड़ी चला रही हूँ। रुकते ही बात करती हूँ।"
+ },
+ {
+  "id": "hi_driving_2_f",
+  "kind": "DRIVING",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "ड्राइव कर रही हूँ, गाड़ी रोककर कॉल करती हूँ।"
+ },
+ {
+  "id": "en_class_1",
+  "kind": "CLASS",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "I'm in class right now. I'll call you after it ends."
+ },
+ {
+  "id": "en_class_2",
+  "kind": "CLASS",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "In a lecture. Will call back after class."
+ },
+ {
+  "id": "hinglish_class_1",
+  "kind": "CLASS",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi class mein hain. Class ke baad call karte hain."
+ },
+ {
+  "id": "hinglish_class_2",
+  "kind": "CLASS",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Lecture chal raha hai, khatam hote hi baat karte hain."
+ },
+ {
+  "id": "hinglish_class_1_m",
+  "kind": "CLASS",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi class mein hoon. Class ke baad call karta hoon."
+ },
+ {
+  "id": "hinglish_class_2_m",
+  "kind": "CLASS",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Lecture chal raha hai, khatam hote hi call karta hoon."
+ },
+ {
+  "id": "hinglish_class_1_f",
+  "kind": "CLASS",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi class mein hoon. Class ke baad call karti hoon."
+ },
+ {
+  "id": "hinglish_class_2_f",
+  "kind": "CLASS",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Lecture chal raha hai, khatam hote hi call karti hoon."
+ },
+ {
+  "id": "hi_class_1",
+  "kind": "CLASS",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी क्लास में हैं। क्लास के बाद बात करते हैं।"
+ },
+ {
+  "id": "hi_class_2",
+  "kind": "CLASS",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "लेक्चर चल रहा है, ख़त्म होते ही बात करते हैं।"
+ },
+ {
+  "id": "hi_class_1_m",
+  "kind": "CLASS",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी क्लास में हूँ। क्लास के बाद बात करता हूँ।"
+ },
+ {
+  "id": "hi_class_2_m",
+  "kind": "CLASS",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "लेक्चर चल रहा है, ख़त्म होते ही कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_class_1_f",
+  "kind": "CLASS",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी क्लास में हूँ। क्लास के बाद बात करती हूँ।"
+ },
+ {
+  "id": "hi_class_2_f",
+  "kind": "CLASS",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "लेक्चर चल रहा है, ख़त्म होते ही कॉल करती हूँ।"
+ },
+ {
+  "id": "en_prayer_1",
+  "kind": "PRAYER",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "I'm at prayer right now. I'll call you back after."
+ },
+ {
+  "id": "en_prayer_2",
+  "kind": "PRAYER",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "At a place of worship. Will call you once I'm out."
+ },
+ {
+  "id": "hinglish_prayer_1",
+  "kind": "PRAYER",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi puja-path mein hain. Baad mein call karte hain."
+ },
+ {
+  "id": "hinglish_prayer_2",
+  "kind": "PRAYER",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi prayer mein hain, nikalte hi baat karte hain."
+ },
+ {
+  "id": "hinglish_prayer_1_m",
+  "kind": "PRAYER",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi puja-path mein hoon. Baad mein call karta hoon."
+ },
+ {
+  "id": "hinglish_prayer_2_m",
+  "kind": "PRAYER",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi prayer mein hoon, nikalte hi baat karta hoon."
+ },
+ {
+  "id": "hinglish_prayer_1_f",
+  "kind": "PRAYER",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi puja-path mein hoon. Baad mein call karti hoon."
+ },
+ {
+  "id": "hinglish_prayer_2_f",
+  "kind": "PRAYER",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi prayer mein hoon, nikalte hi baat karti hoon."
+ },
+ {
+  "id": "hi_prayer_1",
+  "kind": "PRAYER",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी पूजा-पाठ में हैं। बाद में कॉल करते हैं।"
+ },
+ {
+  "id": "hi_prayer_2",
+  "kind": "PRAYER",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी प्रार्थना में हैं, निकलते ही बात करते हैं।"
+ },
+ {
+  "id": "hi_prayer_1_m",
+  "kind": "PRAYER",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी पूजा-पाठ में हूँ। बाद में कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_prayer_2_m",
+  "kind": "PRAYER",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी प्रार्थना में हूँ, निकलते ही बात करता हूँ।"
+ },
+ {
+  "id": "hi_prayer_1_f",
+  "kind": "PRAYER",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी पूजा-पाठ में हूँ। बाद में कॉल करती हूँ।"
+ },
+ {
+  "id": "hi_prayer_2_f",
+  "kind": "PRAYER",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी प्रार्थना में हूँ, निकलते ही बात करती हूँ।"
+ },
+ {
+  "id": "en_travel_1",
+  "kind": "TRAVEL",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "I'm travelling and the network is weak. I'll call you when I reach."
+ },
+ {
+  "id": "en_travel_2",
+  "kind": "TRAVEL",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "On the move with poor signal. Will call once I arrive."
+ },
+ {
+  "id": "hinglish_travel_1",
+  "kind": "TRAVEL",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Safar mein hain, network kamzor hai. Pahunch kar call karte hain."
+ },
+ {
+  "id": "hinglish_travel_2",
+  "kind": "TRAVEL",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Travel kar rahe hain, pahunchte hi baat karte hain."
+ },
+ {
+  "id": "hinglish_travel_1_m",
+  "kind": "TRAVEL",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Safar mein hoon, network kamzor hai. Pahunch kar call karta hoon."
+ },
+ {
+  "id": "hinglish_travel_2_m",
+  "kind": "TRAVEL",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Travel kar raha hoon, pahunchte hi baat karta hoon."
+ },
+ {
+  "id": "hinglish_travel_1_f",
+  "kind": "TRAVEL",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Safar mein hoon, network kamzor hai. Pahunch kar call karti hoon."
+ },
+ {
+  "id": "hinglish_travel_2_f",
+  "kind": "TRAVEL",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Travel kar rahi hoon, pahunchte hi baat karti hoon."
+ },
+ {
+  "id": "hi_travel_1",
+  "kind": "TRAVEL",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "सफ़र में हैं, नेटवर्क कमज़ोर है। पहुँचकर कॉल करते हैं।"
+ },
+ {
+  "id": "hi_travel_2",
+  "kind": "TRAVEL",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "यात्रा में हैं, पहुँचते ही बात करते हैं।"
+ },
+ {
+  "id": "hi_travel_1_m",
+  "kind": "TRAVEL",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "सफ़र में हूँ, नेटवर्क कमज़ोर है। पहुँचकर कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_travel_2_m",
+  "kind": "TRAVEL",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "यात्रा कर रहा हूँ, पहुँचते ही बात करता हूँ।"
+ },
+ {
+  "id": "hi_travel_1_f",
+  "kind": "TRAVEL",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "सफ़र में हूँ, नेटवर्क कमज़ोर है। पहुँचकर कॉल करती हूँ।"
+ },
+ {
+  "id": "hi_travel_2_f",
+  "kind": "TRAVEL",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "यात्रा कर रही हूँ, पहुँचते ही बात करती हूँ।"
+ },
+ {
+  "id": "en_text_me_1",
+  "kind": "TEXT_ME",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Can't take calls right now. Please send me a text."
+ },
+ {
+  "id": "en_text_me_2",
+  "kind": "TEXT_ME",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Unable to talk now. Could you message me instead?"
+ },
+ {
+  "id": "hinglish_text_me_1",
+  "kind": "TEXT_ME",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi call nahi le sakte. Please message kar dijiye."
+ },
+ {
+  "id": "hinglish_text_me_2",
+  "kind": "TEXT_ME",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Baat nahi ho paayegi abhi, text kar dijiye."
+ },
+ {
+  "id": "hinglish_text_me_1_m",
+  "kind": "TEXT_ME",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi call nahi le sakta. Please message kar dijiye."
+ },
+ {
+  "id": "hinglish_text_me_2_m",
+  "kind": "TEXT_ME",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi baat nahi kar paunga, text kar dijiye."
+ },
+ {
+  "id": "hinglish_text_me_1_f",
+  "kind": "TEXT_ME",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi call nahi le sakti. Please message kar dijiye."
+ },
+ {
+  "id": "hinglish_text_me_2_f",
+  "kind": "TEXT_ME",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi baat nahi kar paungi, text kar dijiye."
+ },
+ {
+  "id": "hi_text_me_1",
+  "kind": "TEXT_ME",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी कॉल नहीं ले सकते। कृपया मैसेज कर दीजिए।"
+ },
+ {
+  "id": "hi_text_me_2",
+  "kind": "TEXT_ME",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी बात नहीं हो पाएगी, मैसेज कर दीजिए।"
+ },
+ {
+  "id": "hi_text_me_1_m",
+  "kind": "TEXT_ME",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी कॉल नहीं ले सकता। कृपया मैसेज कर दीजिए।"
+ },
+ {
+  "id": "hi_text_me_2_m",
+  "kind": "TEXT_ME",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी बात नहीं कर पाऊँगा, मैसेज कर दीजिए।"
+ },
+ {
+  "id": "hi_text_me_1_f",
+  "kind": "TEXT_ME",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी कॉल नहीं ले सकती। कृपया मैसेज कर दीजिए।"
+ },
+ {
+  "id": "hi_text_me_2_f",
+  "kind": "TEXT_ME",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी बात नहीं कर पाऊँगी, मैसेज कर दीजिए।"
+ },
+ {
+  "id": "en_generic_1",
+  "kind": "GENERIC",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, I can't talk right now. I'll call you back soon."
+ },
+ {
+  "id": "en_generic_2",
+  "kind": "GENERIC",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Busy right now. Will get back to you shortly."
+ },
+ {
+  "id": "hinglish_generic_1",
+  "kind": "GENERIC",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, abhi baat nahi ho sakti. Thodi der mein call karte hain."
+ },
+ {
+  "id": "hinglish_generic_2",
+  "kind": "GENERIC",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi busy hain, jaldi call back karte hain."
+ },
+ {
+  "id": "hinglish_generic_1_m",
+  "kind": "GENERIC",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, abhi baat nahi kar sakta. Thodi der mein call karta hoon."
+ },
+ {
+  "id": "hinglish_generic_2_m",
+  "kind": "GENERIC",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi busy hoon, jaldi call back karta hoon."
+ },
+ {
+  "id": "hinglish_generic_1_f",
+  "kind": "GENERIC",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, abhi baat nahi kar sakti. Thodi der mein call karti hoon."
+ },
+ {
+  "id": "hinglish_generic_2_f",
+  "kind": "GENERIC",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi busy hoon, jaldi call back karti hoon."
+ },
+ {
+  "id": "hi_generic_1",
+  "kind": "GENERIC",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "माफ़ कीजिए, अभी बात नहीं हो सकती। थोड़ी देर में कॉल करते हैं।"
+ },
+ {
+  "id": "hi_generic_2",
+  "kind": "GENERIC",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी व्यस्त हैं, जल्दी ही कॉल करते हैं।"
+ },
+ {
+  "id": "hi_generic_1_m",
+  "kind": "GENERIC",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "माफ़ कीजिए, अभी बात नहीं कर सकता। थोड़ी देर में कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_generic_2_m",
+  "kind": "GENERIC",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी व्यस्त हूँ, जल्दी ही कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_generic_1_f",
+  "kind": "GENERIC",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "माफ़ कीजिए, अभी बात नहीं कर सकती। थोड़ी देर में कॉल करती हूँ।"
+ },
+ {
+  "id": "hi_generic_2_f",
+  "kind": "GENERIC",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी व्यस्त हूँ, जल्दी ही कॉल करती हूँ।"
+ },
+ {
+  "id": "en_warm_1",
+  "kind": "WARM",
+  "lang": "en",
+  "gender": "any",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "Hey, can't pick up now. Will call you in a bit!"
+ },
+ {
+  "id": "en_warm_2",
+  "kind": "WARM",
+  "lang": "en",
+  "gender": "any",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "Busy for a bit, talk soon!"
+ },
+ {
+  "id": "hinglish_warm_1",
+  "kind": "WARM",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "Arre, abhi utha nahi sakte. Thodi der mein call karte hain!"
+ },
+ {
+  "id": "hinglish_warm_2",
+  "kind": "WARM",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "Abhi thoda busy, baad mein aaram se baat karte hain!"
+ },
+ {
+  "id": "hinglish_warm_1_m",
+  "kind": "WARM",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "Arre, abhi phone nahi utha sakta. Thodi der mein call karta hoon!"
+ },
+ {
+  "id": "hinglish_warm_2_m",
+  "kind": "WARM",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "Abhi thoda busy hoon, baad mein aaram se baat karta hoon!"
+ },
+ {
+  "id": "hinglish_warm_1_f",
+  "kind": "WARM",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "Arre, abhi phone nahi utha sakti. Thodi der mein call karti hoon!"
+ },
+ {
+  "id": "hinglish_warm_2_f",
+  "kind": "WARM",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "Abhi thodi busy hoon, baad mein aaram se baat karti hoon!"
+ },
+ {
+  "id": "hi_warm_1",
+  "kind": "WARM",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "अरे, अभी उठा नहीं सकते। थोड़ी देर में कॉल करते हैं!"
+ },
+ {
+  "id": "hi_warm_2",
+  "kind": "WARM",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "अभी थोड़ा व्यस्त हैं, बाद में आराम से बात करते हैं!"
+ },
+ {
+  "id": "hi_warm_1_m",
+  "kind": "WARM",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "अरे, अभी फ़ोन नहीं उठा सकता। थोड़ी देर में कॉल करता हूँ!"
+ },
+ {
+  "id": "hi_warm_2_m",
+  "kind": "WARM",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "अभी थोड़ा व्यस्त हूँ, बाद में आराम से बात करता हूँ!"
+ },
+ {
+  "id": "hi_warm_1_f",
+  "kind": "WARM",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "अरे, अभी फ़ोन नहीं उठा सकती। थोड़ी देर में कॉल करती हूँ!"
+ },
+ {
+  "id": "hi_warm_2_f",
+  "kind": "WARM",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "warm",
+  "needs_time": false,
+  "text": "अभी थोड़ी व्यस्त हूँ, बाद में आराम से बात करती हूँ!"
+ },
+ {
+  "id": "en_missed_sorry_1",
+  "kind": "MISSED_SORRY",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry I missed your call. I'll call you back soon."
+ },
+ {
+  "id": "en_missed_sorry_2",
+  "kind": "MISSED_SORRY",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Just saw your missed call. Will call you shortly."
+ },
+ {
+  "id": "hinglish_missed_sorry_1",
+  "kind": "MISSED_SORRY",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, aapki call miss ho gayi. Jaldi call back karte hain."
+ },
+ {
+  "id": "hinglish_missed_sorry_2",
+  "kind": "MISSED_SORRY",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi aapki missed call dekhi. Thodi der mein baat karte hain."
+ },
+ {
+  "id": "hinglish_missed_sorry_1_m",
+  "kind": "MISSED_SORRY",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, aapki call miss ho gayi. Jaldi call back karta hoon."
+ },
+ {
+  "id": "hinglish_missed_sorry_2_m",
+  "kind": "MISSED_SORRY",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi aapki missed call dekhi. Thodi der mein baat karta hoon."
+ },
+ {
+  "id": "hinglish_missed_sorry_1_f",
+  "kind": "MISSED_SORRY",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, aapki call miss ho gayi. Jaldi call back karti hoon."
+ },
+ {
+  "id": "hinglish_missed_sorry_2_f",
+  "kind": "MISSED_SORRY",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Abhi aapki missed call dekhi. Thodi der mein baat karti hoon."
+ },
+ {
+  "id": "hi_missed_sorry_1",
+  "kind": "MISSED_SORRY",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "माफ़ कीजिए, आपकी कॉल छूट गई। जल्दी कॉल करते हैं।"
+ },
+ {
+  "id": "hi_missed_sorry_2",
+  "kind": "MISSED_SORRY",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी आपकी मिस्ड कॉल देखी। थोड़ी देर में बात करते हैं।"
+ },
+ {
+  "id": "hi_missed_sorry_1_m",
+  "kind": "MISSED_SORRY",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "माफ़ कीजिए, आपकी कॉल छूट गई। जल्दी कॉल करता हूँ।"
+ },
+ {
+  "id": "hi_missed_sorry_2_m",
+  "kind": "MISSED_SORRY",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी आपकी मिस्ड कॉल देखी। थोड़ी देर में बात करता हूँ।"
+ },
+ {
+  "id": "hi_missed_sorry_1_f",
+  "kind": "MISSED_SORRY",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "माफ़ कीजिए, आपकी कॉल छूट गई। जल्दी कॉल करती हूँ।"
+ },
+ {
+  "id": "hi_missed_sorry_2_f",
+  "kind": "MISSED_SORRY",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "अभी आपकी मिस्ड कॉल देखी। थोड़ी देर में बात करती हूँ।"
+ },
+ {
+  "id": "en_missed_late_1",
+  "kind": "MISSED_LATE",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry I missed your call. It's late, so I'll call you tomorrow morning."
+ },
+ {
+  "id": "en_missed_late_2",
+  "kind": "MISSED_LATE",
+  "lang": "en",
+  "gender": "any",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Saw your missed call late at night. Will call you in the morning."
+ },
+ {
+  "id": "hinglish_missed_late_1",
+  "kind": "MISSED_LATE",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, call miss ho gayi. Raat ho gayi hai, kal subah baat karte hain."
+ },
+ {
+  "id": "hinglish_missed_late_2",
+  "kind": "MISSED_LATE",
+  "lang": "hinglish",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Raat ko aapki missed call dekhi. Subah call karte hain."
+ },
+ {
+  "id": "hinglish_missed_late_1_m",
+  "kind": "MISSED_LATE",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, call miss ho gayi. Raat ho gayi hai, kal subah call karunga."
+ },
+ {
+  "id": "hinglish_missed_late_2_m",
+  "kind": "MISSED_LATE",
+  "lang": "hinglish",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Raat ko aapki missed call dekhi. Subah call karunga."
+ },
+ {
+  "id": "hinglish_missed_late_1_f",
+  "kind": "MISSED_LATE",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Sorry, call miss ho gayi. Raat ho gayi hai, kal subah call karungi."
+ },
+ {
+  "id": "hinglish_missed_late_2_f",
+  "kind": "MISSED_LATE",
+  "lang": "hinglish",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "Raat ko aapki missed call dekhi. Subah call karungi."
+ },
+ {
+  "id": "hi_missed_late_1",
+  "kind": "MISSED_LATE",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "माफ़ कीजिए, कॉल छूट गई। रात हो गई है, कल सुबह बात करते हैं।"
+ },
+ {
+  "id": "hi_missed_late_2",
+  "kind": "MISSED_LATE",
+  "lang": "hi",
+  "gender": "neutral",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "रात को आपकी मिस्ड कॉल देखी। सुबह कॉल करते हैं।"
+ },
+ {
+  "id": "hi_missed_late_1_m",
+  "kind": "MISSED_LATE",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "माफ़ कीजिए, कॉल छूट गई। रात हो गई है, कल सुबह कॉल करूँगा।"
+ },
+ {
+  "id": "hi_missed_late_2_m",
+  "kind": "MISSED_LATE",
+  "lang": "hi",
+  "gender": "male",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "रात को आपकी मिस्ड कॉल देखी। सुबह कॉल करूँगा।"
+ },
+ {
+  "id": "hi_missed_late_1_f",
+  "kind": "MISSED_LATE",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "माफ़ कीजिए, कॉल छूट गई। रात हो गई है, कल सुबह कॉल करूँगी।"
+ },
+ {
+  "id": "hi_missed_late_2_f",
+  "kind": "MISSED_LATE",
+  "lang": "hi",
+  "gender": "female",
+  "tone": "neutral",
+  "needs_time": false,
+  "text": "रात को आपकी मिस्ड कॉल देखी। सुबह कॉल करूँगी।"
+ }
+]
