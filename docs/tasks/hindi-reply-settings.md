@@ -34,8 +34,8 @@ Show the Neutral / Male / Female choice only when Hinglish or Hindi is selected.
    - Add `replyGender: ReplyGender = ReplyGender.NEUTRAL` and the reply language to `ReplyContext`
      (`:data:local` already depends on `:core:model`).
    - For Hindi/Hinglish take the texts from `reply_bank.json` (in this folder, ship it as an asset; do not retype it). Each entry has
-     `kind`, `lang`, `gender` (`any` = English, `neutral`, `male`, `female`), `needs_time`, `text`. Keep the English texts and the
-     conditions in `suggest()` as they are. `{time}` is filled by code, 12-hour without AM/PM in Hindi/Hinglish ("4:30").
+     `kind`, `lang`, `gender` (`any` = English, `neutral`, `male`, `female`), `needs_time`, `text`. Keep the
+     conditions in `suggest()` as they are. English texts change only as listed in "Wording change" below. `{time}` is filled by code, 12-hour without AM/PM in Hindi/Hinglish ("4:30").
    - Filter, the same rule as `gender_ok()` in `data/reply_bank.py`:
      `reply.gender == "any" || reply.gender == "neutral" || reply.gender == setting.wire`.
    - Order: with Male or Female chosen, show that form first; use neutral only if it is missing. Never show two forms of the same reply.
@@ -53,12 +53,23 @@ Show the Neutral / Male / Female choice only when Hinglish or Hindi is selected.
 
 `HistoryQuery.kt` needs no change for this setting.
 
+## Wording change (owner decision, 17 Dec 2026)
+The app only knows that a time is busy, not why, so a smart reply must not claim a meeting (it may be a hospital visit or a funeral).
+`reply_bank.json` in this folder already has the new texts. In `SmartReplies.kt` `suggest()`:
+- busy now: "I'm busy until {time}. I'll call you back after."
+- busy soon: "I'm about to get busy. I'll call you back around {time}."
+- several calls: "Saw your calls. Is it urgent? Please text me." ("I'll step out" is removed)
+
+`aiPrompt` must not tell the model it is a meeting either. Do not change texts the user picks or writes: the default quick replies
+and the assistant's "I'm in a meeting" status stay. Whether the assistant's automatic calendar status should also say "busy" is not decided.
+
 ## Tests (write first)
 In `data/local/src/test/kotlin/com/gitdailer/data/local/replies/SmartRepliesTest.kt`:
 - Default: no `karta/karti/raha hoon/rahi hoon/sakta/sakti/करता/करती` in any Hindi/Hinglish reply. Note that "meeting chal rahi hai",
   "lecture chal raha hai" and "baat nahi ho sakti" are neutral: those words agree with the noun, not the speaker.
 - Male never returns a `female` reply, Female never a `male` one, for every kind.
-- English output is the same under all three settings, and all existing tests still pass.
+- English output is the same under all three settings, and all existing tests still pass. Update only the
+  tests that check the old "meeting" or "step out" wording.
 - Settings round trip: an unknown or missing stored value reads as NEUTRAL; export and import keep the choice.
 
 ## Done when

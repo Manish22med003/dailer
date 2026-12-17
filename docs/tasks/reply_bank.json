@@ -6,7 +6,7 @@
   "gender": "any",
   "tone": "neutral",
   "needs_time": true,
-  "text": "I'm in a meeting until {time}. I'll call you back after."
+  "text": "I'm busy until {time}. I'll call you back after."
  },
  {
   "id": "en_meeting_2",
@@ -15,7 +15,7 @@
   "gender": "any",
   "tone": "neutral",
   "needs_time": true,
-  "text": "In a meeting till {time}. Will call you right after."
+  "text": "Busy till {time}. Will call you right after."
  },
  {
   "id": "hinglish_meeting_1",
@@ -24,7 +24,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": true,
-  "text": "{time} tak meeting hai. Uske baad baat karte hain."
+  "text": "{time} tak busy hain. Uske baad baat karte hain."
  },
  {
   "id": "hinglish_meeting_2",
@@ -33,7 +33,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Abhi meeting chal rahi hai, {time} ke baad call karte hain."
+  "text": "Abhi busy hain, {time} ke baad call karte hain."
  },
  {
   "id": "hinglish_meeting_1_m",
@@ -42,7 +42,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": true,
-  "text": "{time} tak meeting mein hoon. Uske baad call karta hoon."
+  "text": "{time} tak busy hoon. Uske baad call karta hoon."
  },
  {
   "id": "hinglish_meeting_2_m",
@@ -51,7 +51,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Abhi meeting chal rahi hai, {time} ke baad call karta hoon."
+  "text": "Abhi busy hoon, {time} ke baad call karta hoon."
  },
  {
   "id": "hinglish_meeting_1_f",
@@ -60,7 +60,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": true,
-  "text": "{time} tak meeting mein hoon. Uske baad call karti hoon."
+  "text": "{time} tak busy hoon. Uske baad call karti hoon."
  },
  {
   "id": "hinglish_meeting_2_f",
@@ -69,7 +69,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Abhi meeting chal rahi hai, {time} ke baad call karti hoon."
+  "text": "Abhi busy hoon, {time} ke baad call karti hoon."
  },
  {
   "id": "hi_meeting_1",
@@ -78,7 +78,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": true,
-  "text": "{time} तक मीटिंग है। उसके बाद बात करते हैं।"
+  "text": "{time} तक व्यस्त हैं। उसके बाद बात करते हैं।"
  },
  {
   "id": "hi_meeting_2",
@@ -87,7 +87,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": true,
-  "text": "अभी मीटिंग चल रही है, {time} के बाद बात करते हैं।"
+  "text": "अभी व्यस्त हैं, {time} के बाद बात करते हैं।"
  },
  {
   "id": "hi_meeting_1_m",
@@ -96,7 +96,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": true,
-  "text": "{time} तक मीटिंग में हूँ। उसके बाद कॉल करता हूँ।"
+  "text": "{time} तक व्यस्त हूँ। उसके बाद कॉल करता हूँ।"
  },
  {
   "id": "hi_meeting_2_m",
@@ -105,7 +105,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": true,
-  "text": "अभी मीटिंग चल रही है, {time} के बाद बात करता हूँ।"
+  "text": "अभी व्यस्त हूँ, {time} के बाद बात करता हूँ।"
  },
  {
   "id": "hi_meeting_1_f",
@@ -114,7 +114,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": true,
-  "text": "{time} तक मीटिंग में हूँ। उसके बाद कॉल करती हूँ।"
+  "text": "{time} तक व्यस्त हूँ। उसके बाद कॉल करती हूँ।"
  },
  {
   "id": "hi_meeting_2_f",
@@ -123,7 +123,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": true,
-  "text": "अभी मीटिंग चल रही है, {time} के बाद बात करती हूँ।"
+  "text": "अभी व्यस्त हूँ, {time} के बाद बात करती हूँ।"
  },
  {
   "id": "en_soon_meeting_1",
@@ -132,7 +132,7 @@
   "gender": "any",
   "tone": "neutral",
   "needs_time": true,
-  "text": "About to go into a meeting. I'll call you back around {time}."
+  "text": "I'm about to get busy. I'll call you back around {time}."
  },
  {
   "id": "en_soon_meeting_2",
@@ -141,7 +141,7 @@
   "gender": "any",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Heading into a meeting now. Can we talk around {time}?"
+  "text": "I'll be busy in a few minutes. Can we talk around {time}?"
  },
  {
   "id": "hinglish_soon_meeting_1",
@@ -150,7 +150,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Bas meeting shuru hone wali hai. {time} ke aas-paas baat karte hain."
+  "text": "Thodi der mein busy ho jaayenge. {time} ke aas-paas baat karte hain."
  },
  {
   "id": "hinglish_soon_meeting_2",
@@ -159,7 +159,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Meeting mein ja rahe hain, {time} ke baad call karte hain."
+  "text": "Abhi ek kaam mein lagna hai, {time} ke baad call karte hain."
  },
  {
   "id": "hinglish_soon_meeting_1_m",
@@ -168,7 +168,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Bas meeting shuru hone wali hai. {time} ke aas-paas call karta hoon."
+  "text": "Thodi der mein busy ho jaunga. {time} ke aas-paas call karta hoon."
  },
  {
   "id": "hinglish_soon_meeting_2_m",
@@ -177,7 +177,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Meeting mein ja raha hoon, {time} ke baad call karta hoon."
+  "text": "Abhi ek kaam mein lagna hai, {time} ke baad call karta hoon."
  },
  {
   "id": "hinglish_soon_meeting_1_f",
@@ -186,7 +186,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Bas meeting shuru hone wali hai. {time} ke aas-paas call karti hoon."
+  "text": "Thodi der mein busy ho jaungi. {time} ke aas-paas call karti hoon."
  },
  {
   "id": "hinglish_soon_meeting_2_f",
@@ -195,7 +195,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": true,
-  "text": "Meeting mein ja rahi hoon, {time} ke baad call karti hoon."
+  "text": "Abhi ek kaam mein lagna hai, {time} ke baad call karti hoon."
  },
  {
   "id": "hi_soon_meeting_1",
@@ -204,7 +204,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": true,
-  "text": "मीटिंग शुरू होने वाली है। {time} के आसपास बात करते हैं।"
+  "text": "थोड़ी देर में व्यस्त हो जाएँगे। {time} के आसपास बात करते हैं।"
  },
  {
   "id": "hi_soon_meeting_2",
@@ -213,7 +213,7 @@
   "gender": "neutral",
   "tone": "neutral",
   "needs_time": true,
-  "text": "अभी मीटिंग में जाना है, {time} के बाद बात करते हैं।"
+  "text": "अभी एक काम में लगना है, {time} के बाद बात करते हैं।"
  },
  {
   "id": "hi_soon_meeting_1_m",
@@ -222,7 +222,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": true,
-  "text": "मीटिंग शुरू होने वाली है। {time} के आसपास बात करता हूँ।"
+  "text": "थोड़ी देर में व्यस्त हो जाऊँगा। {time} के आसपास बात करता हूँ।"
  },
  {
   "id": "hi_soon_meeting_2_m",
@@ -231,7 +231,7 @@
   "gender": "male",
   "tone": "neutral",
   "needs_time": true,
-  "text": "अभी मीटिंग में जा रहा हूँ, {time} के बाद बात करता हूँ।"
+  "text": "अभी एक काम में लगना है, {time} के बाद बात करता हूँ।"
  },
  {
   "id": "hi_soon_meeting_1_f",
@@ -240,7 +240,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": true,
-  "text": "मीटिंग शुरू होने वाली है। {time} के आसपास बात करती हूँ।"
+  "text": "थोड़ी देर में व्यस्त हो जाऊँगी। {time} के आसपास बात करती हूँ।"
  },
  {
   "id": "hi_soon_meeting_2_f",
@@ -249,7 +249,7 @@
   "gender": "female",
   "tone": "neutral",
   "needs_time": true,
-  "text": "अभी मीटिंग में जा रही हूँ, {time} के बाद बात करती हूँ।"
+  "text": "अभी एक काम में लगना है, {time} के बाद बात करती हूँ।"
  },
  {
   "id": "en_late_1",
@@ -384,7 +384,7 @@
   "gender": "any",
   "tone": "neutral",
   "needs_time": false,
-  "text": "Saw your calls. Is it urgent? Text me and I'll step out."
+  "text": "Saw your calls. Is it urgent? Please text me."
  },
  {
   "id": "en_urgent_2",
