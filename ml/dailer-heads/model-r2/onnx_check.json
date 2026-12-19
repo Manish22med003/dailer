@@ -1,0 +1,135 @@
+{
+ "checked_on": 3041,
+ "trained": {
+  "history_exact": 0.9073,
+  "intent": 0.9534,
+  "pair": 0.9327,
+  "pair_macro_f1": 0.9292,
+  "shown": 0.9267,
+  "score": 0.9222,
+  "pooled": {
+   "history_exact": 0.9632,
+   "pair": 0.9545,
+   "shown": 0.9529
+  },
+  "parts": {
+   "tune": {
+    "history_exact": 0.9746,
+    "history_low": 0.9657,
+    "intent": 0.9734,
+    "history_by_lang": {
+     "en": 0.9733,
+     "hi": 0.9876,
+     "hinglish": 0.961
+    },
+    "pair": 0.9575,
+    "pair_macro_f1": 0.9508,
+    "pair_by_lang": {
+     "en": 0.9685,
+     "hi": 0.9576,
+     "hinglish": 0.9467
+    },
+    "shown": 0.985,
+    "n": [
+     1615,
+     1200,
+     200
+    ],
+    "score": 0.9724
+   },
+   "tune-natural": {
+    "history_exact": 0.84,
+    "history_low": 0.773,
+    "intent": 0.9333,
+    "history_by_lang": {
+     "en": 0.92,
+     "hi": 0.82,
+     "hinglish": 0.78
+    },
+    "pair": 0.9079,
+    "pair_macro_f1": 0.9077,
+    "pair_by_lang": {
+     "en": 0.92,
+     "hi": 0.8846,
+     "hinglish": 0.92
+    },
+    "shown": 0.8684,
+    "n": [
+     150,
+     76,
+     76
+    ],
+    "score": 0.8721
+   }
+  }
+ },
+ "int8": {
+  "history_exact": 0.904,
+  "intent": 0.9466,
+  "pair": 0.9294,
+  "pair_macro_f1": 0.9187,
+  "shown": 0.9135,
+  "score": 0.9156,
+  "pooled": {
+   "history_exact": 0.9626,
+   "pair": 0.9482,
+   "shown": 0.9457
+  },
+  "parts": {
+   "tune": {
+    "history_exact": 0.9746,
+    "history_low": 0.9657,
+    "intent": 0.9666,
+    "history_by_lang": {
+     "en": 0.9751,
+     "hi": 0.9806,
+     "hinglish": 0.9671
+    },
+    "pair": 0.9508,
+    "pair_macro_f1": 0.9429,
+    "pair_by_lang": {
+     "en": 0.9601,
+     "hi": 0.9449,
+     "hinglish": 0.9447
+    },
+    "shown": 0.985,
+    "n": [
+     1615,
+     1200,
+     200
+    ],
+    "score": 0.9701
+   },
+   "tune-natural": {
+    "history_exact": 0.8333,
+    "history_low": 0.7655,
+    "intent": 0.9267,
+    "history_by_lang": {
+     "en": 0.94,
+     "hi": 0.84,
+     "hinglish": 0.72
+    },
+    "pair": 0.9079,
+    "pair_macro_f1": 0.8945,
+    "pair_by_lang": {
+     "en": 0.96,
+     "hi": 0.8846,
+     "hinglish": 0.88
+    },
+    "shown": 0.8421,
+    "n": [
+     150,
+     76,
+     76
+    ],
+    "score": 0.8611
+   }
+  },
+  "same_answer": 0.9724,
+  "bytes": 18868185,
+  "passed": true
+ },
+ "kept": "int8",
+ "file": "model_int8.onnx",
+ "bytes": 18868185
+}

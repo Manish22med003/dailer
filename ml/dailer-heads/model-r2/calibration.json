@@ -1,0 +1,37 @@
+{
+ "file": "model_int8.onnx",
+ "set_on": "tune.clean.jsonl (generated) and tune-natural.clean.jsonl (written, not trained on): the target holds on both",
+ "history": {
+  "temperature": 1.379,
+  "target": 0.95,
+  "threshold": 0.9236,
+  "answered": 0.7562,
+  "answered_right": {
+   "right": 969,
+   "n": 976,
+   "rate": 0.9928,
+   "wilson_low": 0.9853
+  },
+  "answered_right_natural": {
+   "right": 60,
+   "n": 63,
+   "rate": 0.9524,
+   "wilson_low": 0.8691
+  },
+  "answered_natural": 0.4406,
+  "calibration_error": 0.038,
+  "real_questions_turned_away": {
+   "right": 5,
+   "n": 1363,
+   "rate": 0.0037,
+   "wilson_low": 0.0016
+  }
+ },
+ "reply": {
+  "temperature": 1.612,
+  "target": 0.9,
+  "threshold": null,
+  "note": "no threshold reaches the target: keep the rules",
+  "calibration_error": 0.0325
+ }
+}
