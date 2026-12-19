@@ -47,6 +47,7 @@ class InCallViewModel @Inject constructor(
     private val scamSignals: com.gitdailer.data.local.ScamSignalsRepository,
     private val sharedSpam: com.gitdailer.data.local.SharedSpamRepository,
     private val remindersRepo: com.gitdailer.data.local.RemindersRepository,
+    private val ownerStatus: com.gitdailer.data.local.replies.ReplyStatusSource,
 ) : ViewModel() {
     val smartSettings: StateFlow<com.gitdailer.core.model.SmartSettings> =
         settings.smart.stateIn(viewModelScope, SharingStarted.Eagerly, com.gitdailer.core.model.SmartSettings())
@@ -152,10 +153,17 @@ class InCallViewModel @Inject constructor(
                         numbers.isSameNumber(e.number, c.number, sims.regionIso(null))
                 }
             }.getOrDefault(0)
+            // Read from the store here: smartSettings.value may still be the default just after a cold start.
+            val smart = runCatching { settings.smartNow() }.getOrDefault(com.gitdailer.core.model.SmartSettings())
+            // "Right now I'm..." from the call assistant (kept on the phone, also read while the assistant is off).
+            val status = runCatching { ownerStatus.replyStatus() }.getOrDefault(com.gitdailer.data.local.replies.ReplyStatus.NONE)
             val ctx = com.gitdailer.data.local.replies.ReplyContext(
                 now = java.time.ZonedDateTime.now(), events = calendar.around(now), recentAttempts = attempts, isContact = c.lookupKey != null,
+                replyLanguage = smart.replyLanguage, replyGender = smart.replyGender, status = status,
             )
-            val rules = com.gitdailer.data.local.replies.SmartReplies.suggest(ctx)
+            val bank = if (smart.replyLanguage == com.gitdailer.core.model.ReplyLanguage.ENGLISH) com.gitdailer.data.local.replies.ReplyBank.EMPTY
+                else com.gitdailer.data.local.replies.ReplyBank.load(context.assets)
+            val rules = com.gitdailer.data.local.replies.SmartReplies.suggest(ctx, bank)
             _smart.value = rules
             // Optional extra from the on-device model. Rule replies are already showing, so nothing waits on it;
             // it is added when ready (started at ring time, so usually before the sheet is opened).

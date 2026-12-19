@@ -32,6 +32,8 @@ import com.gitdailer.core.designsystem.component.SettingsNavRow
 import com.gitdailer.core.designsystem.component.SettingsToggleRow
 import com.gitdailer.core.designsystem.icon.DialerIcons
 import com.gitdailer.core.model.FamilyUnknown
+import com.gitdailer.core.model.ReplyGender
+import com.gitdailer.core.model.ReplyLanguage
 import com.gitdailer.core.model.SmartSettings
 import com.gitdailer.data.preferences.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -90,6 +92,22 @@ internal fun SafetyPage(onBack: () -> Unit) {
                 SettingsToggleRow(stringResource(R.string.safety_busy_replies), s.busyReplies, { on -> if (on) gated { vm.update { it.copy(busyReplies = true) } } else vm.update { it.copy(busyReplies = false) } },
                     icon = DialerIcons.Message, iconTint = SettingsBlue, subtitle = stringResource(R.string.safety_busy_replies_sub) + " " + proLine)
             }
+        }
+        // Smart replies: the user picks the language and how they sound in Hindi; never guessed. Not Pro-gated.
+        item {
+            Segmented(
+                stringResource(R.string.safety_reply_language),
+                listOf(stringResource(R.string.safety_reply_language_english), stringResource(R.string.safety_reply_language_hinglish), stringResource(R.string.safety_reply_language_hindi)),
+                s.replyLanguage.ordinal,
+            ) { i -> vm.update { it.copy(replyLanguage = ReplyLanguage.entries[i]) } }
+        }
+        if (s.replyLanguage != ReplyLanguage.ENGLISH) item {
+            Segmented(
+                stringResource(R.string.safety_reply_gender),
+                listOf(stringResource(R.string.safety_reply_gender_neutral), stringResource(R.string.safety_reply_gender_male), stringResource(R.string.safety_reply_gender_female)),
+                s.replyGender.ordinal,
+            ) { i -> vm.update { it.copy(replyGender = ReplyGender.entries[i]) } }
+            Footnote(stringResource(R.string.safety_reply_gender_foot))
         }
         item { SectionHeader(stringResource(R.string.safety_status_section)) }
         item {

@@ -45,7 +45,7 @@ data class AssistantSettings(
     /** Numbers always put through, and numbers marked spam (also on the phone's block list). */
     val vip: Set<String> = emptySet(),
     val spam: Set<String> = emptySet(),
-    /** "Follow my calendar": in a meeting while a busy calendar event is on (times only, never titles). */
+    /** "Follow my calendar": busy while a busy calendar event is on (times only, never titles). */
     val followCalendar: Boolean = false,
 ) {
     fun busySims(): Set<String> = confirmed.filter { it.endsWith("|" + ForwardType.BUSY.name) }.map { it.substringBefore('|') }.toSet()
@@ -76,7 +76,7 @@ class AssistantRepository @Inject constructor(
     private val calendar: com.gitdailer.data.local.replies.CalendarBusyReader,
     private val appSettings: com.gitdailer.data.preferences.SettingsRepository,
     private val scheduled: dagger.Lazy<ScheduledCallsRepository>,
-) : AssistantRoutingSource, com.gitdailer.core.common.CallerContextSource {
+) : AssistantRoutingSource, com.gitdailer.core.common.CallerContextSource, com.gitdailer.data.local.replies.ReplyStatusSource {
     private object K {
         val enabled = booleanPreferencesKey("enabled")
         val number = stringPreferencesKey("number")
@@ -111,6 +111,8 @@ class AssistantRepository @Inject constructor(
         val bookingInfo = stringPreferencesKey("booking_info")
         /** Set while the calendar put the status on; holds the user's own status to restore ("wire|backOn"). */
         val calendarRestore = stringPreferencesKey("calendar_restore")
+        /** The owner picked a "Right now I'm..." status themselves at least once (the setup saves the default without asking). */
+        val availabilityChosen = booleanPreferencesKey("availability_chosen")
     }
 
     /** True once the guided setup was finished; until then the Call assistant page shows the setup. */
@@ -140,10 +142,11 @@ class AssistantRepository @Inject constructor(
     }
 
     /** Saves the user's details on the phone, then tells the server (best effort; 404 is ignored). False if the name is missing. */
-    suspend fun saveProfile(profile: AssistantProfile): Boolean {
+    suspend fun saveProfile(profile: AssistantProfile, statusChosen: Boolean = false): Boolean {
         if (!profile.isValid) return false
         val p = profile.cleaned()
         store.edit {
+            if (statusChosen) it[K.availabilityChosen] = true
             it[K.ownerName] = p.ownerName; it[K.businessName] = p.businessName
             it[K.ownerNote] = p.ownerNote; it[K.voice] = p.voice.wire
             it[K.availability] = p.availability.wire; it[K.backOn] = p.backOn; it[K.shareable] = p.shareableInfo
@@ -152,6 +155,16 @@ class AssistantRepository @Inject constructor(
         }
         withContext(Dispatchers.IO) { AssistantClient.putProfile(token(), p.toJson()) }
         return true
+    }
+
+    /**
+     * For the smart replies on the incoming screen: the "Right now I'm..." status as it is now, including one the
+     * phone put on by itself (driving, busy, sleeping), which the 30-minute check takes off again. Read from the
+     * phone, so it also works while the assistant is off. Calendar titles are never read.
+     */
+    override suspend fun replyStatus(): com.gitdailer.data.local.replies.ReplyStatus {
+        val p = store.data.first()
+        return replyStatusFor(p[K.availability], p[K.availabilityChosen] ?: false)
     }
 
     fun hasCalendarPermission() = calendar.hasPermission()
@@ -163,7 +176,7 @@ class AssistantRepository @Inject constructor(
 
     /**
      * Puts an automatic status on and the user's own status back afterwards: "Driving" (car mode or car
-     * Bluetooth), "In a meeting, back after 3:30 PM" (calendar) or "Sleeping" (sleep hours / night-time Do Not
+     * Bluetooth), "Busy right now, back after 3:30 PM" (calendar) or "Sleeping" (sleep hours / night-time Do Not
      * Disturb), each only if switched on. Runs when the assistant page opens, with the 30-minute sync and when a
      * Bluetooth device connects. The name is kept from 1.2 (calendar only).
      */
@@ -438,4 +451,5 @@ data class OutboundRequest(
 abstract class AssistantModule {
     @dagger.Binds abstract fun routing(repo: AssistantRepository): AssistantRoutingSource
     @dagger.Binds abstract fun callerContext(repo: AssistantRepository): com.gitdailer.core.common.CallerContextSource
+    @dagger.Binds abstract fun replyStatus(repo: AssistantRepository): com.gitdailer.data.local.replies.ReplyStatusSource
 }

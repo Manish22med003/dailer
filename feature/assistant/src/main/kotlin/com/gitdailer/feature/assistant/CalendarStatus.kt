@@ -7,7 +7,7 @@ import java.util.Locale
 
 /**
  * "Follow my calendar": while a busy (not all-day) calendar event is on, the assistant tells callers
- * you're in a meeting and when you're free. Only event times are read, never titles. Pure, so it is tested.
+ * you're busy and when you're free ("Busy right now, back after 3:30 PM"). Only event times are read, never titles. Pure, so it is tested.
  */
 object CalendarStatus {
     /** One busy calendar block. */

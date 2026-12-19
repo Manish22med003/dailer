@@ -18,7 +18,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * The status the phone puts on by itself: driving, in a meeting (calendar) or sleeping, in that order.
+ * The status the phone puts on by itself: driving, busy (calendar) or sleeping, in that order. The calendar only
+ * shows that a time is busy, not why, so it says "Busy", never "In a meeting" (owner decision, 17 Dec 2026).
  * Pure, so the rules are tested. Nothing is put on unless the user switched that signal on.
  */
 object AutoStatus {
@@ -33,7 +34,7 @@ object AutoStatus {
 
     fun pick(driving: Boolean, meetingUntil: Long?, sleeping: Boolean, sleepEnd: Int, now: Long, zone: ZoneId = ZoneId.systemDefault()): Pick? = when {
         driving -> Pick(Availability.DRIVING, "")
-        meetingUntil != null -> Pick(Availability.IN_MEETING, CalendarStatus.backOnText(meetingUntil, now, zone))
+        meetingUntil != null -> Pick(Availability.BUSY, CalendarStatus.backOnText(meetingUntil, now, zone))
         sleeping -> Pick(Availability.SLEEPING, "after " + DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
             .format(Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atTime(sleepEnd / 60, sleepEnd % 60)))
         else -> null

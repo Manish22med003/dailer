@@ -28,7 +28,8 @@ class AutoStatusTest {
 
     @Test fun drivingBeatsMeetingBeatsSleeping() {
         assertEquals(Availability.DRIVING, AutoStatus.pick(true, now + 3_600_000, true, 7 * 60, now, zone)?.availability)
-        assertEquals(Availability.IN_MEETING, AutoStatus.pick(false, now + 3_600_000, true, 7 * 60, now, zone)?.availability)
+        // Owner decision (17 Dec 2026): the calendar status says busy, not "in a meeting".
+        assertEquals(Availability.BUSY, AutoStatus.pick(false, now + 3_600_000, true, 7 * 60, now, zone)?.availability)
         val s = AutoStatus.pick(false, null, true, 7 * 60, now, zone)
         assertEquals(Availability.SLEEPING, s?.availability)
         assertEquals("after 7:00 AM", s?.backOn)

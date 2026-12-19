@@ -1,5 +1,6 @@
 package com.gitdailer.feature.assistant
 
+import com.gitdailer.data.local.replies.ReplyStatus
 import org.json.JSONObject
 
 /** Which voice the user's AI assistant speaks with: the user's own gender. The server binds the user's number to the matching agent. */
@@ -10,9 +11,33 @@ enum class AssistantVoice(val wire: String) { FEMALE("female"), MALE("male");
 /** "Right now I'm…": what the assistant tells callers, in general words only. Wire values match the Sarvam agent's `availability`. */
 enum class Availability(val wire: String) {
     UNAVAILABLE("unavailable"), BUSY("busy"), IN_MEETING("in_meeting"), DRIVING("driving"), OUT_OF_OFFICE("out_of_office"),
-    ON_HOLIDAY("on_holiday"), TRAVELLING("travelling"), UNWELL("unwell"), SLEEPING("sleeping");
+    ON_HOLIDAY("on_holiday"), TRAVELLING("travelling"), UNWELL("unwell"), SLEEPING("sleeping"),
+    // Added for the smart replies (17 Dec 2026). An old app reads an unknown name as UNAVAILABLE.
+    AT_HOSPITAL("at_hospital"), IN_PRAYER("in_prayer"), IN_CLASS("in_class");
     companion object { fun from(wire: String?): Availability = entries.firstOrNull { it.wire == wire } ?: UNAVAILABLE }
+
+    /**
+     * The smart-reply status for this choice, straight from the choice (no text is read). General statuses are
+     * "unknown" (no promise of "soon" or of a fixed time); the default that was never [chosen] is "none".
+     */
+    fun replyStatus(chosen: Boolean): ReplyStatus = when (this) {
+        DRIVING -> ReplyStatus.DRIVING
+        TRAVELLING -> ReplyStatus.TRAVEL
+        SLEEPING -> ReplyStatus.ASLEEP
+        AT_HOSPITAL -> ReplyStatus.HOSPITAL
+        IN_PRAYER -> ReplyStatus.PRAYER
+        IN_CLASS -> ReplyStatus.CLASS
+        UNAVAILABLE -> if (chosen) ReplyStatus.UNKNOWN else ReplyStatus.NONE
+        BUSY, IN_MEETING, OUT_OF_OFFICE, ON_HOLIDAY, UNWELL -> ReplyStatus.UNKNOWN
+    }
 }
+
+/**
+ * The smart-reply status from the stored "Right now I'm..." wire name. Nothing stored = "none". The default
+ * ("unavailable") counts only when the owner picked it ([chosen]): the setup saves it without asking.
+ */
+fun replyStatusFor(wire: String?, chosen: Boolean): ReplyStatus =
+    if (wire == null) ReplyStatus.NONE else Availability.from(wire).replyStatus(chosen)
 
 /**
  * What the user tells their assistant about themselves. Pure, so it is tested.

@@ -122,7 +122,7 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
         MinutesView.of(config)?.let { mv -> item { MinutesCard(mv, onBuy = onOpenPlans) } }
         AssistantStatus.banner(config?.status)?.let { b -> item { StatusBannerCard(b, onBuy = onOpenPlans, onFixPayment = { openPlaySubscriptions(context) }) } }
         // 2. "Right now I'm…": one tap updates what callers hear.
-        item { QuickStatus(s.profile) { a -> vm.saveProfile(s.profile.copy(availability = a)) {} } }
+        item { QuickStatus(s.profile) { a -> vm.saveProfile(s.profile.copy(availability = a), statusChosen = true) {} } }
         // 3. Big tiles for the things people actually do.
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -714,6 +714,9 @@ internal fun availabilityLabel(a: Availability): Int = when (a) {
     Availability.TRAVELLING -> R.string.assistant_av_travelling
     Availability.UNWELL -> R.string.assistant_av_unwell
     Availability.SLEEPING -> R.string.assistant_av_sleeping
+    Availability.AT_HOSPITAL -> R.string.assistant_av_hospital
+    Availability.IN_PRAYER -> R.string.assistant_av_prayer
+    Availability.IN_CLASS -> R.string.assistant_av_class
 }
 
 internal fun purposeLabel(p: OutboundRequest.Purpose): Int = when (p) {

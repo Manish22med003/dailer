@@ -49,6 +49,7 @@ class InsightsViewModel @Inject constructor(
     private val contacts: ContactsRepository,
     private val ai: OnDeviceAi,
     reminders: RemindersRepository,
+    private val settings: com.gitdailer.data.preferences.SettingsRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow(InsightsUiState())
     val state: StateFlow<InsightsUiState> = _state
@@ -98,7 +99,11 @@ class InsightsViewModel @Inject constructor(
     fun draftMissed(p: InsightPerson, done: (String) -> Unit) = viewModelScope.launch {
         val name = p.contact?.displayName
         val out = if (runCatching { ai.refresh().active != null }.getOrDefault(false))
-            AiSummaries.clean(ai.complete(com.gitdailer.data.calllog.stats.AiWriter.missedCallPrompt(name), timeoutMs = 8_000), max = 200) else null
+            runCatching { settings.smartNow() }.getOrNull().let { smart ->
+                val prompt = if (smart == null) com.gitdailer.data.calllog.stats.AiWriter.missedCallPrompt(name)
+                    else com.gitdailer.data.calllog.stats.AiWriter.missedCallPrompt(name, smart.replyLanguage, smart.replyGender)
+                AiSummaries.clean(ai.complete(prompt, timeoutMs = 8_000), max = 200)
+            } else null
         done(out ?: com.gitdailer.data.calllog.stats.AiWriter.missedCall(name))
     }
 

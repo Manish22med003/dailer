@@ -423,6 +423,15 @@
     <string name="safety_why_card_sub">Shows your assistant\'s last note, a call-back you promised and the last call\'s topic while it rings.</string>
     <string name="safety_busy_replies">Busy replies remind me</string>
     <string name="safety_busy_replies_sub">When a decline message promises a call back, a reminder is set. Opens in Kove when it is installed.</string>
+    <string name="safety_reply_language">Reply language</string>
+    <string name="safety_reply_language_english">English</string>
+    <string name="safety_reply_language_hinglish">Hinglish</string>
+    <string name="safety_reply_language_hindi">Hindi</string>
+    <string name="safety_reply_gender">How should replies in Hindi sound?</string>
+    <string name="safety_reply_gender_neutral">Neutral</string>
+    <string name="safety_reply_gender_male">Male</string>
+    <string name="safety_reply_gender_female">Female</string>
+    <string name="safety_reply_gender_foot">Neutral: baat karte hain. Male: baat karta hoon. Female: baat karti hoon.</string>
     <string name="safety_status_section">Assistant status</string>
     <string name="safety_auto_driving">Driving</string>
     <string name="safety_auto_driving_sub">Tell callers you\'re driving while the phone is in car mode or on car Bluetooth.</string>

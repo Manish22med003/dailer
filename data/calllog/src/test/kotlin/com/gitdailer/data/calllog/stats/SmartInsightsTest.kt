@@ -85,3 +85,17 @@ class AiWriterTest {
         assertThat(AiWriter.translatePrompt("कल फोन करना", toHindi = true)).contains("into Hindi")
     }
 }
+
+class AiWriterReplyLanguageTest {
+    @Test fun englishPromptUnchanged() {
+        val p = AiWriter.missedCallPrompt("Asha Rao")
+        assertThat(p).isEqualTo(AiWriter.missedCallPrompt("Asha Rao", com.gitdailer.core.model.ReplyLanguage.ENGLISH, com.gitdailer.core.model.ReplyGender.FEMALE))
+        assertThat(p).doesNotContain("Hinglish")
+    }
+
+    @Test fun hindiPromptSaysWhichFormTheSpeakerUses() {
+        val p = AiWriter.missedCallPrompt("Asha", com.gitdailer.core.model.ReplyLanguage.HINGLISH, com.gitdailer.core.model.ReplyGender.MALE)
+        assertThat(p).contains("Hinglish")
+        assertThat(p).contains("karta hoon")
+    }
+}
