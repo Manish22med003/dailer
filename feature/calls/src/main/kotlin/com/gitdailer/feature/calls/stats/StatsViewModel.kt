@@ -76,6 +76,7 @@ class StatsViewModel @Inject constructor(
     private val sims: SimRepository,
     private val sources: CallSourceResolver,
     private val ai: OnDeviceAi,
+    private val heads: com.gitdailer.core.ai.heads.HeadsModel,
 ) : ViewModel() {
     private val _state = MutableStateFlow(StatsUiState(firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek))
     val state: StateFlow<StatsUiState> = _state.asStateFlow()
@@ -127,7 +128,11 @@ class StatsViewModel @Inject constructor(
             val names = calls.asSequence().filter { it.key.isNotEmpty() }.map { it.label }.distinct().toList()
             var query = HistoryQueryParser.parse(text, names)
             var usedAi = false
-            if (!query.confident) {
+            // Rules first; then Git Dailer's own model, only above its calibrated threshold; then a generative engine.
+            if (!query.confident && ai.status.value.enabled) {
+                heads.ask(text, names)?.takeIf { it.confident }?.result?.query?.toHistoryQuery()?.let { query = it; usedAi = true }
+            }
+            if (!query.confident && !usedAi) {
                 ai.complete(HistoryQueryParser.aiPrompt(text), timeoutMs = 6_000)
                     ?.let { HistoryQueryParser.fromAiJson(it, names) }
                     ?.let { query = it; usedAi = true }

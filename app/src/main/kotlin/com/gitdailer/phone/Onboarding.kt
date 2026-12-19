@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,7 +56,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.gitdailer.core.ai.ModelDownloadState
 import com.gitdailer.core.common.SignInResult
 import com.gitdailer.core.designsystem.component.PillButton
 import com.gitdailer.core.designsystem.component.PillStyle
@@ -66,11 +64,11 @@ import com.gitdailer.core.designsystem.theme.DialerTheme
 import com.gitdailer.data.local.AppCallLinks
 
 /** The guided setup's pages, in order. Every page can be skipped; nothing here is needed to make calls. */
-private enum class SetupPage { WELCOME, ROLE, PERMISSIONS, APP_CALLS, SIGN_IN, AI, DONE }
+private enum class SetupPage { WELCOME, ROLE, PERMISSIONS, APP_CALLS, SIGN_IN, DONE }
 
 /**
  * First run (1.4): a short guided setup, one thing per page: default phone app, access, calls from other
- * apps, Google sign-in and the on-device AI download. Each page explains why, can be skipped, and moves on
+ * apps and Google sign-in (Git Dailer AI is offered in Settings → Smart features). Each page explains why, can be skipped, and moves on
  * by itself once its step is done. The app then runs in a degraded mode where each screen explains what is missing.
  */
 @Composable
@@ -85,7 +83,6 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
 
     val roleHeld by vm.roleHeld.collectAsStateWithLifecycle()
     val account by vm.account.collectAsStateWithLifecycle()
-    val download by vm.aiDownload.collectAsStateWithLifecycle()
     var permsAsked by rememberSaveable { mutableStateOf(false) }
     var permsGranted by rememberSaveable { mutableStateOf(false) }
     var appCallsOn by rememberSaveable { mutableStateOf(false) }
@@ -197,26 +194,6 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                         Body(account?.let { stringResource(R.string.ob_signin_done, it.email) } ?: stringResource(R.string.ob_signin_body))
                         signInError?.let { Spacer(Modifier.height(8.dp)); Text(stringResource(it), style = DialerTheme.typography.callout, color = colors.warning, textAlign = TextAlign.Center) }
                     }
-                    SetupPage.AI -> {
-                        val installed = download == ModelDownloadState.Done || vm.aiInstalled()
-                        Hero(DialerIcons.Sparkle, installed)
-                        Title(stringResource(R.string.ob_ai_title))
-                        Body(stringResource(R.string.ob_ai_body))
-                        Spacer(Modifier.height(16.dp))
-                        when (val d = download) {
-                            is ModelDownloadState.Downloading -> {
-                                val pct = if (d.total > 0) (d.bytes * 100 / d.total).toInt().coerceIn(0, 100) else 0
-                                LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth().clip(CircleShape))
-                                Spacer(Modifier.height(8.dp))
-                                Body(stringResource(if (d.waitingForNetwork) R.string.ob_ai_waiting else R.string.ob_ai_downloading, pct))
-                            }
-                            ModelDownloadState.Installing -> Body(stringResource(R.string.ob_ai_installing))
-                            ModelDownloadState.Failed -> Text(stringResource(R.string.ob_ai_failed), style = DialerTheme.typography.callout, color = colors.warning, textAlign = TextAlign.Center)
-                            else -> if (installed) Body(stringResource(R.string.ob_ai_ready))
-                        }
-                        if (!installed && vm.aiNeedsSignIn()) Text(stringResource(R.string.ob_ai_signin_first), style = DialerTheme.typography.footnote,
-                            color = colors.textSecondary, textAlign = TextAlign.Center)
-                    }
                     SetupPage.DONE -> {
                         Hero(DialerIcons.Verified, true)
                         Title(stringResource(R.string.ob_done_title))
@@ -226,7 +203,6 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                         Check(stringResource(R.string.onboarding_perm_title), permsGranted)
                         Check(stringResource(R.string.ob_appcalls_title), appCallsOn)
                         Check(stringResource(R.string.ob_signin_title), account != null)
-                        Check(stringResource(R.string.ob_ai_title), download == ModelDownloadState.Done || vm.aiInstalled() || download is ModelDownloadState.Downloading)
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.ob_done_later), style = DialerTheme.typography.footnote, color = colors.textSecondary, textAlign = TextAlign.Center)
                     }
@@ -268,22 +244,6 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                     secondary = if (account == null) notNow else null, onSecondary = { next() },
                     icon = if (account == null) DialerIcons.Person else null,
                 )
-                SetupPage.AI -> {
-                    val installed = download == ModelDownloadState.Done || vm.aiInstalled()
-                    val running = download is ModelDownloadState.Downloading || download == ModelDownloadState.Installing
-                    Actions(
-                        primary = if (installed || running) nextLabel else stringResource(R.string.ob_ai_action),
-                        onPrimary = {
-                            when {
-                                installed || running -> next()
-                                vm.aiNeedsSignIn() -> signIn { vm.startAiDownload() }
-                                else -> vm.startAiDownload()
-                            }
-                        },
-                        secondary = if (installed || running) null else notNow, onSecondary = { next() },
-                        icon = if (installed || running) null else DialerIcons.Download,
-                    )
-                }
                 SetupPage.DONE -> PillButton(stringResource(R.string.onboarding_finish), { finish() }, Modifier.fillMaxWidth())
             }
         }

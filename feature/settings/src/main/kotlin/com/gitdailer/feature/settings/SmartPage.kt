@@ -62,6 +62,8 @@ class SmartViewModel @Inject constructor(
     }
     val status = ai.status
     val download = downloader.state
+    /** Size of Git Dailer's own model (call-history questions); 0 when not installed. */
+    val headsBytes = downloader.installedBytes
     init { downloader.resume() }
     fun startDownload() = downloader.start()
     fun cancelDownload() = downloader.cancel()
@@ -95,6 +97,7 @@ internal fun SmartPage(onBack: () -> Unit) {
 
     val res = androidx.compose.ui.platform.LocalResources.current
     val dl by vm.download.collectAsStateWithLifecycle()
+    val headsBytes by vm.headsBytes.collectAsStateWithLifecycle()
     var confirmDownload by remember { mutableStateOf(false) }
     // Sign-in gate: the action to run once the user has signed in.
     var afterSignIn by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -154,7 +157,7 @@ internal fun SmartPage(onBack: () -> Unit) {
                         when (s.active) {
                             AiEngineKind.GEMINI_NANO -> R.string.ai_active_nano
                             AiEngineKind.LOCAL_MODEL -> R.string.ai_active_local
-                            null -> if (s.enabled) R.string.ai_no_engine else R.string.ai_enable_sub
+                            null -> if (!s.enabled) R.string.ai_enable_sub else if (headsBytes > 0) R.string.ai_active_local else R.string.ai_no_engine
                         },
                     ))
             }
@@ -188,7 +191,9 @@ internal fun SmartPage(onBack: () -> Unit) {
                             )
                         }
                         ModelDownloadState.Installing -> SettingsNavRow(stringResource(R.string.ai_installing), {}, icon = DialerIcons.Download, iconTint = SettingsTeal)
-                        else -> SettingsNavRow(stringResource(R.string.ai_get), { gated { confirmDownload = true } },
+                        else -> if (headsBytes > 0) SettingsNavRow(stringResource(R.string.ai_model_installed), {}, icon = DialerIcons.Sparkle, iconTint = SettingsTeal,
+                            value = Formatter.formatShortFileSize(context, headsBytes))
+                        else SettingsNavRow(stringResource(R.string.ai_get), { gated { confirmDownload = true } },
                             icon = DialerIcons.Download, iconTint = SettingsTeal, value = stringResource(R.string.ai_get_size),
                             subtitle = if (dl == ModelDownloadState.Failed) stringResource(R.string.ai_get_failed) else null)
                     }

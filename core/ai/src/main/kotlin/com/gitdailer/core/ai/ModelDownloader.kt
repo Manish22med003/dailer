@@ -5,6 +5,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.content.pm.PackageInfoCompat
+import com.gitdailer.core.ai.heads.HeadsManifest
+import com.gitdailer.core.ai.heads.HeadsModel
 import com.gitdailer.core.common.AppLog
 import com.gitdailer.core.common.di.ApplicationScope
 import com.gitdailer.core.common.di.IoDispatcher
@@ -26,28 +29,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.security.MessageDigest
+import java.net.HttpURLConnection
+import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The one model Git Dailer downloads, pinned by size and SHA-256 so any mirror is safe to use. */
-object ModelCatalog {
-    const val FILE = "Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
-    const val SIZE = 343_490_560L
-    const val SHA256 = "bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0"
-
-    /** Tried in order; the next one is used automatically when a download fails or doesn't verify. */
-    val SOURCES = listOf(
-        // Hugging Face, pinned to a commit so the file can't change under us.
-        "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/8d42ab5f1db14cad987fac57aeb17d070f9e180d/$FILE?download=true",
-        // ModelScope mirror of the same repository (identical SHA-256).
-        "https://modelscope.cn/models/litert-community/Qwen3-0.6B/resolve/master/$FILE",
-    )
-}
-
 sealed interface ModelDownloadState {
     data object Idle : ModelDownloadState
-    /** [total] is -1 until the server reports a size. */
+    /** [total] is -1 until the size is known. */
     data class Downloading(val bytes: Long, val total: Long, val source: Int, val waitingForNetwork: Boolean = false) : ModelDownloadState
     data object Installing : ModelDownloadState
     data object Done : ModelDownloadState
@@ -55,10 +44,11 @@ sealed interface ModelDownloadState {
 }
 
 /**
- * Downloads Git Dailer AI inside the app with Android's DownloadManager: it resumes after network
- * drops and reboots, shows the system progress notification, and keeps going when the app is closed.
- * When the file arrives it is checked (size + SHA-256), moved into private storage and AI is switched
- * on. Network access in Git Dailer exists for this download only.
+ * Downloads Git Dailer AI (the call-history model, ~20 MB) with Android's DownloadManager, from the files listed in
+ * [HeadsManifest.URL]. Each file is checked (size + SHA-256), the new version is loaded and asked one question, and only
+ * then does it replace the old one; on any error the old model stays. Once installed, a newer version listed in the
+ * manifest is fetched in the background on Wi-Fi only (checked at most once a day, at app start), so the model can be
+ * updated without a new app release. Network access in Git Dailer exists for this download only.
  */
 @Singleton
 class ModelDownloader @Inject constructor(
@@ -66,51 +56,106 @@ class ModelDownloader @Inject constructor(
     @ApplicationScope private val scope: CoroutineScope,
     @IoDispatcher private val io: CoroutineDispatcher,
     private val ai: OnDeviceAi,
+    private val heads: HeadsModel,
 ) {
     private val prefs = context.getSharedPreferences("model_download", Context.MODE_PRIVATE)
     private val dm: DownloadManager? get() = context.getSystemService(DownloadManager::class.java)
     private val _state = MutableStateFlow<ModelDownloadState>(ModelDownloadState.Idle)
     val state: StateFlow<ModelDownloadState> = _state.asStateFlow()
+    /** Size of the installed model; 0 when none. */
+    val installedBytes: StateFlow<Long> get() = heads.installedBytes
     private val lock = Mutex()
     private var poller: Job? = null
 
-    private val downloadDir: File? get() = context.getExternalFilesDir("model_download")
+    private val downloadDir: File? get() = context.getExternalFilesDir(DIR)
 
-    /** Picks up a download that was running when the app was last closed. Call from app start / screen open. */
+    fun installed(): Boolean = heads.installed()
+
+    /** Picks up a download that was running when the app was last closed, and looks for a newer model once a day. */
     fun resume() {
-        if (ai.localModelInstalled()) { clear(); _state.value = ModelDownloadState.Done.takeIf { _state.value == ModelDownloadState.Installing } ?: _state.value; return }
-        if (prefs.getLong(KEY_ID, -1) >= 0) startPolling()
+        if (pendingIds().isNotEmpty()) { startPolling(); return }
+        val now = System.currentTimeMillis()
+        if (heads.installed() && now - prefs.getLong(KEY_LAST_CHECK, 0) > DAY_MS) {
+            prefs.edit().putLong(KEY_LAST_CHECK, now).apply()
+            scope.launch { begin(background = true) }
+        }
     }
 
     /** User said yes: download, verify, install, switch on. Safe to call twice. */
     fun start() {
-        if (ai.localModelInstalled()) { _state.value = ModelDownloadState.Done; return }
-        if (prefs.getLong(KEY_ID, -1) >= 0) { startPolling(); return }
-        enqueue(0)
+        if (pendingIds().isNotEmpty()) {
+            // A quiet Wi-Fi-only update is running: the user asked now, so start again on any network.
+            if (prefs.getBoolean(KEY_BACKGROUND, false) && !heads.installed()) cancel() else { startPolling(); return }
+        }
+        if (heads.installed()) { _state.value = ModelDownloadState.Done; scope.launch { ai.setEnabled(true) }; return }
+        _state.value = ModelDownloadState.Downloading(0, -1, 0)
+        scope.launch { begin(background = false) }
     }
 
     fun cancel() {
-        prefs.getLong(KEY_ID, -1).takeIf { it >= 0 }?.let { runCatching { dm?.remove(it) } }
+        pendingIds().forEach { runCatching { dm?.remove(it) } }
         clear()
         poller?.cancel()
         _state.value = ModelDownloadState.Idle
     }
 
-    private fun enqueue(source: Int) {
-        val url = ModelCatalog.SOURCES.getOrNull(source) ?: run { clear(); _state.value = ModelDownloadState.Failed; return }
-        val manager = dm ?: run { _state.value = ModelDownloadState.Failed; return }
-        downloadDir?.listFiles()?.forEach { it.delete() }
-        val request = DownloadManager.Request(Uri.parse(url))
-            .setTitle(context.getString(R.string.ai_download_title))
-            .setDescription(context.getString(R.string.ai_download_desc))
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-            .setDestinationInExternalFilesDir(context, "model_download", ModelCatalog.FILE)
-            .setAllowedOverMetered(true)
-            .setAllowedOverRoaming(false)
-        val id = runCatching { manager.enqueue(request) }.onFailure { AppLog.w("model download enqueue", it) }.getOrNull()
-            ?: run { _state.value = ModelDownloadState.Failed; return }
-        prefs.edit().putLong(KEY_ID, id).putInt(KEY_SOURCE, source).apply()
-        _state.value = ModelDownloadState.Downloading(0, ModelCatalog.SIZE, source)
+    private suspend fun begin(background: Boolean) = lock.withLock {
+        val manifest = withContext(io) { fetchManifest() }
+        val (code, name) = appVersion()
+        when {
+            manifest == null || !manifest.supportsApp(code, name) -> {
+                if (manifest != null) AppLog.w("model ${manifest.version} needs a newer app")
+                if (!background) _state.value = ModelDownloadState.Failed
+            }
+            !manifest.isNewerThan(heads.activeVersion()) -> if (!background) _state.value = ModelDownloadState.Done
+            else -> enqueue(manifest, background)
+        }
+    }
+
+    private fun fetchManifest(): HeadsManifest? = runCatching {
+        val c = URL(HeadsManifest.URL).openConnection() as HttpURLConnection
+        c.connectTimeout = 15_000; c.readTimeout = 15_000; c.instanceFollowRedirects = true
+        try {
+            if (c.responseCode != 200) return null
+            val bytes = c.inputStream.use { it.readNBytesCompat(MAX_MANIFEST) }
+            HeadsManifest.parse(bytes.toString(Charsets.UTF_8))
+        } finally { c.disconnect() }
+    }.onFailure { AppLog.w("model manifest", it) }.getOrNull()
+
+    private fun java.io.InputStream.readNBytesCompat(max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(8192)
+        while (out.size() < max) { val n = read(buf); if (n < 0) break; out.write(buf, 0, n) }
+        return out.toByteArray()
+    }
+
+    private fun appVersion(): Pair<Long, String> = runCatching {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        PackageInfoCompat.getLongVersionCode(info) to (info.versionName ?: "0")
+    }.getOrDefault(0L to "0")
+
+    private fun enqueue(manifest: HeadsManifest, background: Boolean) {
+        val manager = dm ?: run { if (!background) _state.value = ModelDownloadState.Failed; return }
+        downloadDir?.deleteRecursively()
+        val ids = mutableListOf<Long>()
+        for (f in manifest.files) {
+            val request = DownloadManager.Request(Uri.parse(f.url))
+                .setTitle(context.getString(R.string.ai_download_title))
+                .setDescription(context.getString(R.string.ai_download_desc))
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                .setDestinationInExternalFilesDir(context, DIR, "${manifest.version}/${f.name}")
+                // Updates nobody asked for wait for Wi-Fi; the first download goes when the user says so.
+                .setAllowedOverMetered(!background)
+                .setAllowedOverRoaming(false)
+            val id = runCatching { manager.enqueue(request) }.onFailure { AppLog.w("model download enqueue", it) }.getOrNull()
+            if (id == null) {
+                ids.forEach { runCatching { manager.remove(it) } }
+                if (!background) _state.value = ModelDownloadState.Failed
+                return
+            }
+            ids += id
+        }
+        prefs.edit().putString(KEY_IDS, ids.joinToString(",")).putString(KEY_MANIFEST, manifest.toJson()).putBoolean(KEY_BACKGROUND, background).apply()
+        if (!background) _state.value = ModelDownloadState.Downloading(0, manifest.files.sumOf { it.size }, 0)
         startPolling()
     }
 
@@ -124,77 +169,99 @@ class ModelDownloader @Inject constructor(
         }
     }
 
+    private fun pendingIds(): List<Long> = prefs.getString(KEY_IDS, null)?.split(',')?.mapNotNull { it.toLongOrNull() }.orEmpty()
+
     /** Called by the poller and by DOWNLOAD_COMPLETE. Returns true while still downloading. */
     internal suspend fun check(): Boolean = lock.withLock {
-        val id = prefs.getLong(KEY_ID, -1)
-        if (id < 0) return@withLock false
-        val source = prefs.getInt(KEY_SOURCE, 0)
-        val row = withContext(io) {
+        val ids = pendingIds()
+        if (ids.isEmpty()) return@withLock false
+        val manifest = prefs.getString(KEY_MANIFEST, null)?.let(HeadsManifest::parse) ?: run { fail(ids); return@withLock false }
+        val background = prefs.getBoolean(KEY_BACKGROUND, false)
+        val rows = withContext(io) {
             runCatching {
-                dm?.query(DownloadManager.Query().setFilterById(id))?.use { c ->
-                    if (!c.moveToFirst()) null else Triple(
-                        c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)),
-                        c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
-                        c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)),
-                    ) to c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                dm?.query(DownloadManager.Query().setFilterById(*ids.toLongArray()))?.use { c ->
+                    buildList {
+                        while (c.moveToNext()) add(Triple(
+                            c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)),
+                            c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)),
+                            c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)),
+                        ))
+                    }
                 }
             }.getOrNull()
         }
-        if (row == null) { // removed from the system's list (user cancelled in the notification)
-            clear(); _state.value = ModelDownloadState.Idle; return@withLock false
+        if (rows == null || rows.size < ids.size) { // removed from the system's list (user cancelled in the notification)
+            ids.forEach { runCatching { dm?.remove(it) } }
+            clear(); if (!background) _state.value = ModelDownloadState.Idle; return@withLock false
         }
-        val (status, bytes, total) = row.first
-        when (status) {
-            DownloadManager.STATUS_SUCCESSFUL -> { install(id, source); false }
-            DownloadManager.STATUS_FAILED -> {
-                AppLog.w("model download failed from source $source, reason ${row.second}")
-                runCatching { dm?.remove(id) }
-                enqueue(source + 1)
-                _state.value is ModelDownloadState.Downloading
+        when {
+            rows.any { it.first == DownloadManager.STATUS_FAILED } -> {
+                AppLog.w("model download failed, reason ${rows.first { it.first == DownloadManager.STATUS_FAILED }.third}")
+                fail(ids); false
             }
+            rows.all { it.first == DownloadManager.STATUS_SUCCESSFUL } -> { install(manifest, ids, background); false }
             else -> {
-                val waiting = status == DownloadManager.STATUS_PAUSED
-                _state.value = ModelDownloadState.Downloading(bytes.coerceAtLeast(0), if (total > 0) total else ModelCatalog.SIZE, source, waiting)
+                if (!background) {
+                    val waiting = rows.any { it.first == DownloadManager.STATUS_PAUSED }
+                    _state.value = ModelDownloadState.Downloading(rows.sumOf { it.second.coerceAtLeast(0) }, manifest.files.sumOf { it.size }, 0, waiting)
+                }
                 true
             }
         }
     }
 
-    private suspend fun install(id: Long, source: Int) {
-        _state.value = ModelDownloadState.Installing
-        val file = File(downloadDir, ModelCatalog.FILE)
-        val ok = withContext(io) { file.length() == ModelCatalog.SIZE && sha256(file) == ModelCatalog.SHA256 }
-        if (!ok) {
-            AppLog.w("model from source $source didn't verify; trying next")
-            runCatching { dm?.remove(id) }; file.delete()
-            enqueue(source + 1)
-            return
+    private suspend fun install(manifest: HeadsManifest, ids: List<Long>, background: Boolean) {
+        if (!background) _state.value = ModelDownloadState.Installing
+        val staged = File(downloadDir, manifest.version)
+        val target = File(heads.root, manifest.version)
+        val ok = withContext(io) {
+            runCatching {
+                check(manifest.files.all { HeadsManifest.verify(File(staged, it.name), it) }) { "a file did not verify" }
+                val tmp = File(heads.root, ".${manifest.version}.tmp").apply { deleteRecursively(); mkdirs() }
+                manifest.files.forEach { File(staged, it.name).copyTo(File(tmp, it.name), overwrite = true) }
+                check(manifest.files.all { HeadsManifest.verify(File(tmp, it.name), it) }) { "copy did not verify" }
+                heads.probe(tmp)
+                if (target.exists() && heads.activeVersion() != manifest.version) target.deleteRecursively()
+                check(target.exists() || tmp.renameTo(target)) { "rename failed" }
+                File(heads.root, ".${manifest.version}.tmp").deleteRecursively()
+                true
+            }.onFailure { AppLog.w("model ${manifest.version} not installed; keeping the old one", it) }.getOrDefault(false)
         }
-        val installed = withContext(io) { ai.installVerifiedModel(file) }
-        // DownloadManager keeps a record; removing it also deletes the (already moved) file.
-        prefs.edit().remove(KEY_ID).remove(KEY_SOURCE).apply()
-        runCatching { dm?.remove(id) }
-        downloadDir?.listFiles()?.forEach { it.delete() }
-        if (installed) {
-            ai.setEnabled(true)
-            _state.value = ModelDownloadState.Done
-        } else _state.value = ModelDownloadState.Failed
+        ids.forEach { runCatching { dm?.remove(it) } }
+        downloadDir?.deleteRecursively()
+        clear()
+        if (ok) {
+            heads.activate(manifest.version)
+            if (!background) { ai.setEnabled(true); _state.value = ModelDownloadState.Done }
+        } else if (!background) _state.value = ModelDownloadState.Failed
     }
 
-    private fun clear() { prefs.edit().remove(KEY_ID).remove(KEY_SOURCE).apply() }
+    private fun fail(ids: List<Long>) {
+        val background = prefs.getBoolean(KEY_BACKGROUND, false)
+        ids.forEach { runCatching { dm?.remove(it) } }
+        downloadDir?.deleteRecursively()
+        clear()
+        if (!background) _state.value = ModelDownloadState.Failed
+    }
+
+    private fun clear() { prefs.edit().remove(KEY_IDS).remove(KEY_MANIFEST).remove(KEY_BACKGROUND).apply() }
+
+    private fun HeadsManifest.toJson(): String = org.json.JSONObject().apply {
+        put("version", version)
+        put("min_app_version", minAppVersion ?: org.json.JSONObject.NULL)
+        put("files", org.json.JSONArray().apply {
+            files.forEach { put(org.json.JSONObject().put("name", it.name).put("url", it.url).put("size", it.size).put("sha256", it.sha256)) }
+        })
+    }.toString()
 
     private companion object {
-        const val KEY_ID = "id"
-        const val KEY_SOURCE = "source"
-
-        fun sha256(file: File): String {
-            val md = MessageDigest.getInstance("SHA-256")
-            file.inputStream().buffered(1 shl 20).use { input ->
-                val buf = ByteArray(1 shl 20)
-                while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) }
-            }
-            return md.digest().joinToString("") { "%02x".format(it) }
-        }
+        const val DIR = "model_download"
+        const val KEY_IDS = "ids"
+        const val KEY_MANIFEST = "manifest"
+        const val KEY_BACKGROUND = "background"
+        const val KEY_LAST_CHECK = "last_check"
+        const val DAY_MS = 24 * 60 * 60 * 1000L
+        const val MAX_MANIFEST = 64 * 1024
     }
 }
 

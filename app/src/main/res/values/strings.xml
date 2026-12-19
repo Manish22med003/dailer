@@ -64,15 +64,6 @@
     <string name="ob_signing_in">Signing in…</string>
     <string name="ob_signin_failed">Sign-in didn\'t work. Check your connection and try again, or do it later in Settings → Account.</string>
     <string name="ob_signin_unavailable">Google sign-in isn\'t available in this version. You can carry on without it.</string>
-    <string name="ob_ai_title">Git Dailer AI</string>
-    <string name="ob_ai_body">Smart replies, call notes and questions about your calls, answered on your phone. One download of 343 MB; Wi-Fi is best. It keeps going in the background.</string>
-    <string name="ob_ai_action">Download AI (343 MB)</string>
-    <string name="ob_ai_downloading">Downloading… %1$d%%. You can carry on; it finishes in the background.</string>
-    <string name="ob_ai_waiting">Waiting for the network… %1$d%%</string>
-    <string name="ob_ai_installing">Checking and installing…</string>
-    <string name="ob_ai_failed">The download didn\'t finish. Tap Download to try again, or get it later in Settings → Smart features.</string>
-    <string name="ob_ai_ready">AI is ready.</string>
-    <string name="ob_ai_signin_first">You\'ll be asked to sign in with Google first.</string>
     <string name="ob_done_title">You\'re all set</string>
     <string name="ob_done_body">Here\'s what\'s on.</string>
     <string name="ob_done_later">Anything you skipped can be done later in Settings. Settings → Support → Setup guide runs this again.</string>

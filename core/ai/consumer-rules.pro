@@ -4,3 +4,5 @@
 -keep interface com.google.ai.edge.litertlm.** { *; }
 -keepclassmembers class * implements com.google.ai.edge.litertlm.LiteRtLmJni$JniMessageCallback { *; }
 -keepclassmembers class * implements com.google.ai.edge.litertlm.MessageCallback { *; }
+# ONNX Runtime looks up its Java classes from native code (JNI).
+-keep class ai.onnxruntime.** { *; }

@@ -235,10 +235,10 @@
     <string name="smart_calendar">Use calendar for replies</string>
     <string name="responses_max">Up to 6 quick responses fit on the incoming-call screen. Edit or delete one to add another.</string>
     <string name="ai_get">Get Git Dailer AI</string>
-    <string name="ai_get_size">343 MB</string>
+    <string name="ai_get_size">20 MB</string>
     <string name="ai_get_failed">Download didn\'t finish. Tap to try again.</string>
     <string name="ai_get_confirm_title">Download Git Dailer AI?</string>
-    <string name="ai_get_confirm_body">343 MB, once. Wi-Fi is best. It downloads in the background and turns on by itself when ready.</string>
+    <string name="ai_get_confirm_body">About 20 MB, once. It downloads in the background and turns on by itself when ready.</string>
     <string name="ai_get_yes">Download</string>
     <string name="ai_downloading">Downloading Git Dailer AI</string>
     <string name="ai_waiting_network">Waiting for network</string>

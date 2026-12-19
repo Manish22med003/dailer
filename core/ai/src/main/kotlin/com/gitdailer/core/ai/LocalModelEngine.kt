@@ -21,8 +21,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
- * A small open model (Git Dailer AI = Qwen3 0.6B, 343 MB) downloaded in the app or imported by the
- * user, run with LiteRT-LM on the CPU.
+ * A small open model imported by the user (or Qwen3 0.6B, downloaded by Git Dailer before 1.5) and run
+ * with LiteRT-LM on the CPU.
  *
  * Crash-proof by design (1.2.0 crashed in `liblitertlm_jni.so` on the async callback thread):
  *  - Only the synchronous `sendMessage` API is used, so no native callback thread exists to race or to

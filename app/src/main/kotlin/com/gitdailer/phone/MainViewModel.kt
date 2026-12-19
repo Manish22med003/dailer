@@ -72,7 +72,7 @@ class MainViewModel @Inject constructor(
         done(runCatching { accounts.signIn(activity) }.getOrElse { com.gitdailer.core.common.SignInResult.Failed(it.message) })
     }
     val aiDownload: StateFlow<com.gitdailer.core.ai.ModelDownloadState> get() = aiDownloader.state
-    fun aiInstalled(): Boolean = runCatching { ai.localModelInstalled() }.getOrDefault(false)
+    fun aiInstalled(): Boolean = runCatching { aiDownloader.installed() || ai.localModelInstalled() }.getOrDefault(false)
     fun resumeAiDownload() = runCatching { aiDownloader.resume() }
     fun startAiDownload() = runCatching { aiDownloader.start() }
 }
