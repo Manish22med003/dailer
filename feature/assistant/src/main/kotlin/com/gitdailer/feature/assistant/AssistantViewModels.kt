@@ -88,7 +88,9 @@ class CallAssistantViewModel @Inject constructor(
     fun checkStatus(simKey: String, type: ForwardType) { placeThrough(context, sims, simKey, AssistantCodes.status(type)) }
 
     /** Saves the user's details. False when the name is missing (the screen shows a hint). */
-    fun saveProfile(profile: AssistantProfile, onDone: (Boolean) -> Unit) = viewModelScope.launch { onDone(repo.saveProfile(profile)) }
+    /** [statusChosen]: the user picked "Right now I'm..." themselves (the smart replies then use it, even the default). */
+    fun saveProfile(profile: AssistantProfile, statusChosen: Boolean = false, onDone: (Boolean) -> Unit) =
+        viewModelScope.launch { onDone(repo.saveProfile(profile, statusChosen)) }
 
     /** Progress of a one-tap run: step (1-based) of total, on or off; null when idle. */
     data class OneTap(val simKey: String, val on: Boolean, val step: Int, val total: Int, val failed: Boolean = false, val done: Boolean = false)

@@ -19,6 +19,8 @@ import com.gitdailer.core.model.KeypadStyle
 import com.gitdailer.core.model.ProtectionSettings
 import com.gitdailer.core.model.SmartSettings
 import com.gitdailer.core.model.FamilyUnknown
+import com.gitdailer.core.model.ReplyGender
+import com.gitdailer.core.model.ReplyLanguage
 import com.gitdailer.core.model.ThemeMode
 import dagger.Module
 import dagger.Provides
@@ -87,6 +89,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.shareSpam] = n.shareSpam
         p[K.sharedSpamDownload] = n.sharedSpamDownload
         p[K.webSync] = n.webSync
+        p[K.replyLanguage] = n.replyLanguage.name
+        p[K.replyGender] = n.replyGender.name
     } }
 
     suspend fun updateAppearance(transform: (AppearanceSettings) -> AppearanceSettings) { store.edit { p ->
@@ -232,6 +236,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val shareSpam = booleanPreferencesKey("share_spam")
         val sharedSpamDownload = booleanPreferencesKey("shared_spam_download")
         val webSync = booleanPreferencesKey("web_sync")
+        val replyLanguage = stringPreferencesKey("reply_language")
+        val replyGender = stringPreferencesKey("reply_gender")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val proStart = longPreferencesKey("pro_free_year_started_at")
         val assistantSub = booleanPreferencesKey("assistant_subscribed")
@@ -240,7 +246,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, voiceAnswer, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone,
             scamShield, whyCard, busyReplies, autoDriving, autoSleeping, familyMode, familyScamAlert, sharedSpamDownload)
-        val strings = listOf(themeMode, accent, keypadStyle, haptics, oneHanded, familyUnknown, familyNumber, familyName)
+        val strings = listOf(themeMode, accent, keypadStyle, haptics, oneHanded, familyUnknown, familyNumber, familyName, replyLanguage, replyGender)
         val ints = listOf(quietStart, quietEnd, sleepStart, sleepEnd)
     }
 
@@ -326,6 +332,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             shareSpam = this[K.shareSpam] ?: d.shareSpam,
             sharedSpamDownload = this[K.sharedSpamDownload] ?: d.sharedSpamDownload,
             webSync = this[K.webSync] ?: d.webSync,
+            replyLanguage = enumOr<ReplyLanguage>(this[K.replyLanguage], d.replyLanguage),
+            replyGender = enumOr<ReplyGender>(this[K.replyGender], d.replyGender),
         )
     }
 

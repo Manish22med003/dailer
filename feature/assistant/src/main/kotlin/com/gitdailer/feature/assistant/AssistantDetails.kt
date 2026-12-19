@@ -168,7 +168,8 @@ internal fun AssistantDetailsPage(saved: AssistantProfile, vm: CallAssistantView
         item {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 PillButton(stringResource(R.string.assistant_save), {
-                    vm.saveProfile(AssistantProfile(name, business, note, voice, availability, backOn, shareable, myNumber, businessMode, faq, bookingOn, bookingInfo)) { ok -> nameError = !ok; savedOk = ok }
+                    vm.saveProfile(AssistantProfile(name, business, note, voice, availability, backOn, shareable, myNumber, businessMode, faq, bookingOn, bookingInfo),
+                        statusChosen = availability != saved.availability) { ok -> nameError = !ok; savedOk = ok }
                 }, Modifier.fillMaxWidth(), icon = if (savedOk) DialerIcons.Check else null)
                 AnimatedVisibility(savedOk) {
                     Text(stringResource(R.string.assistant_profile_saved, AssistantProfile.cleanName(name).orEmpty()),
@@ -248,6 +249,9 @@ internal fun availabilityStyle(a: Availability): Pair<ImageVector, Color> = when
     Availability.TRAVELLING -> DialerIcons.Roaming to Color(0xFF32ADE6)
     Availability.UNWELL -> DialerIcons.Warning to Color(0xFFFF2D55)
     Availability.SLEEPING -> DialerIcons.Bell to Color(0xFFAF52DE)
+    Availability.AT_HOSPITAL -> DialerIcons.Add to Color(0xFFFF3B30)
+    Availability.IN_PRAYER -> DialerIcons.Sparkle to Color(0xFFFFCC00)
+    Availability.IN_CLASS -> DialerIcons.Note to Color(0xFF5AC8FA)
 }
 
 /** "Follow my calendar" switch; asks for calendar access the first time. */

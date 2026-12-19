@@ -10,10 +10,15 @@ object AiWriter {
     fun missedCall(name: String?): String = first(name)?.let { "Hi $it, sorry I missed your call. I'll call you back soon." }
         ?: "Sorry I missed your call. I'll call you back soon."
 
-    fun missedCallPrompt(name: String?): String = """
+    /** For Hindi or Hinglish the model is also told which form the sender uses; English is unchanged. */
+    fun missedCallPrompt(
+        name: String?,
+        language: com.gitdailer.core.model.ReplyLanguage = com.gitdailer.core.model.ReplyLanguage.ENGLISH,
+        gender: com.gitdailer.core.model.ReplyGender = com.gitdailer.core.model.ReplyGender.NEUTRAL,
+    ): String = """
         Write one short, friendly text message (under 25 words) to ${first(name) ?: "a caller"} saying sorry for missing their call
         and that you'll call back soon. No emojis, no quotes, no sign-off.
-    """.trimIndent()
+    """.trimIndent() + com.gitdailer.data.local.replies.SmartReplies.languageHint(language, gender)?.let { "\n$it" }.orEmpty()
 
     fun birthday(name: String?): String = first(name)?.let { "Happy birthday, $it! Wishing you a wonderful year ahead." }
         ?: "Happy birthday! Wishing you a wonderful year ahead."

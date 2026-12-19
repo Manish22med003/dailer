@@ -87,6 +87,12 @@ data class QuickResponse(val id: Long, val text: String)
 /** Where calls from people who aren't saved contacts go while family mode is on. */
 enum class FamilyUnknown { ASSISTANT, SILENCE }
 
+/** How the phone owner (the speaker, never the caller) sounds in Hindi and Hinglish replies. Never guessed. */
+enum class ReplyGender(val wire: String) { NEUTRAL("neutral"), MALE("male"), FEMALE("female") }
+
+/** The language of smart replies. Chosen by the user; never taken from the phone's language. */
+enum class ReplyLanguage(val wire: String) { ENGLISH("en"), HINGLISH("hinglish"), HINDI("hi") }
+
 /** 1.3 features. Everything new starts off unless it only warns. */
 data class SmartSettings(
     /** Live scam warning on the calling screen (on the phone, no recording). Pro. */
@@ -115,4 +121,8 @@ data class SmartSettings(
     val sharedSpamDownload: Boolean = true,
     /** Copy call history and contacts to the web app (needs consent). Off by default. */
     val webSync: Boolean = false,
+    /** Language of smart replies on the incoming screen. Kept on the phone only. */
+    val replyLanguage: ReplyLanguage = ReplyLanguage.ENGLISH,
+    /** Neutral / male / female wording for Hindi and Hinglish replies. Kept on the phone only. */
+    val replyGender: ReplyGender = ReplyGender.NEUTRAL,
 )
