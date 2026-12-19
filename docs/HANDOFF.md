@@ -1,3 +1,49 @@
+# ✅ READY: 1.5.0 (11) (cloud session, 2026-12-19)
+
+**versionCode 11 / 1.5.0, wear 100011.** Unsigned files are in `release/1.5.0-11/`; sign them on the PC. Don't upload to Play from here. **Nothing here was tested on a device.**
+**Tests:** 540 unit tests, 0 failures, 0 errors (`testDebugUnitTest` plus the JVM modules' `test`). `lintDebug` is clean.
+**Permissions vs 1.4.0 (10):** identical (`aapt2 dump permissions`).
+
+| File | SHA-256 |
+|---|---|
+| git-dailer-1.5.0-11-unsigned.aab | 40662fa68f888395c562c982ec85c21b764f52a6123259d33a13c02f7f61fcdc |
+| git-dailer-1.5.0-11-unsigned.apk | 94aa35598f832a44f9f3a603f3fc7508dfa6bf837b56bbe07f1e3c29a814cdc3 |
+| git-dailer-wear-1.5.0-100011-unsigned.aab | 97b750595f269ea3d81b7602dddcbe873f65bf95e7d90890427289c6564db6ae |
+| mapping.zip | f2ba976ffb23ac2b548e9113907d6ceb59b45bb6ef09b49f0145831fbe3bc7a2 |
+| mapping-wear.txt | de42ad5fce53c84cbd949466f407ab18f41e35d7521cf60a90cd03bacb2f4917 |
+
+## A. Git Dailer's own model replaces the Qwen download (343 MB → ~20 MB)
+- `core/ai/.../heads/`:
+  - `HeadsTokenizer`: the Unigram tokenizer from `tokenizer.json`.
+  - `HeadsGuardrails`: `guardrails.py`'s readers and the decoding, ported to Kotlin.
+  - `HeadsModel`: ONNX Runtime 1.32.0 with 64 tokens. It takes the labels from `run.json` and the temperature and threshold from `calibration.json`.
+  - `HeadsManifest`: the manifest format and its checks.
+- **Round 2 vs round 3:** the model in `model-r2/` is round 2. It reads plain text and has one `type` head.
+  - `reference/guardrails.history_result` is round 3: masked input, and direction and outcome heads.
+  - So the app decodes round 2 (`r2_result` in `ml/dailer-heads/golden/gen.py`). The code readers are unchanged, and `read_outcome` still overrides the type.
+  - A downloaded model must have the outputs intent, period, type and tags, and the same labels. Otherwise it is refused and the old one is kept.
+  - A round-3 model needs `prepare()` ported and a new app version. Set `min_app_version` accordingly.
+- **Tests:** `HeadsGoldenTest` compares Kotlin with Python on 206 generated questions (English, Hinglish, Hindi and odd inputs). Token ids, every code reader and the decoded answer all match. There are also `HeadsManifestTest` and `HeadsQueryTest`.
+- **Order in Stats → Ask:**
+  1. The rules answer when they are confident.
+  2. Otherwise the model answers, only when AI is on and it is above the 0.9236 threshold.
+  3. Otherwise the existing generative engine (Gemini Nano or an imported model) is tried.
+  4. Otherwise "not understood".
+  - Smart replies keep the rules.
+- **Updates without a new APK:** the app reads `https://models.giantrock.org/dailer/manifest.json`.
+  - The first download starts when the user taps it, on any network. After that it checks once a day at app start and downloads a newer version on **Wi-Fi only**.
+  - Every file's size and SHA-256 are checked, then the new version is loaded and asks one question before it becomes active. On any error the old model stays.
+  - `min_app_version` can be a versionCode (`11`) or a versionName (`"1.5.0"`).
+  - **The manifest and the files must be live on models.giantrock.org** before users tap "Get Git Dailer AI"; until then the download shows "didn't finish".
+- **Qwen:** the download and the onboarding AI step are removed. The Settings → Smart features download is "20 MB". Qwen models that are already installed or imported keep working.
+- **Size:** ONNX Runtime adds about 15 MB per phone. The universal APK is 77 MB (was 51 MB). ONNX Runtime ships for ARM only (`jniLibs.excludes` on x86/x86_64), so both files stay under GitHub's 100 MB limit. On an x86 emulator the model fails to load and the rules answer.
+
+## B. Reply language and Hindi reply gender (`docs/tasks/hindi-reply-settings.md`)
+- Settings → Safety shows **Reply language** (English / Hinglish / Hindi). For Hinglish or Hindi it also shows **How should replies in Hindi sound?** (Neutral / Male / Female). The bank is `data/local/src/main/assets/reply_bank.json`.
+- Situation rules (prayer, hospital, travel, sleep): the assistant has the new statuses at hospital, in prayer and in class. The calendar's automatic status is now "busy".
+- Step 5 (model ranking for replies) is not built: `calibration.json` has no reply threshold ("keep the rules").
+- **Check before shipping:** the server and the Sarvam agent must accept `at_hospital`, `in_prayer`, `in_class` and `busy`. An old app reads an unknown name as "unavailable".
+
 # ✅ READY: 1.4.0 (10) (cloud session, 2026-12-11)
 
 **versionCode 10 / 1.4.0, wear 100010.** Unsigned files are in `release/1.4.0-10/`; sign them on the PC. **Nothing here was tested on a device.**

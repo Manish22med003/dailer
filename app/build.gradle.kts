@@ -78,6 +78,8 @@ android {
         // Compressed native libs: much smaller download for a sideloaded APK.
         jniLibs.useLegacyPackaging = true
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "META-INF/*.kotlin_module", "DebugProbesKt.bin")
+        // ONNX Runtime (Git Dailer AI) on ARM phones only: x86 builds are for emulators and keep the files under 100 MB.
+        jniLibs.excludes += setOf("lib/x86/libonnxruntime*.so", "lib/x86_64/libonnxruntime*.so")
     }
     lint {
         abortOnError = true
