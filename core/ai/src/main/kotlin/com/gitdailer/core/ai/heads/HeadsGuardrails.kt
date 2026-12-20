@@ -51,13 +51,13 @@ object HeadsGuardrails {
     )
     private val COUNT = linkedMapOf("2" to 2, "two" to 2, "do" to 2, "दो" to 2, "3" to 3, "three" to 3, "teen" to 3, "तीन" to 3, "4" to 4, "four" to 4, "char" to 4, "chaar" to 4, "चार" to 4)
     private val AGO = alt("ago", "back", "pehle", "pahle", "phle", "पहले")
-    private val DAY2 = rx(alt("day before yesterday", "parso", "parson", "परसों"))
+    private val DAY2 = rx(alt("day before yesterday", "day b4 yesterday", "parso", "parson", "parsoon", "parsun", "परसों"))
     private val TILL_TODAY = rx("(?:" + alt("aaj tak", "aj tak", "aaj tk", "आज तक") + "|" + alt("till", "until", "upto", "up to") + " +" + alt("today") + ")")
     private val YESTERDAY = rx(alt("yesterday", "kal", "कल"))
     private val TODAY = rx(alt("today", "aaj", "आज"))
     private val DAYS_AGO = rx("([0-9]+|" + alt(COUNT.keys) + ") +(?:days?|din|दिन) +" + AGO)
     private val UNIT_AGO = UNIT.mapValues { (_, u) -> rx("([0-9]+|" + alt(COUNT.keys) + ") +$u +$AGO") }
-    private val UNIT_BEFORE_LAST = UNIT.mapValues { (_, u) -> rx("$u before last|$LAST +(?:se|से) +$LAST +$u") }
+    private val UNIT_BEFORE_LAST = UNIT.mapValues { (_, u) -> rx("$u before last|$LAST +(?:se|से|to) +$LAST +$u") }
     private val UNIT_LAST = UNIT.mapValues { (_, u) -> rx("$LAST +$u") }
     private val UNIT_THIS = UNIT.mapValues { (_, u) -> rx("$THIS +$u") }
 

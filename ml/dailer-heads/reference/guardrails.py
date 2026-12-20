@@ -48,7 +48,7 @@ _UNIT = {
 }
 _COUNT = {"2": 2, "two": 2, "do": 2, "दो": 2, "3": 3, "three": 3, "teen": 3, "तीन": 3, "4": 4, "four": 4, "char": 4, "chaar": 4, "चार": 4}
 _AGO = _alt("ago", "back", "pehle", "pahle", "phle", "पहले")
-_DAY2 = _rx(_alt("day before yesterday", "parso", "parson", "परसों"))
+_DAY2 = _rx(_alt("day before yesterday", "day b4 yesterday", "parso", "parson", "parsoon", "parsun", "परसों"))
 _TILL_TODAY = _rx("(?:" + _alt("aaj tak", "aj tak", "aaj tk", "आज तक") + "|" + _alt("till", "until", "upto", "up to") + " +" + _alt("today") + ")")
 _YESTERDAY, _TODAY = _rx(_alt("yesterday", "kal", "कल")), _rx(_alt("today", "aaj", "आज"))
 
@@ -70,7 +70,7 @@ def read_period(text: str) -> tuple[str, int] | None:
             n = _COUNT.get(m.group(1)) or (int(m.group(1)) if m.group(1).isdigit() else None)
             if n:
                 found.add((p, -n))
-        if _rx(rf"{u} before last|{_LAST} +(?:se|से) +{_LAST} +{u}").search(q):
+        if _rx(rf"{u} before last|{_LAST} +(?:se|से|to) +{_LAST} +{u}").search(q):
             found.add((p, -2))
         elif _rx(rf"{_LAST} +{u}").search(q):
             found.add((p, -1))
@@ -227,7 +227,7 @@ def name_in_text(text: str, names: list[str]) -> str | None:
 PER_MASK, PERIOD_MASK, DUR_MASK, RANGE_MASK = "<per>", "<period>", "<dur>", "<range>"
 _PERIOD_RX = [_DAY2, _rx(r"(?:[0-9]+|" + _alt(*_COUNT) + r") +(?:days?|din|दिन) +" + _AGO)]
 for _u in _UNIT.values():
-    _PERIOD_RX += [_rx(r"(?:[0-9]+|" + _alt(*_COUNT) + rf") +{_u} +{_AGO}"), _rx(rf"{_u} before last|{_LAST} +(?:se|से) +{_LAST} +{_u}"), _rx(rf"{_LAST} +{_u}"), _rx(rf"{_THIS} +{_u}")]
+    _PERIOD_RX += [_rx(r"(?:[0-9]+|" + _alt(*_COUNT) + rf") +{_u} +{_AGO}"), _rx(rf"{_u} before last|{_LAST} +(?:se|से|to) +{_LAST} +{_u}"), _rx(rf"{_LAST} +{_u}"), _rx(rf"{_THIS} +{_u}")]
 _PERIOD_RX += [_YESTERDAY, _TODAY]
 
 
