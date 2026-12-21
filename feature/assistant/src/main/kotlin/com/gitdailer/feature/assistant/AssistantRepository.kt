@@ -76,6 +76,7 @@ class AssistantRepository @Inject constructor(
     private val calendar: com.gitdailer.data.local.replies.CalendarBusyReader,
     private val appSettings: com.gitdailer.data.preferences.SettingsRepository,
     private val scheduled: dagger.Lazy<ScheduledCallsRepository>,
+    private val pocketCal: com.gitdailer.data.local.PocketCalReader,
 ) : AssistantRoutingSource, com.gitdailer.core.common.CallerContextSource, com.gitdailer.data.local.replies.ReplyStatusSource {
     private object K {
         val enabled = booleanPreferencesKey("enabled")
@@ -176,7 +177,8 @@ class AssistantRepository @Inject constructor(
 
     /**
      * Puts an automatic status on and the user's own status back afterwards: "Driving" (car mode or car
-     * Bluetooth), "Busy right now, back after 3:30 PM" (calendar) or "Sleeping" (sleep hours / night-time Do Not
+     * Bluetooth), "On leave, back on Monday" (PocketCal leave / holiday / travel, with Follow my calendar),
+     * "Busy right now, back after 3:30 PM" (calendar) or "Sleeping" (sleep hours / night-time Do Not
      * Disturb), each only if switched on. Runs when the assistant page opens, with the 30-minute sync and when a
      * Bluetooth device connects. The name is kept from 1.2 (calendar only).
      */
@@ -193,7 +195,13 @@ class AssistantRepository @Inject constructor(
         val minute = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).let { it.hour * 60 + it.minute }
         val driving = s.enabled && smart.autoDriving && signals.driving()
         val sleeping = s.enabled && smart.autoSleeping && AutoStatus.sleeping(minute, smart.sleepStart, smart.sleepEnd, signals.dndOn())
-        val pick = AutoStatus.pick(driving, until, sleeping, smart.sleepEnd, now)
+        // PocketCal (if installed and genuine): leave / holiday / travel today → "On leave, back on Monday". Under the
+        // same "Follow my calendar" switch; state and dates only, never titles. No PocketCal = no change.
+        val away = if (s.followCalendar && s.enabled) {
+            val status = withContext(Dispatchers.IO) { runCatching { pocketCal.status() }.getOrNull() }
+            AutoStatus.away(status, java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).toLocalDate())
+        } else null
+        val pick = AutoStatus.pick(driving, until, sleeping, smart.sleepEnd, now, away = away)
         val p = s.profile
         if (!p.isValid) return
         // "wire|backOn|autoWire": the user's own status, then the status the phone put on (1.2 stored only the first two = meeting).

@@ -12,13 +12,16 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import com.gitdailer.data.local.PocketCalContract
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * The status the phone puts on by itself: driving, busy (calendar) or sleeping, in that order. The calendar only
+ * The status the phone puts on by itself: driving, away (PocketCal leave / holiday / travel), busy (calendar) or
+ * sleeping, in that order. The calendar only
  * shows that a time is busy, not why, so it says "Busy", never "In a meeting" (owner decision, 17 Dec 2026).
  * Pure, so the rules are tested. Nothing is put on unless the user switched that signal on.
  */
@@ -32,8 +35,40 @@ object AutoStatus {
     fun sleeping(minute: Int, start: Int, end: Int, dndOn: Boolean): Boolean =
         inHours(minute, start, end) || (dndOn && inHours(minute, 21 * 60, 9 * 60))
 
-    fun pick(driving: Boolean, meetingUntil: Long?, sleeping: Boolean, sleepEnd: Int, now: Long, zone: ZoneId = ZoneId.systemDefault()): Pick? = when {
+    /**
+     * PocketCal's "today" (leave / holiday / travel) as an away status: "On leave, back on Monday". Only the state
+     * and the back-on date are used, never a holiday name or any event title. Null when working, on a weekend or
+     * when PocketCal had nothing to say.
+     */
+    fun away(status: PocketCalContract.Status?, today: LocalDate): Pick? {
+        if (status == null || !status.away) return null
+        val availability = when (status.state) {
+            PocketCalContract.LEAVE -> Availability.OUT_OF_OFFICE
+            PocketCalContract.HOLIDAY -> Availability.ON_HOLIDAY
+            PocketCalContract.TRAVEL -> Availability.TRAVELLING
+            else -> return null
+        }
+        return Pick(availability, status.backOn?.let { backOnDay(it, today) }.orEmpty())
+    }
+
+    /** "tomorrow", "on Monday" (within a week) or "on 5 January"; empty for today or the past. Under 40 letters. */
+    fun backOnDay(day: LocalDate, today: LocalDate): String {
+        val gap = java.time.temporal.ChronoUnit.DAYS.between(today, day)
+        return when {
+            gap <= 0 -> ""
+            gap == 1L -> "tomorrow"
+            gap < 7 -> "on " + DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH).format(day)
+            else -> "on " + DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH).format(day)
+        }
+    }
+
+    /** Driving, then away (PocketCal leave / holiday / travel), then busy (calendar), then sleeping. */
+    fun pick(
+        driving: Boolean, meetingUntil: Long?, sleeping: Boolean, sleepEnd: Int, now: Long,
+        zone: ZoneId = ZoneId.systemDefault(), away: Pick? = null,
+    ): Pick? = when {
         driving -> Pick(Availability.DRIVING, "")
+        away != null -> away
         meetingUntil != null -> Pick(Availability.BUSY, CalendarStatus.backOnText(meetingUntil, now, zone))
         sleeping -> Pick(Availability.SLEEPING, "after " + DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
             .format(Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atTime(sleepEnd / 60, sleepEnd % 60)))
