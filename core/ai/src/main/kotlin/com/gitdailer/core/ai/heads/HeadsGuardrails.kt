@@ -216,6 +216,32 @@ object HeadsGuardrails {
 
     private fun split(s: String) = s.split(' ').filter { it.isNotEmpty() }
 
+    /** Doctor titles ("Dr.", "doctor", "डॉ"), and words that may follow "doctor" when it names no one else ("doctor sahab ko"). */
+    private val DOCTOR = listOf("dr", "doctor", "doc", "डॉ", "डॉक्टर", "डाक्टर").map(::norm).toSet()
+    private val HONORIFIC_AFTER = listOf("sahab", "saheb", "sahib", "ji", "jee", "साहब", "जी").map(::norm).toSet()
+    private val AFTER_DOCTOR_OK = (listOf("ko", "se", "ka", "ki", "ke", "ne", "call", "calls", "called", "phone", "kitni", "kitne", "kab", "last", "this", "from",
+        "to", "with", "and", "yesterday", "today", "kal", "aaj", "me", "mein", "को", "से", "का", "की", "के", "ने", "कॉल", "कब", "कितनी").map(::norm) + HONORIFIC_AFTER).toSet()
+    private fun isDoctor(name: String) = split(words(name)).any { it in DOCTOR }
+
+    /** Round 5: of several contacts that fit, the question's "Dr." picks the one saved with a doctor title. */
+    private fun byTitle(hits: Collection<String>, qWords: Set<String>): String? =
+        if (hits.size > 1 && qWords.any { it in DOCTOR }) hits.filter(::isDoctor).singleOrNull() else hits.singleOrNull()
+
+    /**
+     * Round 5 owner rule: "doctor" / "doctor sahab" naming no one else means the contact saved as "Dr. …" when there is exactly one;
+     * with none or several, null (the app asks, as before).
+     */
+    fun doctorAlone(text: String, names: List<String>): Pair<String, String>? {
+        val toks = split(words(text))
+        val i = toks.indexOfFirst { it in DOCTOR }.takeIf { it >= 0 } ?: return null
+        var end = i + 1
+        while (end < toks.size && toks[end] in HONORIFIC_AFTER) end++
+        if (end < toks.size && toks[end] !in AFTER_DOCTOR_OK) return null
+        if (toks.withIndex().any { (k, w) -> k != i && w in DOCTOR }) return null
+        val doctors = names.filter(::isDoctor)
+        return doctors.singleOrNull()?.let { it to toks.subList(i, end).joinToString(" ") }
+    }
+
     /** The one contact the written name means, or null (no match, or more than one: the app must ask). */
     fun matchPerson(span: String, names: List<String>): String? {
         val q = words(APOS_S.replace(norm(span), "")).trim()
@@ -230,12 +256,12 @@ object HeadsGuardrails {
         )
         for (test in tests) {
             val hits = table.filter { test(it.value) }.keys
-            if (hits.isNotEmpty()) return hits.singleOrNull()
+            if (hits.isNotEmpty()) return byTitle(hits, qSet)
         }
         val want = split(q).filter { it !in TITLES }.map(::skeleton).filter { it.isNotEmpty() }
         if (want.isEmpty() || want.maxOf { it.length } < 2) return null
         val hits = table.filter { (_, n) -> val sk = split(n).map(::skeleton); want.all { it in sk } }.keys
-        return hits.singleOrNull()
+        return byTitle(hits, qSet)
     }
 
     /** Today's rule (full label or its first word, 3+ letters, longest label first). */
@@ -280,7 +306,7 @@ object HeadsGuardrails {
                 if (rel || (own.isNotEmpty() && split(words(got)).toSet().containsAll(own)) || deva != DEVA_ANY.containsMatchIn(got)) return got to textPiece
             }
         }
-        return null
+        return doctorAlone(text, names)
     }
 
     // ------------------------------------------------------------------ model output -> query

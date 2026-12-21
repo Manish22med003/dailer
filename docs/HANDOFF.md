@@ -1,3 +1,87 @@
+# 🧠 Round 5 AI rules in the app: 3 of 4 done, (4) waits for the PC (cloud session, 2026-12-21)
+
+**Blocker for the PC:** `ml/dailer-heads/reference-r5/` (guardrails.py, calibrate.py, common.py, README) is **not on GitHub**. `ai/dailer-heads` still has only round 2 (`reference/`, `model-r2/`). Please push it.
+The Kotlin `HeadsGuardrails` was on branch `ccr-4a762fe2-ff3o1j` (release 1.5.0, owner's other session). That branch already contained all of this branch, so this branch was fast-forwarded to it and the work continues here. Nothing was lost.
+
+Rules in `core/ai/.../heads/HeadsGuardrails.kt`, each with a failing test first (`ContactMatchR5Test`, 6 tests). The existing golden test still passes, and no existing test was changed.
+1. **Titles, honorifics and relation words, longest label first:** **done.**
+   - Stripping titles and honorifics (Dr, Mr, ji, sahab, shri…), mapping relation words (mom → "Mummy") and trying the longest label first were already in the code, and are now covered by tests.
+   - **The "Dr." bug, found and fixed:** titles were stripped before matching but then never used to choose between two candidates. So "dr mehta" with contacts "Dr Mehta Clinic" and "Mehta Ji", or "dr anil" with "Dr. Anil Sharma" and "Anil Kumar", matched both and the app asked. Now the question's "Dr/doctor" picks the contact saved with a doctor title. Without a title it still asks.
+2. **Owner rule "doctor" / "doctor sahab":** **done** (`doctorAlone`).
+   - It applies when the doctor word names no one else, for example "calls from doctor", "doctor sahab ko kitni call ki", "डॉक्टर साहब की कॉल".
+   - Exactly one contact saved with Dr/Doctor/डॉ means that contact. With 0 or 2 or more, it returns nothing and the app asks, as today.
+   - "dr sharma" never falls back to the only doctor, and "Drishti" is not a doctor.
+3. **Time words:** "day before yesterday" / "day b4 yesterday", "last to last week", "parson" (misspelt): **done** in fb07210 (`ReadPeriodTest`), with the same fix in `reference/guardrails.py`.
+4. **Reply confidence threshold from calibrate.py:** **open, waiting for reference-r5.** Round 2's `calibration.json` has `reply.threshold = null` ("no threshold reaches the target: keep the rules"), so the app keeps the rules for replies.
+- The round 2 model stays in the app. Round 5 ships only after it passes 95% on the PC's held-out test.
+- When reference-r5 lands, the cloud session will:
+  - check rules 1 and 2 against `reference-r5/guardrails.py` and align the Kotlin if r5 differs;
+  - port (4);
+  - re-run the golden test.
+- Please put the same Dr and doctor-alone rules into the Python reference, if r5 doesn't have them already.
+
+# 📝 PROPOSAL: Kove contract v3 (K2 "one ask", K5 "family mode across both apps"), for the owner to relay to the Kove session (gccera/safetext docs/TOGETHER.md)
+
+**Unchanged from v2:**
+- The authorities: `com.gitdailer.phone.recent_scam_contacts` and `org.giantrock.kove.recent_scam_contacts`.
+- The access rules: read-only, exported with no manifest permission, and the caller is checked in code on every call (`Binder.getCallingUid` → packages → `hasSigningCertificate(pkg, sha256, CERT_INPUT_SHA256)`).
+- The same three pins in `TrustedSigners`. Access fails closed with a SecurityException.
+- The `recent` path and its columns, so a v2 reader keeps working.
+- No text and no names. Numbers are E.164. Nothing leaves the phone.
+
+**New in v3:** three paths on the same authority.
+1. `version`: one row, column `version` (INTEGER, 3). A v2 app has no such path and throws `IllegalArgumentException`, so the reader falls back to v2 behaviour.
+2. `ask?numbers=<E164>[,<E164>…]&days=<n>` (K2 "one ask"):
+   - One row per number the other app has anything for; no row when it has nothing.
+   - At most 10 numbers per query. `days` defaults to 30, maximum 365.
+   - The asking app resolves a contact to its numbers itself, asks its own data and the other app's, and merges the results. Example: "When did Rohan last contact me?" gets the call from Git Dailer and the SMS from Kove, and the newest wins.
+
+   | column | type | meaning |
+   |---|---|---|
+   | `number` | TEXT | E.164, as asked |
+   | `last_at_ms` | INTEGER | newest contact in either direction (call for us, SMS for Kove); NULL if none in the window |
+   | `last_direction` | TEXT | `in` \| `out` \| NULL |
+   | `count_in` | INTEGER | incoming calls (us) / received SMS (Kove) in the window |
+   | `count_out` | INTEGER | outgoing calls / sent SMS in the window |
+   | `count_missed` | INTEGER | missed + rejected calls (us); always 0 for Kove |
+   | `talk_s` | INTEGER | total talk seconds (us); 0 for Kove |
+   | `verdict` | TEXT | as in v2 (`scam`\|`spam`\|`blocked`\|`otp_recent`\|`bank_recent`) or NULL |
+   | `reason_code` | TEXT | v2 reason codes, or NULL |
+   | `source` | TEXT | `dailer` \| `kove` |
+
+   Counts and times only: no message text, no names, no call notes. The answer is computed on demand and never stored by the other app.
+3. `family` (K5 "family mode across both apps"): exactly one row.
+
+   | column | type | meaning |
+   |---|---|---|
+   | `enabled` | INTEGER | 1 or 0 |
+   | `family_number` | TEXT | E.164 of the family member, or NULL (no name: each app shows the number, or its own contact name for it) |
+   | `unknown_callers` | TEXT | `assistant` \| `silence` (Git Dailer); `filter` \| `none` (Kove: what it does with unknown senders) |
+   | `scam_alert` | INTEGER | 1 = alert the family member on a scam warning |
+   | `updated_at_ms` | INTEGER | when the user last changed any of these in that app |
+   | `source` | TEXT | `dailer` \| `kove` |
+
+   - One setup in either app: each app reads the other's row when it starts and on change, and uses whichever has the newer `updated_at_ms`. Turning it off is also a change: `enabled=0` with a newer time wins.
+   - Each app keeps its own copy, and nothing is written into the other app, because both providers stay read-only.
+   - `unknown_callers` applies only to the app that owns it. The other app takes `enabled`, `family_number` and `scam_alert`.
+
+**Change notify:**
+- Each app calls `notifyChange` on `.../recent`, `.../family` and `.../ask` when its data changes.
+- The other app listens with a `ContentObserver`; package visibility comes from the `<queries>` entries both apps already have.
+- No broadcasts.
+
+**Reader rules:**
+- Never block the UI.
+- Time out after 1 s.
+- A failure, SecurityException or missing path means "no data", never an error shown to the user.
+
+**For the owner (OK needed before building v3):**
+- (a) K2 lets each GIANT ROCK app see call and SMS counts and times for numbers the other app asks about, on the phone only. Is that OK as is, or behind a switch "Share with Kove / Git Dailer" (on by default, under Scam shield & family)? Recommendation: the switch, on by default.
+- (b) K5 shares the family member's number between the two apps on the phone. OK?
+- (c) The Kove session must confirm the column names and its `unknown_callers` values. Nothing is built until both sessions agree. Git Dailer's side is about half a day after agreement.
+
+---
+
 # ✅ READY: 1.5.0 (11) (cloud session, 2026-12-19)
 
 **versionCode 11 / 1.5.0, wear 100011.** Unsigned files are in `release/1.5.0-11/`; sign them on the PC. Don't upload to Play from here. **Nothing here was tested on a device.**
