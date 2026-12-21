@@ -181,37 +181,83 @@ object HeadsGuardrails {
         listOf("dad", "daddy", "papa", "father", "pita ji", "pitaji", "abbu", "appa", "पापा", "पिता जी", "पिताजी", "अब्बू", "डैडी"),
         listOf("bhai", "bhaiya", "bhaiyya", "brother", "bro", "भाई", "भैया"), listOf("didi", "sister", "behen", "दीदी", "बहन"),
         listOf("wife", "biwi", "patni", "पत्नी", "बीवी"), listOf("husband", "pati", "पति"),
+        // round 5: family relations a phone often saves as the contact name, in both scripts ("मामा जी" -> Mama)
+        listOf("nana", "nanaji", "नाना", "नानाजी"), listOf("nani", "naniji", "नानी"), listOf("dada", "dadaji", "दादा", "दादाजी"), listOf("dadi", "dadiji", "दादी"),
+        listOf("mama", "mamu", "mamaji", "मामा", "मामू", "मामाजी"), listOf("mami", "mamiji", "मामी"), listOf("chacha", "chachu", "chachaji", "चाचा", "चाचू", "चाचाजी"),
+        listOf("chachi", "चाची"), listOf("mausa", "mausaji", "मौसा", "मौसाजी"), listOf("mausi", "masi", "मौसी", "मासी"), listOf("bua", "buaji", "बुआ"),
+        listOf("fufa", "phupha", "fufaji", "फूफा", "फूफाजी"), listOf("tau", "tauji", "ताऊ", "ताऊजी"), listOf("tai", "taiji", "ताई"), listOf("bhabhi", "bhabhiji", "भाभी"),
+        listOf("jiju", "jija", "jijaji", "जीजू", "जीजा", "जीजाजी"), listOf("sasur", "sasurji", "ससुर"), listOf("saas", "सास"), listOf("bahu", "बहू"),
+        listOf("uncle", "अंकल"), listOf("aunty", "auntie", "आंटी"), listOf("sir", "सर"), listOf("madam", "मैडम"),
     ).map { g -> g.map(::norm) }
+    // round 5: sahab / saheb / sahib / saab are honorifics like "ji"
     private val TITLES = listOf("dr", "doctor", "doc", "mr", "mrs", "ms", "ji", "jee", "sir", "madam", "uncle", "aunty", "bhai", "bhaiya", "didi", "the", "my", "mera", "meri", "mere",
-        "डॉ", "डॉक्टर", "डाक्टर", "जी", "अंकल", "आंटी", "भाई", "दीदी", "श्री", "मेरे", "मेरी", "मेरा").map(::norm).toSet()
+        "sahab", "saheb", "sahib", "saab",
+        "डॉ", "डॉक्टर", "डाक्टर", "जी", "अंकल", "आंटी", "भाई", "दीदी", "श्री", "मेरे", "मेरी", "मेरा", "साहब", "साब", "साहिब").map(::norm).toSet()
     private val DEVA: Map<Char, String> = HashMap<Char, String>().apply {
         "कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ".toList().zip("k k g g n c c j j n t t d d n t t d d n p f b b m y r l v s s s h l".split(' ')).forEach { (c, s) -> put(c, s) }
         put('ं', "n")
         "ऑअआइईउएओऐऔऊ".forEach { put(it, "a") }
     }
-    private val COMMON_WORDS: Set<String> = listOf("wala", "wale", "wali", "waala", "waale", "waali", "banda", "bande", "bandi", "log", "logon", "logo", "person", "people", "guy", "caller",
-        "contact", "number", "वाला", "वाले", "वाली", "बंदा", "बंदे", "लोग", "लोगों", "कॉलर", "नंबर").map(::norm).toSet()
+    private val COMMON_WORDS: Set<String> = (listOf("wala", "wale", "wali", "waala", "waale", "waali", "banda", "bande", "bandi", "log", "logon", "logo", "person", "people", "guy", "caller",
+        "contact", "number", "वाला", "वाले", "वाली", "बंदा", "बंदे", "लोग", "लोगों", "कॉलर", "नंबर") +
+        // round 5: everyday Hindi words that spell like a Latin contact once labels read "c" as k ("कुछ" = Coach), and duration units
+        listOf("कुछ", "देखना", "देखो", "थोड़ा", "वैसे") +
+        listOf("min", "mins", "minat", "minit", "minute", "minutes", "mnt", "mnts", "sec", "secs", "second", "seconds", "hr", "hrs", "hour", "hours",
+            "ghanta", "ghante", "ghanton", "मिनट", "मिनटों", "मिनिट", "मिनिटों", "सेकंड", "सेकेंड", "घंटा", "घंटे", "घंटों")).map(::norm).toSet()
     private val DEVA_ANY = Regex("[\\u0900-\\u097f]")
     private val APOS_S = Regex("'s(?!$W)")
     private val SOFT_C = Regex("c(?=[eiy])")
     private val INNER_VOWEL = Regex("(?<!^)[aeiou']")
     private val FIRST_VOWEL = Regex("^[aeiou]")
     private val REPEAT = Regex("(.)\\1+")
+    private val ANUSVARA_M = Regex("ं(?=[पफबभम])")
+    private val VOWEL_W = Regex("(?<=[aeiou])w(?![aeiou])")
+    private val CONSONANT_Y = Regex("(?<=[b-df-hj-np-tv-xz])y(?![aeiou])")
+    private val HARD_C = Regex("c(?!h)")
+    private val END_Y = Regex("(?<=[b-df-hj-np-tv-xz])y$")
 
-    /** Consonants only, the same for Latin and Devanagari spellings of one name: Rohan, रोहन -> rhn. */
-    fun skeleton(word: String): String {
+    /**
+     * Consonants only, the same for Latin and Devanagari spellings of one name: Rohan, रोहन -> rhn. [name]: a contact label (round 5:
+     * the Latin name-spelling rules are used on contact labels only).
+     */
+    fun skeleton(word: String, name: Boolean = false): String {
         var w = norm(word)
         val s: String
         if (DEVA_ANY.containsMatchIn(w)) {
             w = w.replace("क्ष", "क्स").replace("ज्ञ", "ग्य")
+            w = ANUSVARA_M.replace(w, "म")
             s = buildString { for (c in w) append(DEVA[c] ?: if (c.code < 128 && c.isLetterOrDigit()) c.toString() else "") }
         } else {
+            if (name) {
+                w = VOWEL_W.replace(w, "")
+                w = CONSONANT_Y.replace(w, "i")
+            }
+            w = w.replace("chh", "ch")
             w = SOFT_C.replace(w, "s")
+            if (name) w = HARD_C.replace(w, "k")
             for ((a, b) in listOf("ph" to "f", "ck" to "k", "sch" to "s", "sh" to "s", "ch" to "c", "th" to "t", "dh" to "d", "bh" to "b", "gh" to "g", "kh" to "k",
                     "jh" to "j", "z" to "j", "w" to "v", "q" to "k", "x" to "ks")) w = w.replace(a, b)
             s = FIRST_VOWEL.replace(INNER_VOWEL.replace(w, ""), "a")
         }
         return REPEAT.replace(s, "$1")
+    }
+
+    /** The skeletons a contact-label word may match: the plain one, and the named one when it keeps at least 3 consonants. */
+    private fun labelSkeletons(x: String): Set<String> {
+        val plain = skeleton(x); val named = skeleton(x, name = true)
+        return if (named.length >= 3) setOf(plain, named) else setOf(plain)
+    }
+
+    private val MATRA = mapOf('ा' to "a", 'ि' to "i", 'ी' to "i", 'ु' to "u", 'ू' to "u", 'े' to "e", 'ै' to "e", 'ो' to "o", 'ौ' to "o", 'आ' to "a", 'इ' to "i",
+        'ई' to "i", 'उ' to "u", 'ऊ' to "u", 'ए' to "e", 'ओ' to "o")
+
+    /** The vowel a name ends with (a / i / u / e / o), or "-" when it ends with a consonant: Deepak -, Deepika a, मौसी i. */
+    fun lastVowel(word: String): String {
+        var w = norm(word)
+        if (DEVA_ANY.containsMatchIn(w)) return w.lastOrNull()?.let { MATRA[it] } ?: "-"
+        w = END_Y.replace(w, "i")
+        for ((end, v) in listOf("ee" to "i", "oo" to "u", "aa" to "a")) if (w.endsWith(end)) return v
+        return w.lastOrNull()?.takeIf { it in "aiueo" }?.toString() ?: "-"
     }
 
     private fun split(s: String) = s.split(' ').filter { it.isNotEmpty() }
@@ -223,7 +269,7 @@ object HeadsGuardrails {
         "to", "with", "and", "yesterday", "today", "kal", "aaj", "me", "mein", "को", "से", "का", "की", "के", "ने", "कॉल", "कब", "कितनी").map(::norm) + HONORIFIC_AFTER).toSet()
     private fun isDoctor(name: String) = split(words(name)).any { it in DOCTOR }
 
-    /** Round 5: of several contacts that fit, the question's "Dr." picks the one saved with a doctor title. */
+    /** Owner rule (on top of reference-r5): of several contacts that fit, the question's "Dr." picks the one saved with a doctor title. */
     private fun byTitle(hits: Collection<String>, qWords: Set<String>): String? =
         if (hits.size > 1 && qWords.any { it in DOCTOR }) hits.filter(::isDoctor).singleOrNull() else hits.singleOrNull()
 
@@ -249,18 +295,28 @@ object HeadsGuardrails {
         val table = LinkedHashMap<String, String>().apply { names.forEach { put(it, words(it).trim()) } }
         val qSet = split(q).toSet()
         val qOwn = qSet - TITLES
+        val core = split(q).filter { it !in TITLES }.joinToString(" ").ifEmpty { q } // round 5: "मामा जी" is the relation "मामा"
+        val forms = setOf(q, core)
         val tests: List<(String) -> Boolean> = listOf(
             { n -> n == q },
-            { n -> RELATIONS.any { g -> q in g && (n in g || (split(n).firstOrNull()?.let { it in g } == true)) } },
+            { n ->
+                val nCore = split(n).filter { it !in TITLES }.joinToString(" ")
+                RELATIONS.any { g -> forms.any { it in g } && (n in g || (split(n).firstOrNull()?.let { it in g } == true) || nCore in g) }
+            },
             { n -> qOwn.isNotEmpty() && split(n).toSet().containsAll(qOwn) },
         )
         for (test in tests) {
             val hits = table.filter { test(it.value) }.keys
             if (hits.isNotEmpty()) return byTitle(hits, qSet)
         }
-        val want = split(q).filter { it !in TITLES }.map(::skeleton).filter { it.isNotEmpty() }
+        val own = split(q).filter { it !in TITLES && skeleton(it).isNotEmpty() }
+        val want = own.map { skeleton(it) }
         if (want.isEmpty() || want.maxOf { it.length } < 2) return null
-        val hits = table.filter { (_, n) -> val sk = split(n).map(::skeleton); want.all { it in sk } }.keys
+        var hits = table.filter { (_, n) -> want.all { w -> split(n).any { w in labelSkeletons(it) } } }.keys.toList()
+        if (hits.size > 1 && want.minOf { it.length } >= 3) { // round 5: Deepak / Deepika share a skeleton; the one whose last vowel matches too wins
+            val same = hits.filter { k -> own.all { w -> split(table.getValue(k)).any { x -> skeleton(w) in labelSkeletons(x) && lastVowel(x) == lastVowel(w) } } }
+            if (same.size == 1) hits = same
+        }
         return byTitle(hits, qSet)
     }
 
@@ -282,7 +338,22 @@ object HeadsGuardrails {
         if (names.isNullOrEmpty()) return null
         val q = words(text)
         val labels = names.filter { words(it).isNotBlank() }.sortedByDescending { it.length }.map { Triple(it, words(it), firstWord(it)) }
-        for ((n, w, _) in labels) if (q.contains(w)) return n to w.trim()
+        var titleOnly: Pair<String, String>? = null // round 5: a contact saved as "Bhaiya" or "Sir" is used only when no named contact fits
+        for ((n, w, _) in labels) if (q.contains(w)) {
+            if ((split(w).toSet() - TITLES).isEmpty()) { if (titleOnly == null) titleOnly = n to w.trim(); continue }
+            return n to w.trim()
+        }
+        var found = findByParts(q, names, labels)
+        val t = titleOnly
+        if (found != null && t != null) {
+            // the named contact must sit next to the title ("Bunty bhaiya", "भैया बंटी")
+            val piece = found.second
+            if (!" $piece ".contains(" ${t.second} ") && !q.contains(" $piece ${t.second} ") && !q.contains(" ${t.second} $piece ")) found = null
+        }
+        return found ?: titleOnly ?: doctorAlone(text, names)
+    }
+
+    private fun findByParts(q: String, names: List<String>, labels: List<Triple<String, String, String>>): Pair<String, String>? {
         val first = LinkedHashMap<String, MutableSet<String>>()
         for ((n, _, f) in labels) if (f.length >= 3 && f !in COMMON_WORDS && q.contains(" $f ")) first.getOrPut(f) { LinkedHashSet() } += n
         val hits = first.filter { it.value.size == 1 }
@@ -290,7 +361,7 @@ object HeadsGuardrails {
         val toks = split(q)
         val contactWords = names.flatMap { split(words(it)) }.toSet()
         val relationWords = RELATIONS.flatten().flatMap { split(it) }.toSet()
-        val skeletons = contactWords.filter { it !in TITLES }.map(::skeleton).toSet()
+        val skeletons = contactWords.filter { it !in TITLES }.flatMap(::labelSkeletons).toSet()
         for (size in intArrayOf(3, 2, 1)) {
             for (i in 0..toks.size - size) {
                 val piece = toks.subList(i, i + size)
@@ -301,12 +372,12 @@ object HeadsGuardrails {
                 if (!ownWords.all { it in contactWords || it in relationWords || skeleton(it) in skeletons }) continue
                 val got = matchPerson(textPiece, names) ?: continue
                 val deva = DEVA_ANY.containsMatchIn(textPiece)
-                val rel = RELATIONS.any { textPiece in it }
+                val rel = RELATIONS.any { textPiece in it || ownWords.joinToString(" ") in it }
                 val own = split(words(APOS_S.replace(textPiece, ""))).toSet() - TITLES
                 if (rel || (own.isNotEmpty() && split(words(got)).toSet().containsAll(own)) || deva != DEVA_ANY.containsMatchIn(got)) return got to textPiece
             }
         }
-        return doctorAlone(text, names)
+        return null
     }
 
     // ------------------------------------------------------------------ model output -> query
@@ -314,6 +385,24 @@ object HeadsGuardrails {
     val PERIODS = listOf("NULL:0", "DAY:0", "DAY:-1", "WEEK:0", "WEEK:-1", "MONTH:0", "MONTH:-1", "YEAR:0", "YEAR:-1")
     val TYPES = listOf("NULL", "INCOMING", "OUTGOING", "MISSED", "REJECTED")
     val TAGS = listOf("O", "B-PER", "I-PER", "B-MIN", "I-MIN", "B-MAX", "I-MAX")
+
+    /** The situations the status head names (reference-r5/common.py STATUS_LABELS, same order). */
+    val STATUS_LABELS = listOf("none", "driving", "class", "prayer", "travel", "gym", "hospital", "funeral", "film", "exam", "wedding",
+        "asleep", "boarding", "overnight", "long", "unknown", "ambiguous")
+
+    /** The owner's status text as the status head reads it: words() without the padding. */
+    fun statusInput(text: String): String = split(words(text)).joinToString(" ")
+
+    /**
+     * Round 5 rule 4 (reference-r5/calibrate.py): the situation the model names, only at or above the calibrated reply threshold
+     * (calibration.json "reply"). Null below it, or with no threshold (round 2: "keep the rules"): the rules read the status text.
+     */
+    fun replyStatus(status: DoubleArray, temperature: Double, threshold: Double?): String? {
+        if (threshold == null) return null
+        val p = softmax(status.map { it / temperature }.toDoubleArray())
+        val i = p.argmax()
+        return if (p[i] >= threshold) STATUS_LABELS.getOrNull(i) else null
+    }
 
     fun softmax(x: DoubleArray): DoubleArray {
         val m = x.max(); val e = x.map { exp(it - m) }; val s = e.sum()

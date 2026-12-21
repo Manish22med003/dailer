@@ -1,24 +1,27 @@
-# 🧠 Round 5 AI rules in the app: 3 of 4 done, (4) waits for the PC (cloud session, 2026-12-21)
+# 🧠 Round 5 AI rules in the app: all 4 done (cloud session, 2026-12-21)
 
-**Blocker for the PC:** `ml/dailer-heads/reference-r5/` (guardrails.py, calibrate.py, common.py, README) is **not on GitHub**. `ai/dailer-heads` still has only round 2 (`reference/`, `model-r2/`). Please push it.
-The Kotlin `HeadsGuardrails` was on branch `ccr-4a762fe2-ff3o1j` (release 1.5.0, owner's other session). That branch already contained all of this branch, so this branch was fast-forwarded to it and the work continues here. Nothing was lost.
-
-Rules in `core/ai/.../heads/HeadsGuardrails.kt`, each with a failing test first (`ContactMatchR5Test`, 6 tests). The existing golden test still passes, and no existing test was changed.
-1. **Titles, honorifics and relation words, longest label first:** **done.**
-   - Stripping titles and honorifics (Dr, Mr, ji, sahab, shri…), mapping relation words (mom → "Mummy") and trying the longest label first were already in the code, and are now covered by tests.
-   - **The "Dr." bug, found and fixed:** titles were stripped before matching but then never used to choose between two candidates. So "dr mehta" with contacts "Dr Mehta Clinic" and "Mehta Ji", or "dr anil" with "Dr. Anil Sharma" and "Anil Kumar", matched both and the app asked. Now the question's "Dr/doctor" picks the contact saved with a doctor title. Without a title it still asks.
-2. **Owner rule "doctor" / "doctor sahab":** **done** (`doctorAlone`).
-   - It applies when the doctor word names no one else, for example "calls from doctor", "doctor sahab ko kitni call ki", "डॉक्टर साहब की कॉल".
-   - Exactly one contact saved with Dr/Doctor/डॉ means that contact. With 0 or 2 or more, it returns nothing and the app asks, as today.
-   - "dr sharma" never falls back to the only doctor, and "Drishti" is not a doctor.
-3. **Time words:** "day before yesterday" / "day b4 yesterday", "last to last week", "parson" (misspelt): **done** in fb07210 (`ReadPeriodTest`), with the same fix in `reference/guardrails.py`.
-4. **Reply confidence threshold from calibrate.py:** **open, waiting for reference-r5.** Round 2's `calibration.json` has `reply.threshold = null` ("no threshold reaches the target: keep the rules"), so the app keeps the rules for replies.
-- The round 2 model stays in the app. Round 5 ships only after it passes 95% on the PC's held-out test.
-- When reference-r5 lands, the cloud session will:
-  - check rules 1 and 2 against `reference-r5/guardrails.py` and align the Kotlin if r5 differs;
-  - port (4);
-  - re-run the golden test.
-- Please put the same Dr and doctor-alone rules into the Python reference, if r5 doesn't have them already.
+`ml/dailer-heads/reference-r5/` (PC, 4f2b1f4) is merged and ported into `core/ai/.../heads/HeadsGuardrails.kt`. Not in an APK yet: it goes into the next build.
+1. **Contact matching:** ported exactly from `reference-r5/guardrails.py`.
+   - Family relations in both scripts (mama, chachu, naniji, jija, bua, मौसी…), matched after the honorific ("मामा जी" → Mama).
+   - sahab / saheb / sahib / saab are honorifics.
+   - Latin name spellings on contact labels only (Bunty, Pinky, Chowkidar, Credit), and anusvara before p/b/m (प्लंबर = Plumber).
+   - Deepak vs Deepika: the last vowel decides.
+   - A contact saved only as a title ("Bhaiya", "Sir") is used only when no named contact fits, unless the name sits next to it ("Bunty bhaiya").
+   - Everyday Hindi words and duration units are never a contact.
+   - **Test:** `ContactGoldenR5Test` compares Kotlin with Python on 205 questions, 65 written names and 71 spellings (`ml/dailer-heads/golden/gen_r5_contacts.py`). All match. On 43 of the questions round 5 answers differently from round 2.
+2. **Owner rule "doctor" / "doctor sahab"** (one Dr contact = that contact) and **the "Dr." title tie-break:** kept from 4fd328e (`ContactMatchR5Test`).
+   - `reference-r5` does not have these two rules. The golden test allows exactly these differences: Python asks, and the app picks the doctor.
+   - **PC:** please add both rules to the Python reference so training and the app agree.
+3. **Time words:** done in fb07210 (`ReadPeriodTest`); also in reference-r5.
+4. **Reply threshold:** `HeadsGuardrails.replyStatus` (`ReplyThresholdTest`).
+   - At or above `calibration.json` → `reply.threshold` (after its temperature), the status head names the situation.
+   - Below it, or with `null` (round 2), the rules decide.
+   - `STATUS_LABELS` and `statusInput` follow `reference-r5/common.py`.
+- **Still needed before a round-5 model can be downloaded by the app (needs a new APK, not only the manifest):**
+  - A round 3+ model reads masked text (`prepare()`: `<per>`, `<period>`, `<dur>`, `<range>`) and has direction/outcome/status heads instead of `type`.
+  - The app decodes round 2 only. It refuses any other model (the output check), and the old model stays.
+  - To do: port `prepare()` and round-3 `history_result`, and wire `replyStatus` to the status head. This needs the round-5 `model_int8.onnx`, `tokenizer.json`, `run.json` and `calibration.json` on GitHub for the golden test.
+  - Set `min_app_version` in the manifest to that app version.
 
 # 📝 PROPOSAL: Kove contract v3 (K2 "one ask", K5 "family mode across both apps"), for the owner to relay to the Kove session (gccera/safetext docs/TOGETHER.md)
 
