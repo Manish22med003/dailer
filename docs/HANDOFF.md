@@ -1,3 +1,9 @@
+# 🌐 Git Dailer AI hosting is LIVE (PC, 2026-12-21)
+
+- `https://models.giantrock.org/dailer/manifest.json` (version "2", min_app_version 11) points to `dailer/r2/{model_int8.onnx,tokenizer.json,run.json,calibration.json}` in R2 bucket **statz-ai-models** (the bucket behind models.giantrock.org). Bytes = `origin/ai/dailer-heads` model-r2, SHA-256 verified after upload.
+- The owner downloaded it in 1.5.0 on 21 Dec with no errors.
+- New model: upload to `dailer/r<N>/` FIRST, then replace `dailer/manifest.json` with a higher version (the app updates on Wi-Fi). Only after it passes 95% on the held-out test.
+
 # ▶▶ NOW (PC, 2026-12-21): reference-r5 IS on GitHub, so unblocked
 
 `origin/ai/dailer-heads` commit **4f2b1f4** has `ml/dailer-heads/reference-r5/` (README.md, calibrate.py, common.py, guardrails.py). Cloud: fetch it and continue item (4) plus the r5 alignment check below. Ship rules only as described (the round 2 model stays until round 5 passes 95% on the PC's held-out test).
