@@ -3,6 +3,7 @@
 //   /api/assistant/sarvam/* Sarvam calls us: post-call webhook (HMAC) and the on-start hook (shared secret)
 //   /api/admin/*            admin panel API (Firebase token of an admin in the grants table)
 //   /app, /admin            the web pages (web.ts)
+//   /faq, /how-to-…         public answer pages (site.ts); sitemap.xml, llms.txt, / and /about get their links added
 //   anything else           the static site (env.ASSETS)
 // Secrets (wrangler secret put): SARVAM_API_KEY, SARVAM_WEBHOOK_SECRET, HOOK_SECRET, FCM_SERVICE_ACCOUNT,
 //   PLAY_SERVICE_ACCOUNT (optional: falls back to FCM_SERVICE_ACCOUNT; that account needs Play Console access).
@@ -12,6 +13,7 @@ import { pushNote } from "./fcm";
 import { checkPack, checkSubscription, newPeriod, PACKS, SUBSCRIPTION } from "./play";
 import { createDeployment, placeOutbound, setDeploymentStatus, switchVoice, type SarvamEnv } from "./sarvam";
 import { adminPage, appPage } from "./web";
+import { PATCHED, sitePage } from "./site";
 import { buildCrowd, cleanReason, CROWD_DAYS, type Report } from "./spam";
 
 export interface Env extends SarvamEnv {
@@ -878,6 +880,15 @@ async function daily(env: Env) {
   }
 }
 
+// Serves a static file with site.ts's additions (new links). Anything but a plain 200 passes through as is.
+async function patched(req: Request, env: Env, patch: (s: string) => string): Promise<Response> {
+  const r = await env.ASSETS.fetch(req);
+  if (r.status !== 200) return r;
+  const h = new Headers(r.headers);
+  h.delete("content-length"); h.delete("etag"); // the body changes, so the asset's ETag no longer fits
+  return new Response(patch(await r.text()), { status: 200, headers: h });
+}
+
 // ---------------------------------------------------------------- router
 
 export default {
@@ -893,6 +904,12 @@ export default {
       if (p.startsWith("/api/admin/")) return await adminApi(req, env, p.slice("/api/admin/".length));
       if (p === "/app" || p === "/app/") return appPage(env.FIREBASE_WEB_CONFIG);
       if (p === "/admin" || p === "/admin/") return adminPage(env.FIREBASE_WEB_CONFIG);
+      if (req.method === "GET" || req.method === "HEAD") {
+        const page = sitePage(p);
+        if (page) return req.method === "HEAD" ? new Response(null, page) : page;
+        const patch = PATCHED[p];
+        if (patch && req.method === "GET") return await patched(req, env, patch);
+      }
     } catch (e) {
       console.error("assistant", p, e);
       return nothing(500);

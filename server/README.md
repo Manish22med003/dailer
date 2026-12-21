@@ -10,8 +10,15 @@ One Cloudflare Worker on `dailer.giantrock.org` that also keeps serving the stat
 | `/api/assistant/sarvam/on-start` | Sarvam on-start hook (`X-GD-Hook` secret) → the user's name, status, VIP flag… for this call |
 | `/api/admin/*` + `/admin` | Admin panel (admins in the `grants` table) |
 | `/app` | Your assistant notes in the browser |
+| `/faq`, `/how-to-block-spam-calls-on-android`, `/how-to-change-default-phone-app-android` | Public answer pages (`site.ts`, same layout as /about; FAQ has FAQPage JSON-LD) |
+| `/sitemap.xml`, `/llms.txt`, `/`, `/about` | The static files, with links to the pages above added on the way out (`site.ts`) |
 | `/api/spam/list?since=` | 1.3: public, warn-only shared spam list (delta since an ISO time; `items` + `removed`) |
 | everything else | `env.ASSETS` (the existing site) |
+
+### Answer pages (2026-12-21)
+- `site.ts`: `/faq` and two "how to" pages, plus the new links added to the static sitemap.xml, llms.txt and the home and about
+  footers (no change to the static files needed). Deploy: copy `site.ts` with the rest and add the six paths to `run_worker_first` (above).
+- Test: `server/test/site.test.ts` (compile with tsc, run with node): 200s, direct-answer word counts, FAQPage JSON-LD = visible Q&A, sitemap/llms/footer links.
 
 ### 1.3 additions
 - App API: `PUT/GET/DELETE calllog` (batch, dedupe by phone call id, kept 90 days), `PUT/GET contacts` (whole list),
@@ -32,7 +39,8 @@ A daily cron deletes notes older than 30 days, pauses unpaid users and releases 
 ```jsonc
 "main": "src/index.ts",
 "assets": { "directory": "public", "binding": "ASSETS", "html_handling": "drop-trailing-slash", "not_found_handling": "404-page",
-            "run_worker_first": ["/api/*", "/app", "/app/*", "/admin", "/admin/*"] },  // without this, browsers get the 404 page for /app and /admin
+            "run_worker_first": ["/api/*", "/app", "/app/*", "/admin", "/admin/*",
+                                  "/faq", "/how-to-*", "/sitemap.xml", "/llms.txt", "/", "/about"] },  // without this, browsers get the 404 page for /app and /admin, and the static sitemap, llms.txt and footers without the new links
 "d1_databases": [{ "binding": "DB", "database_name": "dailer-assistant", "database_id": "<from step 3>" }],
 "triggers": { "crons": ["* * * * *"] },  // ONE trigger (Workers Free: 5 crons per account): every minute places scheduled calls; the 21:30 UTC tick also runs the daily job
 "vars": {
