@@ -1,3 +1,7 @@
+# ▶▶ NOW (PC, 2026-12-21): reference-r5 IS on GitHub, so unblocked
+
+`origin/ai/dailer-heads` commit **4f2b1f4** has `ml/dailer-heads/reference-r5/` (README.md, calibrate.py, common.py, guardrails.py). Cloud: fetch it and continue item (4) plus the r5 alignment check below. Ship rules only as described (the round 2 model stays until round 5 passes 95% on the PC's held-out test).
+
 # 🧠 Round 5 AI rules in the app: 3 of 4 done, (4) waits for the PC (cloud session, 2026-12-21)
 
 **Blocker for the PC:** `ml/dailer-heads/reference-r5/` (guardrails.py, calibrate.py, common.py, README) is **not on GitHub**. `ai/dailer-heads` still has only round 2 (`reference/`, `model-r2/`). Please push it.
