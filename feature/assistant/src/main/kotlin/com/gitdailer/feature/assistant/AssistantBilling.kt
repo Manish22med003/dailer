@@ -57,6 +57,16 @@ object PurchaseFinisher {
     }
 }
 
+/** Where the Plans screen is: still asking Google Play, Play couldn't be reached (or has no plans to show), or shown. */
+enum class PlansState {
+    LOADING, UNAVAILABLE, LOADED;
+
+    companion object {
+        /** After a load: [connected] = Play Billing answered; [products] = how many plans it returned. */
+        fun of(connected: Boolean, products: Int): PlansState = if (connected && products > 0) LOADED else UNAVAILABLE
+    }
+}
+
 /** A product as the Plans screen shows it. */
 data class PlanItem(val productId: String, val title: String, val price: String, internal val details: ProductDetails)
 
@@ -70,6 +80,9 @@ class AssistantBilling @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _items = MutableStateFlow<List<PlanItem>>(emptyList())
     val items: StateFlow<List<PlanItem>> = _items.asStateFlow()
+    private val _state = MutableStateFlow(PlansState.LOADING)
+    /** Loading until Play answers; [PlansState.UNAVAILABLE] when it can't be reached, so the screen can offer Retry. */
+    val state: StateFlow<PlansState> = _state.asStateFlow()
     private val _message = MutableStateFlow<Int?>(null)
     /** A short result for the user (string resource), or null. */
     val message: StateFlow<Int?> = _message.asStateFlow()
@@ -98,7 +111,8 @@ class AssistantBilling @Inject constructor(
 
     /** Loads prices and re-checks existing purchases (renewals, purchases finished on another device). */
     fun refresh() = scope.launch {
-        if (!connected()) return@launch
+        if (_items.value.isEmpty()) _state.value = PlansState.LOADING
+        if (!connected()) { _state.value = PlansState.of(connected = false, products = _items.value.size); return@launch }
         val subs = query(BillingClient.ProductType.SUBS, listOf(AssistantProducts.SUBSCRIPTION))
         val packs = query(BillingClient.ProductType.INAPP, AssistantProducts.PACKS)
         _items.value = (subs + packs).sortedBy { AssistantProducts.ALL.indexOf(it.productId) }.map { d ->
@@ -106,10 +120,14 @@ class AssistantBilling @Inject constructor(
                 ?: d.oneTimePurchaseOfferDetails?.formattedPrice.orEmpty()
             PlanItem(d.productId, d.name, price, d)
         }
+        _state.value = PlansState.of(connected = true, products = _items.value.size)
         for (type in listOf(BillingClient.ProductType.SUBS, BillingClient.ProductType.INAPP)) {
-            val owned = CompletableDeferred<List<Purchase>>()
-            client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(type).build()) { _, list -> owned.complete(list) }
-            val list = owned.await()
+            // Only a real answer counts: a failed query returns an empty list, which must not read as "not subscribed".
+            val owned = CompletableDeferred<List<Purchase>?>()
+            client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(type).build()) { r, list ->
+                owned.complete(if (r.responseCode == BillingClient.BillingResponseCode.OK) list else null)
+            }
+            val list = owned.await() ?: continue
             if (type == BillingClient.ProductType.SUBS) {
                 settings.setAssistantSubscribed(list.any { AssistantProducts.SUBSCRIPTION in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED })
             }

@@ -5,8 +5,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -45,6 +48,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -54,6 +58,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gitdailer.core.designsystem.R
 import com.gitdailer.core.designsystem.glass.glass
 import com.gitdailer.core.designsystem.icon.DialerIcons
 import com.gitdailer.core.designsystem.theme.DialerTheme
@@ -207,10 +212,20 @@ fun SearchField(
             )
         }
         if (value.isNotEmpty()) {
-            Icon(
-                DialerIcons.Clear, "Clear search", tint = colors.textTertiary,
-                modifier = Modifier.size(20.dp).clip(CircleShape).clickable(role = Role.Button) { onValueChange("") },
-            )
+            // The icon keeps its 20dp slot in the row; the tap area around it is 48dp wide (and as tall as
+            // the field allows) without moving anything, and the press effect stays on the icon.
+            val clearInteraction = remember { MutableInteractionSource() }
+            Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.requiredSize(48.dp).clickable(clearInteraction, null, role = Role.Button) { onValueChange("") },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        DialerIcons.Clear, stringResource(R.string.ds_clear_search), tint = colors.textTertiary,
+                        modifier = Modifier.size(20.dp).clip(CircleShape).indication(clearInteraction, LocalIndication.current),
+                    )
+                }
+            }
         }
         trailing?.invoke()
     }

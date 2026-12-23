@@ -168,6 +168,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val int = K.ints.firstOrNull { it.name == key }
         when {
             key == K.proStart.name -> com.gitdailer.core.common.ProStatus.earliest(p[K.proStart], value.toLongOrNull())?.let { p[K.proStart] = it }
+            // A string set is exported as "[a, b]".
+            key == K.appCallsOff.name -> p[K.appCallsOff] = value.removeSurrounding("[", "]").split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
             bool != null -> value.toBooleanStrictOrNull()?.let { p[bool] = it }
             str != null -> p[str] = value
             int != null -> value.toIntOrNull()?.let { p[int] = it }
@@ -245,7 +247,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
             confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, voiceAnswer, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone,
-            scamShield, whyCard, busyReplies, autoDriving, autoSleeping, familyMode, familyScamAlert, sharedSpamDownload)
+            scamShield, whyCard, busyReplies, autoDriving, autoSleeping, familyMode, familyScamAlert, sharedSpamDownload,
+            missedDigest, appCalls, slideToAnswer, appCallsAsked)
         val strings = listOf(themeMode, accent, keypadStyle, haptics, oneHanded, familyUnknown, familyNumber, familyName, replyLanguage, replyGender)
         val ints = listOf(quietStart, quietEnd, sleepStart, sleepEnd)
     }

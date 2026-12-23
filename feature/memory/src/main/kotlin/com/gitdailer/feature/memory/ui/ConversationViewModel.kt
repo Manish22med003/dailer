@@ -165,6 +165,7 @@ class ConversationViewModel @Inject constructor(
 
     // Actions (each needs a tap; nothing is scheduled automatically)
     fun accept(a: ActionItem, dueAt: Long?) = viewModelScope.launch { reminders.accept(a, dueAt) }
+    fun track(a: ActionItem) = viewModelScope.launch { reminders.track(a) }
     fun snooze(a: ActionItem, until: Long) = viewModelScope.launch { reminders.snooze(a, until) }
     fun complete(a: ActionItem) = viewModelScope.launch { reminders.complete(a) }
     fun dismiss(a: ActionItem) = viewModelScope.launch { reminders.dismiss(a) }

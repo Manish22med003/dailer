@@ -40,7 +40,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.concurrent.TimeUnit
@@ -131,7 +130,7 @@ class WishesRepository @Inject constructor(
 
     /** When the wish call for [date] is made: the chosen time; today after that time, a few minutes from now if still in hours. */
     suspend fun wishTime(date: LocalDate, now: Long = System.currentTimeMillis()): Long? {
-        val zone = ZoneId.systemDefault()
+        val zone = ScheduleLogic.ZONE // the 9 am to 9 pm window is India time
         val m = settings.first().minute
         val at = date.atTime(LocalTime.of(m / 60, m % 60)).atZone(zone).toInstant().toEpochMilli()
         if (at > now + 60_000) return at

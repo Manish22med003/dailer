@@ -54,26 +54,35 @@ class CallRequestViewModel @Inject constructor(
     private val _prompt = MutableStateFlow<CallPrompt?>(null)
     val prompt: StateFlow<CallPrompt?> = _prompt.asStateFlow()
     private var pendingAfterPermission: CallRequest? = null
+    /** Told once the call in progress is really placed; dropped when the flow is dismissed or fails. */
+    private var onPlaced: (() -> Unit)? = null
 
     val callPermission = Manifest.permission.CALL_PHONE
 
-    fun call(request: CallRequest) {
+    /** Starts the flow. [onPlaced] runs once if the call is placed, also after a permission, SIM or warning step. */
+    fun call(request: CallRequest, onPlaced: (() -> Unit)? = null) {
         if (request.number.isBlank()) return
+        this.onPlaced = onPlaced
+        resume(request)
+    }
+
+    /** Continues the same call after a prompt, keeping its [onPlaced]. */
+    private fun resume(request: CallRequest) {
         viewModelScope.launch { proceed(request) }
     }
 
-    fun dismiss() { _prompt.value = null; pendingAfterPermission = null }
+    fun dismiss() { _prompt.value = null; pendingAfterPermission = null; onPlaced = null }
 
     fun onPermissionResult(granted: Boolean) {
         val r = pendingAfterPermission
         pendingAfterPermission = null
         _prompt.value = null
-        if (granted && r != null) call(r)
+        if (granted && r != null) resume(r) else onPlaced = null
     }
 
     fun chooseSim(request: CallRequest, sim: SimAccount, rememberForContact: Boolean, rememberForNumber: Boolean) {
         _prompt.value = null
-        call(request.copy(simKey = sim.key, rememberForContact = rememberForContact, rememberForNumber = rememberForNumber))
+        resume(request.copy(simKey = sim.key, rememberForContact = rememberForContact, rememberForNumber = rememberForNumber))
     }
 
     fun confirmWarning(w: CallPrompt.Warning, dontWarnAgain: Boolean) {
@@ -106,6 +115,9 @@ class CallRequestViewModel @Inject constructor(
             PlaceCallResult.Placed -> {
                 if (r.rememberForContact && r.contactLookupKey != null && r.simKey != null) simPrefs.setForContact(r.contactLookupKey, r.simKey)
                 _prompt.value = null
+                val placed = onPlaced
+                onPlaced = null
+                placed?.invoke()
             }
             PlaceCallResult.PermissionRequired -> { pendingAfterPermission = r; _prompt.value = CallPrompt.NeedsPermission }
             PlaceCallResult.NotDefaultDialer -> _prompt.value = CallPrompt.Error(CallPrompt.ErrorKind.FAILED)

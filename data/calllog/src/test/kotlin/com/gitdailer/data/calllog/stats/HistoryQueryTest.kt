@@ -43,6 +43,34 @@ class HistoryQueryTest {
         assertThat(p("calls over 1.5 hours").minSeconds).isEqualTo(5400)
     }
 
+    @Test fun durationFilter_isAListNotATalkTimeTotal() {
+        assertThat(p("Calls longer than 30 minutes").intent).isEqualTo(QueryIntent.LIST)
+        assertThat(p("calls under 5 minutes with Mom").intent).isEqualTo(QueryIntent.LIST)
+        assertThat(p("how many calls longer than 30 minutes").intent).isEqualTo(QueryIntent.COUNT)
+        // Without a comparison, "minutes" still asks for talk time, and an explicit question still wins.
+        assertThat(p("minutes with Mom this month").intent).isEqualTo(QueryIntent.TALK_TIME)
+        assertThat(p("how long did I talk on calls over 30 minutes").intent).isEqualTo(QueryIntent.TALK_TIME)
+    }
+
+    @Test fun commonWords_doNotPickAContactByFirstName() {
+        val odd = listOf("The Plumber", "Call Centre", "Most Wanted", "Week Planner", "Mom")
+        assertThat(HistoryQueryParser.parse("who did I talk to the most", odd).person).isNull()
+        assertThat(HistoryQueryParser.parse("missed calls this week", odd).person).isNull()
+        // The full label still matches, and so do ordinary first names.
+        assertThat(HistoryQueryParser.parse("how long did I talk to the plumber", odd).person).isEqualTo("The Plumber")
+        assertThat(p("calls with rahul").person).isEqualTo("Rahul Sharma")
+    }
+
+    @Test fun runner_countsTalkCallsBeyondTheListPage() {
+        val zone = ZoneId.of("UTC")
+        val calls = (1..80).map { StatCall(it * 1000L, "m", "Mom", "+1", if (it % 4 == 0) CallType.MISSED else CallType.OUTGOING, if (it % 4 == 0) 0 else 60) }
+        val a = HistoryQueryRunner.run(HistoryQuery(QueryIntent.TALK_TIME), calls, 100_000L, zone)
+        assertThat(a.calls).hasSize(50)
+        assertThat(a.count).isEqualTo(80)
+        assertThat(a.talkCalls).isEqualTo(60)
+        assertThat(a.talkSeconds).isEqualTo(3600)
+    }
+
     @Test fun countAndLast() {
         assertThat(p("how many calls did mom make today").intent).isEqualTo(QueryIntent.COUNT)
         assertThat(p("when did I last speak to Mom").intent).isEqualTo(QueryIntent.LAST_CALL)

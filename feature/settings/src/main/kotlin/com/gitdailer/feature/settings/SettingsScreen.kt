@@ -315,7 +315,7 @@ private fun AccountPage(onBack: () -> Unit, onPro: () -> Unit) {
                         SettingsNavRow(stringResource(R.string.account_continue), { (context as? android.app.Activity)?.let(vm::signIn) },
                             DialerIcons.Contacts, SettingsBlue, subtitle = stringResource(R.string.account_not_signed))
                     } else {
-                        SettingsNavRow(a.name ?: a.email, { }, DialerIcons.Contacts, SettingsBlue, subtitle = a.email)
+                        com.gitdailer.core.designsystem.component.SettingsInfoRow(a.name ?: a.email, DialerIcons.Contacts, SettingsBlue, subtitle = a.email)
                         RowSeparator(inset = 16.dp)
                         SettingsNavRow(stringResource(R.string.account_sign_out), { confirmOut = true }, DialerIcons.Back, SettingsGray)
                     }

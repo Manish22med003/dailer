@@ -138,7 +138,11 @@ class ScheduledCallsRepository @Inject constructor(
     suspend fun hasOrigin(key: String): Boolean = dao.byOriginKey(key) != null
 
     /** Re-arms the alarm for the next scheduled call. Safe to call often. */
-    suspend fun arm(minAt: Long = 0) = ScheduledCallsScheduler.arm(context, dao.nextDue()?.coerceAtLeast(minAt))
+    suspend fun arm(minAt: Long = 0) {
+        // A call left on "calling" (the app died during the request) gets a wake-up too, so [runDue] can try it again.
+        val calling = dao.withStatus(ScheduledCallStatus.CALLING.name).map { it.updatedAt }
+        ScheduledCallsScheduler.arm(context, ScheduleLogic.nextWake(dao.nextDue(), calling, minAt))
+    }
 
     /**
      * Places the call that is due now (one per run; the next is armed at least [ScheduleLogic.GAP_MS] later).
@@ -146,10 +150,12 @@ class ScheduledCallsRepository @Inject constructor(
      */
     internal suspend fun runDue(assistant: AssistantRepository, now: Long = System.currentTimeMillis()): Pair<ScheduledCall, ScheduleLogic.Outcome>? = lock.withLock {
         // A run that died half-way (app killed while "calling") is tried again.
-        dao.withStatus(ScheduledCallStatus.CALLING.name).filter { it.updatedAt < now - 5 * 60_000 }
+        dao.withStatus(ScheduledCallStatus.CALLING.name).filter { it.updatedAt < now - ScheduleLogic.STALE_CALLING_MS }
             .forEach { dao.upsert(it.copy(status = ScheduledCallStatus.SCHEDULED.name, updatedAt = now)) }
         val job = dao.due(now + 30_000).firstOrNull() ?: run { arm(); return@withLock null }
         dao.upsert(job.copy(status = ScheduledCallStatus.CALLING.name, updatedAt = now))
+        // If the app is killed during the request, this wake-up brings the call back instead of leaving it on "calling".
+        arm()
         val model = job.toModel()
         val result = if (!ScheduleLogic.inHours(now)) CallResult.OUTSIDE_HOURS
             else runCatching { assistant.askToCall(OutboundRequest(job.number, job.name, model.purpose, job.message, job.replyNeeded, job.hindi, model.details)) }
@@ -158,7 +164,9 @@ class ScheduledCallsRepository @Inject constructor(
         val after = System.currentTimeMillis()
         dao.upsert(when (outcome) {
             ScheduleLogic.Outcome.Placed -> job.copy(status = ScheduledCallStatus.PLACED.name, placedAt = after, attempts = job.attempts + 1, failure = null, updatedAt = after)
-            is ScheduleLogic.Outcome.Retry -> job.copy(status = ScheduledCallStatus.SCHEDULED.name, dueAt = outcome.at, attempts = job.attempts + 1, failure = result.name, updatedAt = after)
+            // Waiting for 9:00 is not one of the three tries.
+            is ScheduleLogic.Outcome.Retry -> job.copy(status = ScheduledCallStatus.SCHEDULED.name, dueAt = outcome.at,
+                attempts = job.attempts + if (result == CallResult.OUTSIDE_HOURS) 0 else 1, failure = result.name, updatedAt = after)
             is ScheduleLogic.Outcome.Failed -> job.copy(status = ScheduledCallStatus.FAILED.name, attempts = job.attempts + 1, failure = outcome.reason.name, updatedAt = after)
         })
         arm(minAt = if (outcome == ScheduleLogic.Outcome.Placed) after + ScheduleLogic.GAP_MS else 0)

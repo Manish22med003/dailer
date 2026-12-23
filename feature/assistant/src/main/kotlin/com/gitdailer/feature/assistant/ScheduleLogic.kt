@@ -38,7 +38,26 @@ object ScheduleLogic {
 
     fun stagger(start: Long, count: Int): List<Long> = List(count) { start + it * GAP_MS }
 
-    fun inHours(at: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean = CallHours.allowed(Instant.ofEpochMilli(at).atZone(zone).hour)
+    /** The service's 9 am to 9 pm window is India time, wherever the phone is. */
+    val ZONE: ZoneId = ZoneId.of("Asia/Kolkata")
+    /** A call left "calling" this long (the app was killed mid-request) is tried again. */
+    const val STALE_CALLING_MS = 5 * 60_000L
+
+    fun inHours(at: Long, zone: ZoneId = ZONE): Boolean = CallHours.allowed(Instant.ofEpochMilli(at).atZone(zone).hour)
+
+    /** The next 9:00 (India time) after [now]: today's if it is still to come, else tomorrow's. */
+    fun nextOpening(now: Long, zone: ZoneId = ZONE): Long {
+        val t = Instant.ofEpochMilli(now).atZone(zone)
+        val open = t.toLocalDate().atTime(CallHours.START, 0).atZone(zone)
+        return (if (open.toInstant().toEpochMilli() > now) open else open.plusDays(1)).toInstant().toEpochMilli()
+    }
+
+    /**
+     * When the app must wake next: the earliest scheduled call (not before [minAt]), or the moment a call stuck on
+     * "calling" turns stale so the next run can try it again. Null when there is nothing to wait for.
+     */
+    fun nextWake(nextDue: Long?, callingUpdatedAt: List<Long>, minAt: Long = 0): Long? =
+        listOfNotNull(nextDue, callingUpdatedAt.minOrNull()?.let { it + STALE_CALLING_MS + 1_000 }).minOrNull()?.coerceAtLeast(minAt)
 
     sealed interface Outcome {
         data object Placed : Outcome
@@ -46,9 +65,10 @@ object ScheduleLogic {
         data class Failed(val reason: CallResult) : Outcome
     }
 
-    /** [attempts] = tries made before this one. */
+    /** [attempts] = tries made before this one. Outside 9 am to 9 pm the call waits for the next 9:00 (not counted as a try). */
     fun outcome(result: CallResult, attempts: Int, now: Long): Outcome = when (result) {
         CallResult.STARTED -> Outcome.Placed
+        CallResult.OUTSIDE_HOURS -> Outcome.Retry(nextOpening(now))
         CallResult.NO_INTERNET, CallResult.TRY_AGAIN, CallResult.NOT_SET_UP ->
             if (attempts + 1 < MAX_ATTEMPTS) Outcome.Retry(now + RETRY_MS) else Outcome.Failed(result)
         else -> Outcome.Failed(result)

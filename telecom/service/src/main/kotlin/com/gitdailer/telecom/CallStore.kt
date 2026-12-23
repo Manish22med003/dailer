@@ -82,7 +82,9 @@ class CallStore @Inject constructor(
         appCalls.clear()
         audio.detach()
         service = null
-        _state.value = CallsState()
+        // The ended call stays for its linger time (clearEnded removes it): the system unbinds the service about 2 s after the last
+        // call, which would otherwise close the call screen before "Redial" or the busy auto-redial can be used.
+        _state.update { CallsState(lastEnded = it.lastEnded) }
     }
 
     internal fun add(call: Call) {

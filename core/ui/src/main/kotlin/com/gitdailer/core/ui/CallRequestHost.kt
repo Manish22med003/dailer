@@ -51,7 +51,12 @@ import com.gitdailer.core.designsystem.theme.DialerTheme
 import com.gitdailer.core.model.SimAccount
 
 /** A function that starts the shared call flow. */
-fun interface CallLauncher { fun call(request: CallRequest) }
+fun interface CallLauncher {
+    fun call(request: CallRequest)
+
+    /** Like [call], and runs [onPlaced] once the call was really placed (not when a prompt is dismissed or it fails). */
+    fun call(request: CallRequest, onPlaced: () -> Unit) = call(request)
+}
 
 /**
  * Hosts the SIM sheet, warnings, errors and the CALL_PHONE request for one screen.
@@ -82,7 +87,12 @@ fun rememberCallLauncher(vm: CallRequestViewModel = hiltViewModel()): CallLaunch
         )
         null -> Unit
     }
-    return remember(vm) { CallLauncher { vm.call(it) } }
+    return remember(vm) {
+        object : CallLauncher {
+            override fun call(request: CallRequest) = vm.call(request)
+            override fun call(request: CallRequest, onPlaced: () -> Unit) = vm.call(request, onPlaced)
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

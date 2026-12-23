@@ -25,7 +25,7 @@ object SmartInsights {
      */
     fun missedDigest(calls: List<CallLogEntry>, now: Long, hours: Int = 24, isContact: (String) -> Boolean = { false }): List<Missed> {
         val since = now - hours * 3_600_000L
-        return calls.filter { it.date in since..now && it.type == CallType.MISSED }
+        return calls.filter { it.date in since..now && it.type == CallType.MISSED && !it.isPrivate }
             .groupBy { Relationships.key(it.number) ?: it.number }
             .mapNotNull { (k, missed) ->
                 val last = missed.maxBy { it.date }

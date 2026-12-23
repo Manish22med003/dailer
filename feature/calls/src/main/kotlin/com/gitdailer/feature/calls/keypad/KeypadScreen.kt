@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -123,7 +124,7 @@ fun KeypadScreen(
     LaunchedEffect(vm) {
         vm.eventFlow.collect { e ->
             when (e) {
-                is KeypadEvent.Call -> { launcher.call(e.request); vm.onCallStarted() }
+                is KeypadEvent.Call -> launcher.call(e.request) { vm.onCallStarted() }
                 KeypadEvent.VoicemailUnavailable -> Toast.makeText(context, R.string.voicemail_unavailable, Toast.LENGTH_LONG).show()
                 KeypadEvent.NeedsCallPermission -> callPermission.launch(Manifest.permission.CALL_PHONE)
                 is KeypadEvent.AssignSpeedDial -> assignFor = e.digit
@@ -244,13 +245,17 @@ private fun NumberDisplay(state: KeypadUiState, onPaste: (String) -> Unit, onAdd
             }
         }
         when {
-            state.exactMatch != null -> Text(state.exactMatch.displayName, style = DialerTheme.typography.callout, color = colors.textSecondary)
+            state.exactMatch != null -> Text(
+                state.exactMatch.displayName, style = DialerTheme.typography.callout, color = colors.textSecondary,
+                modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically),
+            )
             state.input.count { it.isDigit() } >= 3 -> Text(
                 stringResource(R.string.add_to_contacts),
                 style = DialerTheme.typography.callout, color = colors.accent,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onAddContact(state.input) }.padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onAddContact(state.input) }.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp).wrapContentHeight(Alignment.CenterVertically),
             )
-            else -> Spacer(Modifier.height(24.dp))
+            // Same height as the two lines above, so the keypad doesn't move while typing.
+            else -> Spacer(Modifier.height(48.dp))
         }
     }
 }
@@ -260,7 +265,7 @@ private fun SuggestionRow(s: Suggestion, onCall: () -> Unit, onOpen: () -> Unit)
     val colors = DialerTheme.colors
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.call_number, s.contact.displayName), onClick = onCall)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
+            .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ContactAvatar(s.contact.displayName, s.contact.thumbnailUri, s.contact.lookupKey, 34.dp)

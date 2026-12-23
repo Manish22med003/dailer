@@ -358,6 +358,12 @@ class AssistantRepository @Inject constructor(
     private val _messages = MutableStateFlow<MessagesState>(MessagesState.Loading)
     val messages: StateFlow<MessagesState> = _messages.asStateFlow()
 
+    /**
+     * True while the hero switch's turn-on / turn-off run is going (turning off dials the operator codes, which takes
+     * a while). Kept here, not in the view model, so it also holds when the page is left and opened again.
+     */
+    val switching = MutableStateFlow(false)
+
     suspend fun setEnabled(on: Boolean) = store.edit { it[K.enabled] = on; if (!on) it[K.confirmed] = emptySet() }
     suspend fun setNumber(n: String) = store.edit { it[K.number] = n }
     suspend fun setConfirmed(simKey: String, type: ForwardType, on: Boolean) = store.edit { p ->
@@ -385,9 +391,11 @@ class AssistantRepository @Inject constructor(
                 runCatching { callerCacheFile().writeText(CallerCache.encode(list)) }
                 val lastSeen = prefs[K.lastSeenId]
                 // The server lists newest first; everything before the last one we saw is new.
-                val fresh = if (lastSeen == null) list else list.takeWhile { it.id != lastSeen }
+                // Worked out on the server's full list: a hidden (deleted) note still marks where "new" ends.
+                val freshIds = NewNotes.freshIds(result.messages.map { it.id }, lastSeen, hidden)
+                val fresh = list.filter { it.id in freshIds }
                 store.edit { p ->
-                    list.firstOrNull()?.let { p[K.lastSeenId] = it.id }
+                    result.messages.firstOrNull()?.let { p[K.lastSeenId] = it.id }
                     p[K.unread] = (p[K.unread].orEmpty() + fresh.map { it.id }) - hidden
                 }
                 fresh.forEach { remindFor(it) }

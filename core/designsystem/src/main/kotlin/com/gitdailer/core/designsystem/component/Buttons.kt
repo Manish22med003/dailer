@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gitdailer.core.designsystem.R
 import com.gitdailer.core.designsystem.glass.glass
 import com.gitdailer.core.designsystem.theme.DialerTheme
 
@@ -44,7 +46,7 @@ import com.gitdailer.core.designsystem.theme.DialerTheme
 fun CallButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    contentDescription: String = "Call",
+    contentDescription: String = stringResource(R.string.ds_call),
     size: Dp = DialerTheme.dimens.callButton,
     color: Color = DialerTheme.colors.call,
     icon: ImageVector = com.gitdailer.core.designsystem.icon.DialerIcons.Call,
@@ -220,13 +222,14 @@ fun ToggleControl(
 ) {
     val colors = DialerTheme.colors
     val interaction = remember { MutableInteractionSource() }
+    val stateText = stringResource(if (checked) R.string.ds_on else R.string.ds_off)
     Column(
         modifier
             .alpha(if (enabled) 1f else 0.35f)
             .clickable(interaction, null, enabled = enabled, role = Role.Switch, onClick = onClick)
             .semantics {
                 contentDescription = label
-                stateDescription = if (checked) "On" else "Off"
+                stateDescription = stateText
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

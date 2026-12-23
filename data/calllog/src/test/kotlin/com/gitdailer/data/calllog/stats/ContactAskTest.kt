@@ -26,6 +26,15 @@ class ContactAskTest {
 
     @Test fun missedCount() = assertEquals("1 missed call with Mom.", ContactAsk.answer("how many missed calls", "Mom", calls, now, zone))
 
+    /** More calls than the 50 the history list shows: totals must still cover all of them. */
+    @Test fun totalsCoverMoreThanFiftyCalls() {
+        // 79 one-minute calls, newest first, and one two-hour call that is the oldest of all.
+        val many = (1..79).map { c(CallType.OUTGOING, it * 3_600_000L, 60) } + c(CallType.INCOMING, 80 * 3_600_000L, 7200)
+        assertEquals("You talked to Mom for 3 h 19 min, over 80 calls.", ContactAsk.answer("how long did we talk", "Mom", many, now, zone))
+        assertEquals("80 calls with Mom, 3 h 19 min of talking.", ContactAsk.answer("how many calls", "Mom", many, now, zone))
+        assertEquals("Your longest call with Mom was 2 h 0 min, on Fri 4 Dec.", ContactAsk.answer("longest call", "Mom", many, now, zone))
+    }
+
     @Test fun notesGoToAi() {
         assertNull(ContactAsk.answer("what did we agree about the rent?", "Mom", calls, now, zone))
         assertNotNull(ContactAsk.prompt("what did we agree about the rent?", "Mom", calls, listOf("Rent due on 5th"), now, zone))

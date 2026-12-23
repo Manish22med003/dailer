@@ -247,6 +247,10 @@
     <string name="ai_cancel_yes">Stop</string>
     <string name="ai_cancel_keep">Keep going</string>
     <string name="ai_model_installed">Git Dailer AI</string>
+    <string name="ai_heads_remove">Remove Git Dailer AI</string>
+    <string name="ai_heads_remove_title">Remove Git Dailer AI?</string>
+    <string name="ai_heads_remove_body">Questions about your calls will use the built-in rules only. You can download it again any time.</string>
+    <string name="ai_heads_remove_yes">Remove</string>
     <string name="full_screen_photos">Full-screen contact photos</string>
     <string name="show_saved_numbers">Show number for saved contacts</string>
     <string name="repeat_callers">Repeated calls ring</string>

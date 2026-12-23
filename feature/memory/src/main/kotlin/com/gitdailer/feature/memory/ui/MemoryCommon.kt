@@ -10,9 +10,12 @@ import android.os.SystemClock
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,8 +48,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -212,8 +217,7 @@ internal fun PlayerCard(state: PlaybackState, waveform: ByteArray?, durationMs: 
                 Spacer(Modifier.width(12.dp))
                 Box(
                     Modifier.size(56.dp).clip(RoundedCornerShape(28.dp)).background(if (state.loaded) colors.accent else colors.accentSoft)
-                        .clickable(enabled = state.loaded, onClick = onToggle)
-                        .semantics { contentDescription = "play" },
+                        .clickable(enabled = state.loaded, role = Role.Button, onClick = onToggle),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(if (state.playing) DialerIcons.Hold else DialerIcons.Resume, stringResource(if (state.playing) R.string.memory_pause else R.string.memory_play),
@@ -231,7 +235,7 @@ private fun speedText(s: Float) = if (s % 1f == 0f) s.toInt().toString() else s.
 
 @Composable
 private fun SkipButton(label: String, desc: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(DialerTheme.colors.keypadKey).clickable(enabled = enabled, onClick = onClick)
+    Box(Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).background(DialerTheme.colors.keypadKey).clickable(enabled = enabled, onClick = onClick)
         .semantics { contentDescription = desc }, contentAlignment = Alignment.Center) {
         Text(label, style = DialerTheme.typography.footnote, color = DialerTheme.colors.textPrimary)
     }
@@ -264,10 +268,31 @@ internal fun TextInputDialog(title: String, initial: String, onDismiss: () -> Un
 @Composable
 internal fun Chip(text: String, selected: Boolean, onClick: (() -> Unit)? = null) {
     val colors = DialerTheme.colors
-    Text(text, style = DialerTheme.typography.footnote, color = if (selected) colors.onAccent else colors.textPrimary, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (selected) colors.accent else colors.keypadKey)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 7.dp))
+    val pill = Modifier.clip(RoundedCornerShape(50)).background(if (selected) colors.accent else colors.keypadKey)
+    if (onClick == null) {
+        Text(text, style = DialerTheme.typography.footnote, color = if (selected) colors.onAccent else colors.textPrimary, maxLines = 1,
+            modifier = pill.padding(horizontal = 12.dp, vertical = 7.dp))
+        return
+    }
+    // The pill is about 30dp tall. The tap area reaches 9dp above and below it (48dp in all) without
+    // taking that space in the layout, so rows of chips keep their spacing; the press effect stays on the pill.
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .layout { measurable, constraints ->
+                val extra = ChipTouchOutset.roundToPx()
+                val p = measurable.measure(constraints)
+                layout(p.width, (p.height - 2 * extra).coerceAtLeast(0)) { p.place(0, -extra) }
+            }
+            .clickable(interaction, null, role = Role.Button, onClick = onClick)
+            .padding(vertical = ChipTouchOutset),
+    ) {
+        Text(text, style = DialerTheme.typography.footnote, color = if (selected) colors.onAccent else colors.textPrimary, maxLines = 1,
+            modifier = pill.indication(interaction, LocalIndication.current).padding(horizontal = 12.dp, vertical = 7.dp))
+    }
 }
+
+private val ChipTouchOutset = 9.dp
 
 internal val ScreenPadding = PaddingValues(bottom = 24.dp)
 

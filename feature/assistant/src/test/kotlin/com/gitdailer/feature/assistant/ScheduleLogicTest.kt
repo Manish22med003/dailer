@@ -31,6 +31,52 @@ class ScheduleLogicTest {
         assertThat(ScheduleLogic.outcome(CallResult.NO_MINUTES, 0, now)).isEqualTo(ScheduleLogic.Outcome.Failed(CallResult.NO_MINUTES))
     }
 
+    @Test fun hoursWindowIsIndiaTimeWhateverThePhonesZone() {
+        val saved = java.util.TimeZone.getDefault()
+        try {
+            // A phone in New York: 10 am there is 8:30 pm in India (in hours); 9 pm in India is out, whatever the local hour.
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/New_York"))
+            assertThat(ScheduleLogic.inHours(at(2026, 12, 14, 20, 30))).isTrue()
+            assertThat(ScheduleLogic.inHours(at(2026, 12, 14, 21))).isFalse()
+            assertThat(ScheduleLogic.inHours(at(2026, 12, 14, 8, 59))).isFalse()
+            assertThat(ScheduleLogic.inHours(at(2026, 12, 14, 9))).isTrue()
+        } finally {
+            java.util.TimeZone.setDefault(saved)
+        }
+    }
+
+    @Test fun nextOpeningIsTheNextNineInIndia() {
+        assertThat(ScheduleLogic.nextOpening(at(2026, 12, 14, 7, 15))).isEqualTo(at(2026, 12, 14, 9))
+        assertThat(ScheduleLogic.nextOpening(at(2026, 12, 14, 21, 5))).isEqualTo(at(2026, 12, 15, 9))
+        assertThat(ScheduleLogic.nextOpening(at(2026, 12, 14, 9))).isEqualTo(at(2026, 12, 15, 9))
+        assertThat(ScheduleLogic.nextOpening(at(2026, 12, 31, 23, 59))).isEqualTo(at(2027, 1, 1, 9))
+        assertThat(ScheduleLogic.inHours(ScheduleLogic.nextOpening(at(2026, 12, 14, 22)))).isTrue()
+    }
+
+    @Test fun outsideHoursWaitsForNineAndIsNeverAFailure() {
+        val night = at(2026, 12, 14, 22)
+        assertThat(ScheduleLogic.outcome(CallResult.OUTSIDE_HOURS, 0, night)).isEqualTo(ScheduleLogic.Outcome.Retry(at(2026, 12, 15, 9)))
+        // Even after the busy retries are used up, the wait for 9:00 is still a retry.
+        assertThat(ScheduleLogic.outcome(CallResult.OUTSIDE_HOURS, ScheduleLogic.MAX_ATTEMPTS, night)).isEqualTo(ScheduleLogic.Outcome.Retry(at(2026, 12, 15, 9)))
+    }
+
+    @Test fun wakesForACallStuckOnCalling() {
+        val t = at(2026, 12, 14, 10)
+        val stale = ScheduleLogic.STALE_CALLING_MS
+        // Nothing scheduled, nothing calling: no wake-up.
+        assertThat(ScheduleLogic.nextWake(null, emptyList())).isNull()
+        assertThat(ScheduleLogic.nextWake(t, emptyList())).isEqualTo(t)
+        // Only a call left on "calling": wake just after it turns stale, so the run resets and retries it.
+        val wake = ScheduleLogic.nextWake(null, listOf(t + 60_000, t))!!
+        assertThat(wake).isGreaterThan(t + stale)
+        assertThat(wake).isAtMost(t + stale + 5_000)
+        // Whichever comes first.
+        assertThat(ScheduleLogic.nextWake(t + 60_000, listOf(t))).isEqualTo(t + 60_000)
+        assertThat(ScheduleLogic.nextWake(t + 3_600_000, listOf(t))).isEqualTo(wake)
+        // The gap after a placed call still holds.
+        assertThat(ScheduleLogic.nextWake(t, listOf(t), minAt = t + 3_600_000)).isEqualTo(t + 3_600_000)
+    }
+
     @Test fun samePersonMatchesLastTenDigits() {
         assertThat(ScheduleLogic.samePerson("+91 98765 43210", "+919876543210")).isTrue()
         assertThat(ScheduleLogic.samePerson("098765-43210", "+919876543210")).isTrue()

@@ -36,6 +36,7 @@ import com.gitdailer.core.designsystem.component.GroupedSection
 import com.gitdailer.core.designsystem.component.RowSeparator
 import com.gitdailer.core.designsystem.component.SectionHeader
 import com.gitdailer.core.designsystem.theme.DialerTheme
+import com.gitdailer.core.designsystem.component.SettingsInfoRow
 import com.gitdailer.core.designsystem.component.SettingsNavRow
 import com.gitdailer.core.designsystem.component.SettingsToggleRow
 import com.gitdailer.core.designsystem.icon.DialerIcons
@@ -67,6 +68,7 @@ class SmartViewModel @Inject constructor(
     init { downloader.resume() }
     fun startDownload() = downloader.start()
     fun cancelDownload() = downloader.cancel()
+    fun removeHeads() = downloader.remove()
     var busy by mutableStateOf(false); private set
 
     fun refresh() = viewModelScope.launch { ai.refresh() }
@@ -135,12 +137,20 @@ internal fun SmartPage(onBack: () -> Unit) {
         )
     }
     var confirmCancel by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf(false) }
     if (confirmDownload) androidx.compose.material3.AlertDialog(
         onDismissRequest = { confirmDownload = false },
         title = { androidx.compose.material3.Text(stringResource(R.string.ai_get_confirm_title)) },
         text = { androidx.compose.material3.Text(stringResource(R.string.ai_get_confirm_body)) },
         confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmDownload = false; vm.startDownload() }) { androidx.compose.material3.Text(stringResource(R.string.ai_get_yes)) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDownload = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
+    )
+    if (confirmRemove) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmRemove = false },
+        title = { androidx.compose.material3.Text(stringResource(R.string.ai_heads_remove_title)) },
+        text = { androidx.compose.material3.Text(stringResource(R.string.ai_heads_remove_body)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmRemove = false; vm.removeHeads() }) { androidx.compose.material3.Text(stringResource(R.string.ai_heads_remove_yes)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmRemove = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
     )
     if (confirmCancel) androidx.compose.material3.AlertDialog(
         onDismissRequest = { confirmCancel = false },
@@ -177,34 +187,39 @@ internal fun SmartPage(onBack: () -> Unit) {
                     )
                     RowSeparator(inset = 60.dp)
                 }
+                // Git Dailer's own model (call-history questions): get, progress, or installed with a way to remove it.
+                when (val d = dl) {
+                    is ModelDownloadState.Downloading -> {
+                        val known = d.total > 0 // false while the list of files is being fetched
+                        val pct = if (known) (d.bytes * 100 / d.total).toInt().coerceIn(0, 100) else 0
+                        SettingsNavRow(stringResource(R.string.ai_downloading), { confirmCancel = true }, icon = DialerIcons.Download, iconTint = SettingsTeal,
+                            value = if (d.waitingForNetwork) stringResource(R.string.ai_waiting_network) else if (known) "$pct%" else null,
+                            subtitle = if (known) Formatter.formatShortFileSize(context, d.bytes) + " / " + Formatter.formatShortFileSize(context, d.total) else null)
+                        val bar = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                        if (known) androidx.compose.material3.LinearProgressIndicator(progress = { d.bytes.toFloat() / d.total }, modifier = bar)
+                        else androidx.compose.material3.LinearProgressIndicator(modifier = bar)
+                    }
+                    ModelDownloadState.Installing -> SettingsInfoRow(stringResource(R.string.ai_installing), icon = DialerIcons.Download, iconTint = SettingsTeal)
+                    else -> if (headsBytes > 0) {
+                        SettingsInfoRow(stringResource(R.string.ai_model_installed), icon = DialerIcons.Sparkle, iconTint = SettingsTeal,
+                            value = Formatter.formatShortFileSize(context, headsBytes))
+                        RowSeparator(inset = 60.dp)
+                        SettingsNavRow(stringResource(R.string.ai_heads_remove), { confirmRemove = true }, icon = DialerIcons.Delete, destructive = true)
+                    } else SettingsNavRow(stringResource(R.string.ai_get), { gated { confirmDownload = true } },
+                        icon = DialerIcons.Download, iconTint = SettingsTeal, value = stringResource(R.string.ai_get_size),
+                        subtitle = if (dl == ModelDownloadState.Failed) stringResource(R.string.ai_get_failed) else null)
+                }
+                RowSeparator(inset = 60.dp)
+                // A model file the user brought (or the one earlier versions downloaded).
                 val name = s.localModelName
                 if (name == null) {
-                    when (val d = dl) {
-                        is ModelDownloadState.Downloading -> {
-                            val pct = if (d.total > 0) (d.bytes * 100 / d.total).toInt() else 0
-                            SettingsNavRow(stringResource(R.string.ai_downloading), { confirmCancel = true }, icon = DialerIcons.Download, iconTint = SettingsTeal,
-                                value = if (d.waitingForNetwork) stringResource(R.string.ai_waiting_network) else "$pct%",
-                                subtitle = Formatter.formatShortFileSize(context, d.bytes) + " / " + Formatter.formatShortFileSize(context, d.total))
-                            androidx.compose.material3.LinearProgressIndicator(
-                                progress = { if (d.total > 0) d.bytes.toFloat() / d.total else 0f },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                            )
-                        }
-                        ModelDownloadState.Installing -> SettingsNavRow(stringResource(R.string.ai_installing), {}, icon = DialerIcons.Download, iconTint = SettingsTeal)
-                        else -> if (headsBytes > 0) SettingsNavRow(stringResource(R.string.ai_model_installed), {}, icon = DialerIcons.Sparkle, iconTint = SettingsTeal,
-                            value = Formatter.formatShortFileSize(context, headsBytes))
-                        else SettingsNavRow(stringResource(R.string.ai_get), { gated { confirmDownload = true } },
-                            icon = DialerIcons.Download, iconTint = SettingsTeal, value = stringResource(R.string.ai_get_size),
-                            subtitle = if (dl == ModelDownloadState.Failed) stringResource(R.string.ai_get_failed) else null)
-                    }
-                    RowSeparator(inset = 60.dp)
                     SettingsNavRow(
                         stringResource(R.string.ai_local_import), { if (!vm.busy) picker.launch(arrayOf("*/*")) },
                         icon = DialerIcons.Add, iconTint = SettingsGreen,
                         value = if (vm.busy) stringResource(R.string.ai_importing) else null,
                     )
                 } else {
-                    SettingsNavRow(stringResource(R.string.ai_model_installed), {}, icon = DialerIcons.Sparkle, iconTint = SettingsTeal,
+                    SettingsInfoRow(name, icon = DialerIcons.Sparkle, iconTint = SettingsGreen,
                         value = Formatter.formatShortFileSize(context, s.localModelBytes))
                     RowSeparator(inset = 60.dp)
                     SettingsNavRow(stringResource(R.string.ai_local_remove), vm::remove, icon = DialerIcons.Delete, destructive = true)

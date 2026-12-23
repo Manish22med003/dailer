@@ -58,7 +58,7 @@ class InCallViewModel @Inject constructor(
      * 1.3 scam shield + "why" card for this call, worked out once per call on the phone (Pro). Never blocks;
      * any failure shows nothing.
      */
-    fun smartCard(c: CallSnapshot): StateFlow<SmartCard?> = cards.getOrPut(c.id) {
+    fun smartCard(c: CallSnapshot): StateFlow<SmartCard?> = cards.getOrPut(c.id + "|" + c.lookupKey) { // the contact arrives a moment after the call: judge again once it is known
         kotlinx.coroutines.flow.MutableStateFlow<SmartCard?>(null).also { flow ->
             if (c.isHidden || c.number.isBlank() || c.isEmergency || c.isConference || c.isVoicemail) return@also
             viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -123,7 +123,7 @@ class InCallViewModel @Inject constructor(
     private val briefs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.flow.MutableStateFlow<com.gitdailer.data.calllog.stats.CallBrief?>>()
 
     /** Context for the person on this call (last conversation, missed tries, latest note); computed once per call. */
-    fun brief(c: CallSnapshot): StateFlow<com.gitdailer.data.calllog.stats.CallBrief?> = briefs.getOrPut(c.id) {
+    fun brief(c: CallSnapshot): StateFlow<com.gitdailer.data.calllog.stats.CallBrief?> = briefs.getOrPut(c.id + "|" + c.lookupKey) {
         kotlinx.coroutines.flow.MutableStateFlow<com.gitdailer.data.calllog.stats.CallBrief?>(null).also { flow ->
             if (c.isHidden || c.number.isBlank() || c.isEmergency || c.isConference) return@also
             viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -141,8 +141,9 @@ class InCallViewModel @Inject constructor(
 
     /** Loads once per call: started when the phone rings, so replies are ready when the sheet opens. */
     fun loadSmartReplies(c: CallSnapshot) {
-        if (smartFor == c.id) return
-        smartFor = c.id
+        val key = c.id + "|" + c.lookupKey
+        if (smartFor == key) return
+        smartFor = key
         _smart.value = emptyList()
         if (c.isHidden || c.number.isBlank()) return
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -168,7 +169,7 @@ class InCallViewModel @Inject constructor(
             // Optional extra from the on-device model. Rule replies are already showing, so nothing waits on it;
             // it is added when ready (started at ring time, so usually before the sheet is opened).
             val extra = com.gitdailer.data.local.replies.SmartReplies.cleanAi(ai.complete(com.gitdailer.data.local.replies.SmartReplies.aiPrompt(ctx, rules), timeoutMs = 15_000))
-            if (extra != null && smartFor == c.id && rules.none { it.text.equals(extra, true) }) _smart.value = rules + SmartReply(extra, null, SmartReply.Kind.AI)
+            if (extra != null && smartFor == key && rules.none { it.text.equals(extra, true) }) _smart.value = rules + SmartReply(extra, null, SmartReply.Kind.AI)
         }
     }
 

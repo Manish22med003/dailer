@@ -172,6 +172,24 @@ fun SettingsNavRow(
     )
 }
 
+/** A status line in settings: the same look as [SettingsNavRow], but it is not a button and has no chevron. */
+@Composable
+fun SettingsInfoRow(
+    title: String,
+    icon: ImageVector? = null,
+    iconTint: Color = DialerTheme.colors.accent,
+    value: String? = null,
+    subtitle: String? = null,
+) {
+    DialerRow(
+        title = title,
+        leading = icon?.let { { SettingsIcon(it, iconTint) } },
+        subtitle = subtitle?.let { { Text(it, style = DialerTheme.typography.footnote, color = DialerTheme.colors.textSecondary) } },
+        titleMaxLines = 3,
+        trailing = value?.let { v -> { Text(v, style = DialerTheme.typography.callout, color = DialerTheme.colors.textSecondary, maxLines = 1) } },
+    )
+}
+
 @Composable
 fun SettingsToggleRow(
     title: String,

@@ -139,7 +139,7 @@ class GitInCallService : InCallService() {
         // Without full-screen-intent permission (API 34+ revocable), show the UI directly when possible.
         if (p.state == CallState.RINGING && shownIncomingUiFor != p.id) {
             shownIncomingUiFor = p.id
-            if (!notifications.canUseFullScreenIntent()) openUi()
+            if (!notifications.canShowIncomingCall()) openUi()
         }
         val n = notifications.buildCallNotification(s, privateLockScreen) ?: return
         if (startForegroundCompat(n)) return

@@ -68,6 +68,18 @@ class CallNotifications @Inject constructor(
     fun canUseFullScreenIntent(): Boolean =
         Build.VERSION.SDK_INT < 34 || context.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() == true
 
+    /**
+     * True when the incoming-call notification can bring up the call screen by itself. False when full-screen intents are not
+     * allowed, or the user blocked the app's notifications or the incoming-calls channel: then the service opens the screen.
+     */
+    fun canShowIncomingCall(): Boolean {
+        if (!canUseFullScreenIntent()) return false
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return false
+        if (!nm.areNotificationsEnabled()) return false
+        val channel = nm.getNotificationChannel(CH_INCOMING) ?: return true
+        return channel.importance >= NotificationManager.IMPORTANCE_HIGH
+    }
+
     /** Notification for the current primary call, or null when there is none. */
     fun buildCallNotification(state: CallsState, privateOnLockScreen: Boolean, useCallStyle: Boolean = true): Notification? {
         val call = state.primary ?: return null

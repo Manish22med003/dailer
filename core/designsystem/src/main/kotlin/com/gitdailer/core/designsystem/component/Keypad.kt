@@ -128,7 +128,10 @@ fun DialKey(
                 onClick { currentOnPress(key.symbol); currentOnRelease(key.symbol); true }
                 val l = currentOnLong
                 if (l != null && key.longPressLabel != null) {
-                    customActions = listOf(CustomAccessibilityAction(key.longPressLabel) { l(key.symbol); true })
+                    customActions = listOf(CustomAccessibilityAction(key.longPressLabel) {
+                        // Same order as touch: the key is pressed first, then held, then released.
+                        currentOnPress(key.symbol); l(key.symbol); currentOnRelease(key.symbol); true
+                    })
                 }
             },
         contentAlignment = Alignment.Center,

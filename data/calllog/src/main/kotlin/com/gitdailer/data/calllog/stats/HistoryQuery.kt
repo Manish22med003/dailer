@@ -26,6 +26,8 @@ data class HistoryAnswer(
     val people: List<TopCaller>,
     val longest: StatCall?,
     val last: StatCall?,
+    /** Calls with talk time, counted over every matching call (not just the [calls] page). */
+    val talkCalls: Int = 0,
 )
 
 /**
@@ -35,6 +37,12 @@ data class HistoryAnswer(
  */
 object HistoryQueryParser {
     private val number = Regex("""(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)\b""")
+
+    /** Question words that must not pick a contact by first name alone ("The Plumber" for "the most"). */
+    private val stopWords = setOf(
+        "the", "my", "call", "calls", "who", "did", "most", "last", "this", "week", "month", "year", "today",
+        "missed", "incoming", "outgoing",
+    )
 
     fun parse(question: String, knownNames: Collection<String> = emptyList()): HistoryQuery {
         val q = " " + question.lowercase().replace(Regex("[?!,]|\\.(?!\\d)"), " ").replace(Regex("\\s+"), " ").trim() + " "
@@ -61,14 +69,15 @@ object HistoryQueryParser {
             has(q, "last call", "last time", "when did i last", "last spoke", "last talked") -> QueryIntent.LAST_CALL
             has(q, "most", "top", "frequent", "favourite", "favorite") && talkWords && !has(q, "most calls") -> QueryIntent.TOP_BY_TIME
             has(q, "most", "top", "frequent", "who called", "who did i call") -> QueryIntent.TOP_BY_CALLS
-            has(q, "how long", "how much time", "how many minutes", "how many hours", "talk time", "total time", "minutes") -> QueryIntent.TALK_TIME
+            // "minutes" in "longer than 30 minutes" is a filter, not a question about talk time.
+            has(q, "how long", "how much time", "how many minutes", "how many hours", "talk time", "total time") || (min == null && max == null && has(q, "minutes")) -> QueryIntent.TALK_TIME
             has(q, "how many", "count", "number of", "how often") -> QueryIntent.COUNT
             has(q, "show", "list", "calls", "call") -> QueryIntent.LIST
             else -> null
         }
         val person = knownNames.filter { it.isNotBlank() }.sortedByDescending { it.length }.firstOrNull { name ->
             val n = name.lowercase()
-            q.contains(" $n ") || n.split(' ').firstOrNull()?.takeIf { it.length >= 3 }?.let { q.contains(" $it ") } == true
+            q.contains(" $n ") || n.split(' ').firstOrNull()?.takeIf { it.length >= 3 && it !in stopWords }?.let { q.contains(" $it ") } == true
         }
         return HistoryQuery(intent ?: QueryIntent.LIST, period, offset, person, type, min, max, confident = intent != null || person != null)
     }
@@ -141,6 +150,7 @@ object HistoryQueryRunner {
         return HistoryAnswer(
             query = q, calls = list.take(50), count = list.size, talkSeconds = list.sumOf { talk(it) }, people = people,
             longest = list.maxByOrNull { talk(it) }?.takeIf { talk(it) > 0 }, last = list.firstOrNull(),
+            talkCalls = list.count { talk(it) > 0 },
         )
     }
 

@@ -104,12 +104,22 @@ enum class CallResult {
     NO_NUMBER,
 }
 
-/** The assistant only calls people between 9 am and 9 pm (phone's local time). */
+/** The assistant only calls people between 9 am and 9 pm, India time (the service's window, wherever the phone is). */
 object CallHours {
     const val START = 9
     const val END = 21
     fun allowed(hourOfDay: Int): Boolean = hourOfDay in START until END
-    fun allowedNow(): Boolean = allowed(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+    fun allowedNow(): Boolean = allowed(java.time.ZonedDateTime.now(ScheduleLogic.ZONE).hour)
+}
+
+/** Which of the server's notes are new since the last fetch. */
+object NewNotes {
+    /**
+     * [serverIds] is the server's full list, newest first; everything before [lastSeen] is new. Notes the user
+     * deleted ([hidden]) are never new, but they still mark where "new" ends (the newest note may be a deleted one).
+     */
+    fun freshIds(serverIds: List<String>, lastSeen: String?, hidden: Set<String>): Set<String> =
+        (if (lastSeen == null) serverIds else serverIds.takeWhile { it != lastSeen }).filter { it !in hidden }.toSet()
 }
 
 /** The response contracts of `/api/assistant/...`. Unknown or missing fields are tolerated. */

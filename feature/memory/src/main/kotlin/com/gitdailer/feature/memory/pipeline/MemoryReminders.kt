@@ -10,6 +10,9 @@ import com.gitdailer.data.memory.ConversationRepository
 import com.gitdailer.domain.memory.ActionStatus
 import com.gitdailer.telecom.ReminderScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZonedDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,13 +29,20 @@ class MemoryReminders @Inject constructor(
 ) {
     suspend fun accept(item: ActionItem, dueAt: Long?) {
         val at = dueAt ?: item.dueAt
+        // Re-accepting replaces the earlier reminder, whether or not a new one is set below.
+        item.reminderId?.let { scheduler.cancel(it) }
         val reminderId = if (at != null && at > System.currentTimeMillis()) {
             val c = repo.conversation(item.conversationId)
-            item.reminderId?.let { scheduler.cancel(it) }
             scheduler.add(Reminder(kind = ReminderKind.FOLLOW_UP, number = c?.number, lookupKey = c?.contactKey?.takeUnless { it.startsWith("tel:") },
                 displayName = c?.contactName, note = item.text.take(140), dueAt = at, createdAt = System.currentTimeMillis()))
         } else null
         repo.setActionStatus(item.id, ActionStatus.ACCEPTED, reminderId = reminderId, dueAt = at)
+    }
+
+    /** "Track": accepted and listed as open, but no reminder is set (an earlier one is removed). */
+    suspend fun track(item: ActionItem) {
+        item.reminderId?.let { scheduler.cancel(it) }
+        repo.setActionStatus(item.id, ActionStatus.ACCEPTED)
     }
 
     suspend fun snooze(item: ActionItem, untilMillis: Long) {
@@ -57,4 +67,17 @@ class MemoryReminders @Inject constructor(
         .putExtra(CalendarContract.Events.TITLE, item.text.take(120))
         .putExtra(CalendarContract.Events.DESCRIPTION, title)
         .apply { item.dueAt?.let { putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, it); putExtra(CalendarContract.EXTRA_EVENT_END_TIME, it + 30 * 60_000L) } }
+
+    companion object {
+        /**
+         * When to remind for a day picked in the date picker: 10:00 local on a later day; today, 10:00 or
+         * an hour from now, whichever is later (so the reminder is always still ahead); null for a past day.
+         */
+        fun reminderTimeFor(day: LocalDate, now: ZonedDateTime): Long? {
+            val today = now.toLocalDate()
+            if (day.isBefore(today)) return null
+            val tenAm = day.atTime(LocalTime.of(10, 0)).atZone(now.zone).toInstant().toEpochMilli()
+            return if (day == today) maxOf(tenAm, now.toInstant().toEpochMilli() + 3_600_000L) else tenAm
+        }
+    }
 }

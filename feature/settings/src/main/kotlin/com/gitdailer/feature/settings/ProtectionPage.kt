@@ -1,5 +1,6 @@
 package com.gitdailer.feature.settings
 
+import kotlinx.coroutines.launch
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -100,9 +101,20 @@ internal fun ProtectionPage(onBack: () -> Unit) {
     var editingRule by remember { mutableStateOf<BlockRule?>(null) }
     var timeFor by rememberSaveable { mutableStateOf<Int?>(null) } // 0 = quiet start, 1 = quiet end
     var blockDialog by rememberSaveable { mutableStateOf(false) }
+    val importScope = androidx.compose.runtime.rememberCoroutineScope()
     val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val text = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().take(2_000_000).toByteArray().toString(Charsets.UTF_8) } }.getOrNull()
+        if (uri != null) importScope.launch {
+            // Read off the main thread, and never more than 2 MB however large the chosen file is.
+            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val buf = ByteArray(2_000_000)
+                        var n = 0
+                        while (n < buf.size) { val r = input.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                        String(buf, 0, n, Charsets.UTF_8)
+                    }
+                }.getOrNull()
+            }
             if (text == null) android.widget.Toast.makeText(context, R.string.import_failed, android.widget.Toast.LENGTH_SHORT).show()
             else vm.importList(text) { n -> android.widget.Toast.makeText(context, context.resources.getQuantityString(R.plurals.import_done, n, n), android.widget.Toast.LENGTH_LONG).show() }
         }
@@ -200,7 +212,7 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                                 trailing = {
                                     Text(
                                         stringResource(R.string.unblock), color = DialerTheme.colors.accent, style = DialerTheme.typography.callout,
-                                        modifier = Modifier.clip(CircleShape).clickable(role = Role.Button) { vm.unblock(b.number) }.padding(8.dp),
+                                        modifier = Modifier.clip(CircleShape).clickable(role = Role.Button) { vm.unblock(b.number) }.padding(horizontal = 8.dp, vertical = 14.dp),
                                     )
                                 },
                             )
@@ -224,7 +236,7 @@ internal fun ProtectionPage(onBack: () -> Unit) {
                         trailing = {
                             Text(
                                 stringResource(R.string.remove), color = DialerTheme.colors.accent, style = DialerTheme.typography.callout,
-                                modifier = Modifier.clip(CircleShape).clickable(role = Role.Button) { vm.unreport(r.number) }.padding(8.dp),
+                                modifier = Modifier.clip(CircleShape).clickable(role = Role.Button) { vm.unreport(r.number) }.padding(horizontal = 8.dp, vertical = 14.dp),
                             )
                         },
                     )

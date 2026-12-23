@@ -32,6 +32,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -79,12 +80,14 @@ import com.gitdailer.domain.memory.RetentionMode
 import com.gitdailer.domain.memory.SummaryOrigin
 import com.gitdailer.domain.memory.UNCERTAIN_BELOW
 import com.gitdailer.feature.memory.pipeline.MemoryProcessor
+import com.gitdailer.feature.memory.pipeline.MemoryReminders
 import com.gitdailer.feature.memory.R
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 
 /** One conversation: player, summary A–K, transcript, actions, notes. */
 @Composable
@@ -133,6 +136,7 @@ private fun ConversationContent(s: ConversationState, c: Conversation, vm: Conve
         }
     }
     val names = speakerNames(c)
+    val them = c.contactName ?: stringResource(R.string.memory_them)
     val pickContact = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickContact()) { it?.let(vm::linkContact) }
 
     Column(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
@@ -164,7 +168,7 @@ private fun ConversationContent(s: ConversationState, c: Conversation, vm: Conve
                 Spacer(Modifier.height(4.dp))
             }
             when (tab) {
-                0 -> summaryTab(s, c, names, vm)
+                0 -> summaryTab(s, c, names, them, vm)
                 1 -> transcriptTab(s.transcript, c, names, playback.positionMs.takeIf { playback.playing }, vm)
                 2 -> actionsTab(s.actions, vm)
                 else -> item { NotesEditor(c.note.orEmpty(), vm::saveNote) }
@@ -277,7 +281,7 @@ private fun WhichVoice(c: Conversation, names: (Int) -> String, onPick: (Int) ->
     }
 }
 
-private fun LazyListScope.summaryTab(s: ConversationState, c: Conversation, names: (Int) -> String, vm: ConversationViewModel) {
+private fun LazyListScope.summaryTab(s: ConversationState, c: Conversation, names: (Int) -> String, them: String, vm: ConversationViewModel) {
     val sum = s.summary
     item {
         val colors = DialerTheme.colors
@@ -302,7 +306,6 @@ private fun LazyListScope.summaryTab(s: ConversationState, c: Conversation, name
                 style = DialerTheme.typography.caption, color = DialerTheme.colors.textSecondary)
         }
     }
-    val them = c.contactName ?: "Them"
     citedSection(R.string.memory_sec_a, null, sum.executive, vm)
     if (sum.topics.isNotEmpty()) {
         item { SectionHeader(stringResource(R.string.memory_sec_b)) }
@@ -441,7 +444,7 @@ private fun ActionCard(a: ActionItem, vm: ConversationViewModel) {
                     if (obligation || a.kind == ActionKind.SUGGESTION) {
                         if (a.dueAt != null && !a.dueAmbiguous && a.dueAt!! > System.currentTimeMillis()) Chip(stringResource(R.string.memory_accept), true) { vm.accept(a, a.dueAt) }
                         Chip(stringResource(R.string.memory_pick_time), a.dueAmbiguous || a.dueAt == null) { pickDate = true }
-                        Chip(stringResource(R.string.memory_accept_nodate), false) { vm.accept(a, null) }
+                        Chip(stringResource(R.string.memory_accept_nodate), false) { vm.track(a) }
                     }
                     Chip(stringResource(R.string.memory_dismiss), false) { vm.dismiss(a) }
                 }
@@ -467,17 +470,21 @@ private fun ActionCard(a: ActionItem, vm: ConversationViewModel) {
         ), onDismiss = { snooze = false })
     }
     if (pickDate) {
-        val initial = (a.dueAt ?: (System.currentTimeMillis() + 86_400_000L))
-        val state = rememberDatePickerState(initialSelectedDateMillis = initial)
+        // The picker works in UTC days: only today and later can be picked, as a reminder in the past never fires.
+        val todayUtc = remember { LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
+        val initial = maxOf(a.dueAt ?: (System.currentTimeMillis() + 86_400_000L), todayUtc)
+        val state = rememberDatePickerState(initialSelectedDateMillis = initial, selectableDates = remember(todayUtc) {
+            object : SelectableDates { override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayUtc }
+        })
         DatePickerDialog(
             onDismissRequest = { pickDate = false },
             confirmButton = {
                 TextButton(enabled = state.selectedDateMillis != null, onClick = {
                     pickDate = false
-                    // DatePicker returns UTC midnight of the chosen day; remind at 10:00 local that day.
+                    // DatePicker returns UTC midnight of the chosen day; remind at 10:00 local that day
+                    // (today: 10:00 or an hour from now, whichever is later).
                     val date = java.time.Instant.ofEpochMilli(state.selectedDateMillis!!).atZone(ZoneOffset.UTC).toLocalDate()
-                    val at = date.atTime(LocalTime.of(10, 0)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    vm.accept(a, at)
+                    MemoryReminders.reminderTimeFor(date, ZonedDateTime.now())?.let { vm.accept(a, it) }
                 }) { Text(stringResource(R.string.memory_accept)) }
             },
             dismissButton = { TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.memory_cancel)) } },

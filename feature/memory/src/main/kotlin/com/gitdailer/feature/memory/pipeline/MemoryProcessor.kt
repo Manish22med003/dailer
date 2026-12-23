@@ -142,9 +142,11 @@ class MemoryProcessor @Inject constructor(
             return Outcome.RETRY_LATER
         } catch (e: Exception) {
             AppLog.e("memory processing failed", e)
-            val j = repo.job(id)
-            if ((j?.attempts ?: 0) >= 3) { repo.setStage(id, Stage.FAILED, e.javaClass.simpleName); repo.clearJob(id); return Outcome.FAILED }
-            j?.let { repo.saveJob(it.copy(attempts = it.attempts + 1, error = e.javaClass.simpleName)) }
+            // No job row yet means the audio could not even be opened or decoded (missing file, key gone,
+            // cipher error): count those attempts too, or the conversation would retry for ever.
+            val j = repo.job(id) ?: JobEntity(id, Stage.DECODING, 0, null, 0, null, System.currentTimeMillis())
+            if (j.attempts >= 3) { repo.setStage(id, Stage.FAILED, e.javaClass.simpleName); repo.clearJob(id); return Outcome.FAILED }
+            repo.saveJob(j.copy(attempts = j.attempts + 1, error = e.javaClass.simpleName, updatedAt = System.currentTimeMillis()))
             return Outcome.RETRY_LATER
         }
     }

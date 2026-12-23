@@ -129,7 +129,7 @@ fun OnboardingScreen(vm: MainViewModel, onDone: () -> Unit) {
                 }
             }
             if (page != SetupPage.DONE && page != SetupPage.WELCOME) Text(stringResource(R.string.ob_skip_all), style = DialerTheme.typography.callout, color = colors.textSecondary,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button) { finish() }.padding(8.dp))
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button) { finish() }.padding(horizontal = 8.dp, vertical = 14.dp))
         }
         AnimatedContent(
             targetState = page, modifier = Modifier.weight(1f),

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_clear_search">Clear search</string>
+    <string name="ds_call">Call</string>
+    <string name="ds_on">On</string>
+    <string name="ds_off">Off</string>
+</resources>

@@ -58,4 +58,18 @@ class ReplySettingsTest {
         assertThat(b.smartNow().replyGender).isEqualTo(ReplyGender.MALE)
         assertThat(b.smartNow().replyLanguage).isEqualTo(ReplyLanguage.HINDI)
     }
+
+    @Test fun callSettingsSurviveExportAndImport() = runTest {
+        val a = repo()
+        a.updateBehaviour { it.copy(missedDigest = false, slideToAnswer = true, appCalls = !it.appCalls, appCallsOff = setOf("com.one.app", "org.two")) }
+        val want = a.behaviourNow()
+
+        val b = repo()
+        b.importAll(a.exportAll())
+        val got = b.behaviourNow()
+        assertThat(got.missedDigest).isFalse()
+        assertThat(got.slideToAnswer).isTrue()
+        assertThat(got.appCalls).isEqualTo(want.appCalls)
+        assertThat(got.appCallsOff).containsExactly("com.one.app", "org.two")
+    }
 }

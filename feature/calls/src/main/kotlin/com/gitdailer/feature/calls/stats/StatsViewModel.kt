@@ -1,5 +1,6 @@
 package com.gitdailer.feature.calls.stats
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gitdailer.core.common.di.DefaultDispatcher
@@ -22,7 +23,10 @@ import com.gitdailer.data.sim.CallSource
 import com.gitdailer.data.sim.CallSourceResolver
 import com.gitdailer.data.sim.SimRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,6 +72,7 @@ data class AskState(
 
 @HiltViewModel
 class StatsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     @DefaultDispatcher private val default: CoroutineDispatcher,
     private val archive: CallArchiveRepository,
     private val callLog: CallLogRepository,
@@ -82,6 +87,7 @@ class StatsViewModel @Inject constructor(
     val state: StateFlow<StatsUiState> = _state.asStateFlow()
 
     private var calls: List<StatCall> = emptyList()
+    private var askJob: Job? = null
 
     init { refresh() }
 
@@ -122,9 +128,11 @@ class StatsViewModel @Inject constructor(
     /** Answers a natural-language question with the rule parser, refined by the on-device model when available. */
     fun ask(question: String = _state.value.ask.question) {
         val text = question.trim()
+        // Only the newest question may answer: an older, slower one must not overwrite it.
+        askJob?.cancel()
         if (text.isEmpty()) { _state.update { it.copy(ask = AskState()) }; return }
         _state.update { it.copy(ask = it.ask.copy(question = text, busy = true, notUnderstood = false)) }
-        viewModelScope.launch(default) {
+        askJob = viewModelScope.launch(default) {
             val names = calls.asSequence().filter { it.key.isNotEmpty() }.map { it.label }.distinct().toList()
             var query = HistoryQueryParser.parse(text, names)
             var usedAi = false
@@ -140,11 +148,12 @@ class StatsViewModel @Inject constructor(
             val answer = if (query.confident || usedAi) {
                 HistoryQueryRunner.run(query, calls, System.currentTimeMillis(), ZoneId.systemDefault())
             } else null
+            ensureActive()
             _state.update { it.copy(ask = it.ask.copy(busy = false, answer = answer, usedAi = usedAi, notUnderstood = answer == null)) }
         }
     }
 
-    fun clearAsk() = _state.update { it.copy(ask = AskState()) }
+    fun clearAsk() { askJob?.cancel(); _state.update { it.copy(ask = AskState()) } }
 
     fun clearHistory() {
         viewModelScope.launch {
@@ -163,7 +172,7 @@ class StatsViewModel @Inject constructor(
 
     private fun CallLogEntry.toStat(byKey: Map<String, ContactSummary>, region: String): StatCall {
         val key = if (isPrivate) "" else CallLogGrouper.defaultKey(this)
-        val label = byKey[digitsKey(normalizedNumber ?: number)]?.displayName
+        val label = if (isPrivate) com.gitdailer.core.ui.Formatters.privateLabel(context, presentation) else byKey[digitsKey(normalizedNumber ?: number)]?.displayName
             ?: cachedName?.takeIf { it.isNotBlank() }
             ?: numbers.format(number, region)
         val source = (sources.sourceOf(phoneAccountComponent, phoneAccountId) as? CallSource.App)?.label

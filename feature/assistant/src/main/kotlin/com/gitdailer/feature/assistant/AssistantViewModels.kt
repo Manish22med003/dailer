@@ -15,6 +15,7 @@ import com.gitdailer.core.model.SimAccount
 import com.gitdailer.data.sim.SimRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,14 +61,26 @@ class CallAssistantViewModel @Inject constructor(
     fun setRoute(r: AssistantRepository.Route, on: Boolean) = viewModelScope.launch { repo.setRoute(r, on) }
     fun setAutoSave(on: Boolean) = viewModelScope.launch { repo.setAutoSave(on) }
 
-    fun setEnabled(on: Boolean) = viewModelScope.launch {
-        if (!on) {
-            // Clear the three conditional forwards on every SIM (never ##002#), one at a time.
-            val keys = simList.value.map { it.key }.ifEmpty { listOf<String?>(null) }
-            keys.forEach { k -> ForwardType.entries.forEach { t -> placeThrough(context, sims, k, AssistantCodes.off(t)); delay(4_000) } }
+    /** True while the switch's run is going: the switch is shown busy and more taps are ignored. */
+    val switching: StateFlow<Boolean> = repo.switching
+
+    fun setEnabled(on: Boolean) {
+        if (_oneTap.value?.done == false) return // codes are being dialled by a one-tap run
+        if (!repo.switching.compareAndSet(false, true)) return // already running; a second tap must not start a second run
+        // NonCancellable: leaving the page must not stop the run half-way (some forwards cleared, the switch still on).
+        viewModelScope.launch(NonCancellable) {
+            try {
+                if (!on) {
+                    // Clear the three conditional forwards on every SIM (never ##002#), one at a time.
+                    val keys = simList.value.map { it.key }.ifEmpty { listOf<String?>(null) }
+                    keys.forEach { k -> ForwardType.entries.forEach { t -> placeThrough(context, sims, k, AssistantCodes.off(t)); delay(4_000) } }
+                }
+                repo.setEnabled(on)
+                AssistantSyncWorker.schedule(context, on)
+            } finally {
+                repo.switching.value = false
+            }
         }
-        repo.setEnabled(on)
-        AssistantSyncWorker.schedule(context, on)
     }
 
     fun saveNumber(input: String): Boolean {
@@ -217,6 +230,8 @@ class AssistantPlansViewModel @Inject constructor(
     private val repo: AssistantRepository,
 ) : ViewModel() {
     val items: StateFlow<List<PlanItem>> = billing.items
+    val state: StateFlow<PlansState> = billing.state
+    fun retry() { billing.refresh() }
     val config: StateFlow<AssistantConfig?> = repo.config
     val message: StateFlow<Int?> = billing.message
 

@@ -16,6 +16,7 @@ import com.gitdailer.data.memory.MemoryDatabase
 import com.gitdailer.data.memory.MemorySettings
 import com.gitdailer.data.memory.Source
 import com.gitdailer.data.memory.Stage
+import com.gitdailer.data.memory.StoredAudio
 import com.gitdailer.data.memory.TranscriptLine
 import com.gitdailer.domain.memory.ActionKind
 import com.gitdailer.domain.memory.ActionStatus
@@ -149,6 +150,19 @@ class MemoryPipelineTest {
         val id = repo.create("Empty", Source.IMPORT, start, zone, null, null)
         assertThat(processor.process(id)).isEqualTo(MemoryProcessor.Outcome.DONE)
         assertThat(repo.conversation(id)!!.stage).isEqualTo(Stage.DONE)
+    }
+
+    @Test fun audioThatCannotBeOpenedFailsAfterAFewAttemptsInsteadOfRetryingForEver() = runTest {
+        // The stored key cannot be unwrapped, so opening the audio throws before any job row exists.
+        val id = repo.create("Broken", Source.IMPORT, start, zone, StoredAudio("missing.enc", "not-a-wrapped-key", 10), "audio/mp4")
+        assertThat(processor.process(id)).isEqualTo(MemoryProcessor.Outcome.RETRY_LATER)
+        assertThat(repo.job(id)!!.attempts).isEqualTo(1)
+        assertThat(processor.process(id)).isEqualTo(MemoryProcessor.Outcome.RETRY_LATER)
+        assertThat(processor.process(id)).isEqualTo(MemoryProcessor.Outcome.RETRY_LATER)
+        assertThat(repo.job(id)!!.attempts).isEqualTo(3)
+        assertThat(processor.process(id)).isEqualTo(MemoryProcessor.Outcome.FAILED)
+        assertThat(repo.conversation(id)!!.stage).isEqualTo(Stage.FAILED)
+        assertThat(repo.job(id)).isNull()
     }
 
     @Test fun planRoundTrips() {

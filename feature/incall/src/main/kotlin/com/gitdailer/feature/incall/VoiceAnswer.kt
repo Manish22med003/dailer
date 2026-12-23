@@ -67,6 +67,8 @@ private class VoiceListener(private val context: Context, private val onCommand:
         listen()
     }
 
+    private var errors = 0
+
     private fun listen() {
         if (done) return
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -91,6 +93,14 @@ private class VoiceListener(private val context: Context, private val onCommand:
         recognizer = null
     }
 
+    private companion object {
+        // SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED / ERROR_LANGUAGE_UNAVAILABLE (API 31+), by value.
+        const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
+        const val ERROR_LANGUAGE_UNAVAILABLE = 13
+        /** Silence and no-match errors are normal while it rings (one every few seconds); far more than that is a loop. */
+        const val MAX_ERRORS = 30
+    }
+
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) = Unit
         override fun onBeginningOfSpeech() = Unit
@@ -102,7 +112,11 @@ private class VoiceListener(private val context: Context, private val onCommand:
         override fun onResults(results: Bundle?) { if (!heard(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION))) listen() }
         override fun onError(error: Int) {
             // Silence or noise: listen again. Permission or missing service: stop.
-            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS || error == SpeechRecognizer.ERROR_CLIENT) done = true
+            // Errors that come back at once every time (busy recogniser, no language pack): stop, or the ring would spin on them.
+            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS || error == SpeechRecognizer.ERROR_CLIENT ||
+                error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == ERROR_LANGUAGE_NOT_SUPPORTED || error == ERROR_LANGUAGE_UNAVAILABLE ||
+                ++errors > MAX_ERRORS
+            ) done = true
             listen()
         }
     }

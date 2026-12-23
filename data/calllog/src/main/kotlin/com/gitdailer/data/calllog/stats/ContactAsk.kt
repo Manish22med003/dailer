@@ -1,7 +1,6 @@
 package com.gitdailer.data.calllog.stats
 
 import com.gitdailer.core.model.CallLogEntry
-import com.gitdailer.core.model.CallType
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -23,18 +22,17 @@ object ContactAsk {
         if (!q.confident && q.period == null && q.type == null) return null
         val stat = calls.map { StatCall(it.date, "c", name, it.number, it.type, it.durationSeconds) }
         val a = HistoryQueryRunner.run(q, stat, now, zone)
-        val talks = a.calls.filter { it.durationSeconds > 0 && it.type != CallType.MISSED && it.type != CallType.REJECTED }
         val scope = periodWords(q)
         fun day(t: Long) = dayFmt.format(Instant.ofEpochMilli(t).atZone(zone))
         return when (q.intent) {
             QueryIntent.LAST_CALL -> a.last?.let { "Your last call with $name was on ${day(it.date)}" + (if (it.durationSeconds > 0) ", ${mins(it.durationSeconds)}." else " (${it.type.name.lowercase()}).") }
                 ?: "No calls with $name$scope."
-            QueryIntent.LONGEST -> talks.maxByOrNull { it.durationSeconds }?.let { "Your longest call with $name$scope was ${mins(it.durationSeconds)}, on ${day(it.date)}." }
+            QueryIntent.LONGEST -> a.longest?.let { "Your longest call with $name$scope was ${mins(it.durationSeconds)}, on ${day(it.date)}." }
                 ?: "No conversations with $name$scope."
-            QueryIntent.TALK_TIME, QueryIntent.TOP_BY_TIME -> "You talked to $name for ${mins(talks.sumOf { it.durationSeconds })}$scope, over ${talks.size} ${plural(talks.size, "call")}."
+            QueryIntent.TALK_TIME, QueryIntent.TOP_BY_TIME -> "You talked to $name for ${mins(a.talkSeconds)}$scope, over ${a.talkCalls} ${plural(a.talkCalls, "call")}."
             else -> {
                 val kind = q.type?.let { it.name.lowercase() + " " } ?: ""
-                "${a.count} ${kind}${plural(a.count, "call")} with $name$scope" + if (q.type == null && talks.isNotEmpty()) ", ${mins(talks.sumOf { it.durationSeconds })} of talking." else "."
+                "${a.count} ${kind}${plural(a.count, "call")} with $name$scope" + if (q.type == null && a.talkCalls > 0) ", ${mins(a.talkSeconds)} of talking." else "."
             }
         }
     }

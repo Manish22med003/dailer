@@ -53,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -97,6 +98,7 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
     var keypad by rememberSaveable { mutableStateOf(false) }
     var dtmf by rememberSaveable { mutableStateOf("") }
     var replySheet by remember { mutableStateOf(false) }
+    var customReply by remember { mutableStateOf(false) }
     var remindSheet by remember { mutableStateOf(false) }
     var routeSheet by remember { mutableStateOf(false) }
     var manageSheet by remember { mutableStateOf(false) }
@@ -199,7 +201,7 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
         val id = ringingCall?.id ?: return@VoiceAnswerEffect
         if (cmd == VoiceCommand.ANSWER) vm.controller.answer(id) else vm.controller.reject(id)
     }
-    if (replySheet) QuickReplySheet(vm, primary) { replySheet = false }
+    if (replySheet || customReply) QuickReplySheet(vm, primary, customReply, { customReply = true }) { replySheet = false; customReply = false }
     if (remindSheet) {
         ActionSheet(stringResource(R.string.remind_title), null, listOf(15L, 60L, 180L).map { m ->
             SheetAction(stringResource(when (m) { 15L -> R.string.remind_15m; 60L -> R.string.remind_1h; else -> R.string.remind_3h }), DialerIcons.Bell) {
@@ -298,10 +300,10 @@ private fun Header(c: CallSnapshot, vm: InCallViewModel, modifier: Modifier, onM
         if (badges.isNotEmpty()) Text(badges.joinToString(" · "), style = DialerTheme.typography.caption, color = Color.White.copy(alpha = 0.6f))
         ProtectionNotice(c)
         // 1.3: live scam warning (ringing and during the call) and the "why" card (while ringing).
-        val card by remember(c.id) { vm.smartCard(c) }.collectAsStateWithLifecycle()
+        val card by remember(c.id, c.lookupKey) { vm.smartCard(c) }.collectAsStateWithLifecycle()
         card?.warning?.let { w -> if (c.state != CallState.DISCONNECTED) ScamBanner(w, card!!.familyNumber != null, card!!.familyName) { wa -> vm.alertFamily(c, card!!, wa) } }
         if (c.state.isIncomingRinging || c.state == CallState.DIALING || c.state == CallState.CONNECTING) {
-            val brief by remember(c.id) { vm.brief(c) }.collectAsStateWithLifecycle()
+            val brief by remember(c.id, c.lookupKey) { vm.brief(c) }.collectAsStateWithLifecycle()
             brief?.let { BriefCard(it) }
             card?.let { if (c.state.isIncomingRinging && (it.why != null || it.promiseDueAt != null)) WhyCard(it) }
         }
@@ -585,10 +587,10 @@ private fun LabeledCall(label: String, color: Color, icon: ImageVector, onClick:
     }
 }
 
+/** [custom] lives in the caller: the sheet closes itself before an action runs, so state kept here would be lost with it. */
 @Composable
-private fun QuickReplySheet(vm: InCallViewModel, c: CallSnapshot, onDismiss: () -> Unit) {
+private fun QuickReplySheet(vm: InCallViewModel, c: CallSnapshot, custom: Boolean, onCustom: () -> Unit, onDismiss: () -> Unit) {
     val responses by vm.responses.collectAsStateWithLifecycle()
-    var custom by remember { mutableStateOf(false) }
     if (custom) {
         var text by rememberSaveable { mutableStateOf("") }
         AlertDialog(
@@ -600,7 +602,7 @@ private fun QuickReplySheet(vm: InCallViewModel, c: CallSnapshot, onDismiss: () 
         )
         return
     }
-    LaunchedEffect(c.id) { vm.loadSmartReplies(c) }
+    LaunchedEffect(c.id, c.lookupKey) { vm.loadSmartReplies(c) }
     val smart by vm.smartReplies.collectAsStateWithLifecycle()
     val texts = responses.map { it.text }.ifEmpty { vm.controller.cannedResponses(c.id) }.filter { t -> smart.none { it.text == t } }
     ActionSheet(stringResource(R.string.quick_reply_title), null,
@@ -610,8 +612,8 @@ private fun QuickReplySheet(vm: InCallViewModel, c: CallSnapshot, onDismiss: () 
             }
         } +
             texts.map { t -> SheetAction(t, DialerIcons.Message) { vm.declineWithMessage(c, t) } } +
-            SheetAction(stringResource(R.string.custom_message), DialerIcons.Edit) { custom = true },
-    ) { if (!custom) onDismiss() }
+            SheetAction(stringResource(R.string.custom_message), DialerIcons.Edit) { onCustom() },
+    ) { onDismiss() }
 }
 
 private fun routeLabel(context: Context, r: AudioRoute): String = r.name ?: context.getString(
@@ -702,6 +704,7 @@ private fun SlideToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit) {
     val offset = remember { androidx.compose.animation.core.Animatable(0f) }
     var done by remember { mutableStateOf(false) }
     val answerLabel = stringResource(R.string.answer)
+    val slideLabel = stringResource(R.string.slide_to_answer)
     val declineLabel = stringResource(R.string.decline)
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(76.dp)
         .clip(RoundedCornerShape(38.dp)).background(Color.White.copy(alpha = 0.14f))) {
@@ -717,8 +720,9 @@ private fun SlideToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit) {
         Box(
             Modifier.align(Alignment.Center).graphicsLayer { translationX = offset.value }.size(thumb).clip(androidx.compose.foundation.shape.CircleShape)
                 .background(if (f < 0) androidx.compose.ui.graphics.lerp(Color.White, colors.endCall, -f) else androidx.compose.ui.graphics.lerp(Color.White, colors.call, f))
-                .pointerInput(Unit) {
+                .pointerInput(maxPx) {
                     detectHorizontalDragGestures(
+                        onDragCancel = { scope.launch { if (!done) offset.animateTo(0f, androidx.compose.animation.core.spring()) } },
                         onDragEnd = {
                             scope.launch {
                                 when {
@@ -733,6 +737,7 @@ private fun SlideToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit) {
                 }
                 .semantics {
                     // Screen readers can't drag: offer Answer and Decline as actions.
+                    contentDescription = slideLabel
                     customActions = listOf(
                         androidx.compose.ui.semantics.CustomAccessibilityAction(answerLabel) { onAnswer(); true },
                         androidx.compose.ui.semantics.CustomAccessibilityAction(declineLabel) { onDecline(); true },

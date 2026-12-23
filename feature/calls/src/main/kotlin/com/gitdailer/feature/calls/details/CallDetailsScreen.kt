@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -77,6 +80,7 @@ fun CallDetailsScreen(
     val launcher = rememberCallLauncher()
     val listState = rememberLazyListState()
     var simSheet by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val colors = DialerTheme.colors
     fun toast(r: Int) = Toast.makeText(context, r, Toast.LENGTH_SHORT).show()
 
@@ -181,7 +185,7 @@ fun CallDetailsScreen(
                         }
                         RowSeparator(inset = 64.dp)
                     }
-                    SettingsNavRow(stringResource(R.string.delete_from_history), { vm.deleteAll(onBack) }, icon = DialerIcons.Delete, destructive = true)
+                    SettingsNavRow(stringResource(R.string.delete_from_history), { confirmDelete = true }, icon = DialerIcons.Delete, destructive = true)
                 }
             }
             item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
@@ -197,5 +201,15 @@ fun CallDetailsScreen(
             add(SheetAction(stringResource(R.string.sim_preference_auto), DialerIcons.Sim) { vm.setSimPreference(null) })
             s.sims.forEach { sim -> add(SheetAction(sim.label, DialerIcons.Sim) { vm.setSimPreference(sim.key) }) }
         }) { simSheet = false }
+    }
+
+    if (confirmDelete) {
+        val count = s.entries.size
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            text = { Text(pluralStringResource(R.plurals.calls_details_delete_confirm, count, count)) },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; vm.deleteAll(onBack) }) { Text(stringResource(R.string.delete), color = DialerTheme.colors.danger) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }

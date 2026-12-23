@@ -377,8 +377,8 @@ private fun AskCard(
     val focus = LocalFocusManager.current
     Column(Modifier.padding(top = 4.dp, bottom = 8.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(46.dp)
-                .clip(RoundedCornerShape(14.dp)).background(colors.keypadKey).padding(start = 12.dp, end = 6.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp)
+                .clip(RoundedCornerShape(14.dp)).background(colors.keypadKey).padding(start = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(DialerIcons.Sparkle, null, tint = colors.accent, modifier = Modifier.size(18.dp))
@@ -396,10 +396,10 @@ private fun AskCard(
                 )
             }
             when {
-                ask.busy -> CircularProgressIndicator(Modifier.size(18.dp).padding(end = 4.dp), color = colors.accent, strokeWidth = 2.dp)
+                ask.busy -> CircularProgressIndicator(Modifier.padding(end = 4.dp).size(18.dp), color = colors.accent, strokeWidth = 2.dp)
                 ask.question.isNotEmpty() -> Icon(
                     DialerIcons.Clear, stringResource(R.string.ask_clear), tint = colors.textTertiary,
-                    modifier = Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button) { onClear() }.padding(6.dp),
+                    modifier = Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { onClear() }.padding(14.dp),
                 )
             }
         }

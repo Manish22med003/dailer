@@ -84,7 +84,8 @@ internal fun pickDateTime(context: Context, initial: Long, onPicked: (Long) -> U
 
 /** A sensible first suggestion: the next round half hour that is in hours (today, else tomorrow 10:00). */
 internal fun defaultWhen(now: Long = System.currentTimeMillis()): Long {
-    val c = Calendar.getInstance().apply { timeInMillis = now + 30 * 60_000; set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+    // India time: the 9 am to 9 pm window is the service's, wherever the phone is.
+    val c = Calendar.getInstance(java.util.TimeZone.getTimeZone(ScheduleLogic.ZONE)).apply { timeInMillis = now + 30 * 60_000; set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
     c.set(Calendar.MINUTE, if (c.get(Calendar.MINUTE) < 30) 30 else 0)
     if (c.get(Calendar.MINUTE) == 0) c.add(Calendar.HOUR_OF_DAY, 1)
     if (!CallHours.allowed(c.get(Calendar.HOUR_OF_DAY))) {
@@ -284,15 +285,27 @@ fun ScheduleCallScreen(onBack: () -> Unit, vm: ScheduleCallViewModel = hiltViewM
     val loaded by vm.loaded.collectAsStateWithLifecycle()
     val saved by vm.saved.collectAsStateWithLifecycle()
     LaunchedEffect(saved) { if (saved) onBack() }
-    val people = remember { mutableStateListOf<PersonDraft>().apply { vm.prefillTo?.let { add(PersonDraft(it, vm.prefillName.orEmpty())) } } }
+    // Saved across rotation (and the system reclaiming the app): each person as number, name, own message.
+    val people = rememberSaveable(
+        saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<PersonDraft>, String>(
+            save = { l -> l.flatMap { p -> listOf(p.number, p.name, p.own) } },
+            restore = { r -> mutableStateListOf<PersonDraft>().apply { r.chunked(3).forEach { c -> if (c.size == 3) add(PersonDraft(c[0], c[1], c[2])) } } },
+        ),
+    ) { mutableStateListOf<PersonDraft>().apply { vm.prefillTo?.let { add(PersonDraft(it, vm.prefillName.orEmpty())) } } }
     var purpose by rememberSaveable { mutableStateOf(OutboundRequest.Purpose.DELIVER_MESSAGE) }
-    val values = remember { mutableStateMapOf<String, String>() }
+    val values = rememberSaveable(
+        saver = androidx.compose.runtime.saveable.mapSaver(
+            save = { m -> m.toMap() },
+            restore = { r -> mutableStateMapOf<String, String>().apply { r.forEach { (k, v) -> put(k, v as String) } } },
+        ),
+    ) { mutableStateMapOf<String, String>() }
     var reply by rememberSaveable { mutableStateOf(false) }
     var hindi by rememberSaveable { mutableStateOf(false) }
     var at by rememberSaveable { mutableStateOf(defaultWhen()) }
     var typed by rememberSaveable { mutableStateOf("") }
     var problem by remember { mutableStateOf<Int?>(null) }
-    var filled by remember { mutableStateOf(false) }
+    // Saved too: after a rotation the loaded call must not overwrite what the user has typed since.
+    var filled by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(loaded) {
         val c = loaded ?: return@LaunchedEffect
         if (filled) return@LaunchedEffect
@@ -422,9 +435,13 @@ class WishesViewModel @Inject constructor(private val wishes: WishesRepository) 
     fun schedule(e: UpcomingEvent, name: String) = viewModelScope.launch {
         val at = wishes.scheduleWish(e, name)
         _message.value = at?.let { formatWhen(it) }
+        if (at == null) _notScheduled.value = true
         load()
     }
-    fun clearMessage() { _message.value = null }
+    fun clearMessage() { _message.value = null; _notScheduled.value = false }
+    private val _notScheduled = MutableStateFlow(false)
+    /** The last "Schedule" couldn't be done (no number, or too late today); the screen says so. */
+    val notScheduled: StateFlow<Boolean> = _notScheduled
     fun setAuto(e: UpcomingEvent, on: Boolean) = viewModelScope.launch {
         val cur = auto.value.firstOrNull { it.lookupKey == e.lookupKey }
         val b = if (e.origin == ScheduledCallOrigin.BIRTHDAY) on else cur?.birthday ?: false
@@ -441,6 +458,7 @@ fun WishesScreen(onBack: () -> Unit, vm: WishesViewModel = hiltViewModel()) {
     val auto by vm.auto.collectAsStateWithLifecycle()
     val upcoming by vm.upcoming.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
+    val notScheduled by vm.notScheduled.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val colors = DialerTheme.colors
     var editText by remember { mutableStateOf<ScheduledCallOrigin?>(null) }
@@ -538,6 +556,10 @@ fun WishesScreen(onBack: () -> Unit, vm: WishesViewModel = hiltViewModel()) {
     }
     message?.let { m ->
         AlertDialog(onDismissRequest = vm::clearMessage, text = { Text(stringResource(R.string.wish_scheduled_for, m)) },
+            confirmButton = { TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.sched_ok)) } })
+    }
+    if (notScheduled && message == null) {
+        AlertDialog(onDismissRequest = vm::clearMessage, text = { Text(stringResource(R.string.wish_not_scheduled)) },
             confirmButton = { TextButton(onClick = vm::clearMessage) { Text(stringResource(R.string.sched_ok)) } })
     }
     editText?.let { o ->

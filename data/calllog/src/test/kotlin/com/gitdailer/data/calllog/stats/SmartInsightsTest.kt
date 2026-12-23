@@ -30,6 +30,18 @@ class SmartInsightsTest {
         assertThat(d[1].times).isEqualTo(2)
     }
 
+    @Test fun missedDigestLeavesOutPrivateNumbers() {
+        val now = at(7, 20)
+        val calls = listOf(
+            e("", at(7, 10), CallType.MISSED),
+            e("", at(7, 11), CallType.MISSED).copy(presentation = NumberPresentation.RESTRICTED),
+            e("+919800000009", at(7, 12), CallType.MISSED).copy(presentation = NumberPresentation.UNKNOWN),
+            e("+919800000001", at(7, 13), CallType.MISSED),
+        )
+        assertThat(SmartInsights.missedDigest(calls, now).map { it.number }).containsExactly("+919800000001")
+        assertThat(SmartInsights.callToday(calls, now, utc).map { it.number }).doesNotContain("")
+    }
+
     @Test fun weeklyComparesWithThePreviousWeek() {
         val now = at(14, 12)
         val calls = listOf(e("+911", at(13, 9), CallType.OUTGOING, 600), e("+912", at(12, 9), CallType.INCOMING, 60), e("+913", at(5, 9), CallType.OUTGOING, 30))

@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,6 +67,10 @@ class ModelDownloader @Inject constructor(
     val installedBytes: StateFlow<Long> get() = heads.installedBytes
     private val lock = Mutex()
     private var poller: Job? = null
+    /** The manifest fetch that precedes a download; cancelled by [cancel] so a cancelled download can't start afterwards. */
+    private var beginJob: Job? = null
+    /** Bumped by [cancel]; a download that was being set up across a cancel is taken down again. */
+    @Volatile private var generation = 0
 
     private val downloadDir: File? get() = context.getExternalFilesDir(DIR)
 
@@ -77,7 +82,7 @@ class ModelDownloader @Inject constructor(
         val now = System.currentTimeMillis()
         if (heads.installed() && now - prefs.getLong(KEY_LAST_CHECK, 0) > DAY_MS) {
             prefs.edit().putLong(KEY_LAST_CHECK, now).apply()
-            scope.launch { begin(background = true) }
+            if (beginJob?.isActive != true) beginJob = scope.launch { begin(background = true) }
         }
     }
 
@@ -88,19 +93,34 @@ class ModelDownloader @Inject constructor(
             if (prefs.getBoolean(KEY_BACKGROUND, false) && !heads.installed()) cancel() else { startPolling(); return }
         }
         if (heads.installed()) { _state.value = ModelDownloadState.Done; scope.launch { ai.setEnabled(true) }; return }
+        if (beginJob?.isActive == true) {
+            if (_state.value is ModelDownloadState.Downloading) return // already fetching the manifest for the user
+            beginJob?.cancel() // a quiet update check: the user asked now
+        }
         _state.value = ModelDownloadState.Downloading(0, -1, 0)
-        scope.launch { begin(background = false) }
+        beginJob = scope.launch { begin(background = false) }
     }
 
     fun cancel() {
+        generation++
+        beginJob?.cancel()
         pendingIds().forEach { runCatching { dm?.remove(it) } }
+        downloadDir?.deleteRecursively()
         clear()
         poller?.cancel()
         _state.value = ModelDownloadState.Idle
     }
 
+    /** Deletes the installed model and anything half-downloaded. */
+    fun remove() {
+        cancel()
+        scope.launch { heads.remove() }
+    }
+
     private suspend fun begin(background: Boolean) = lock.withLock {
+        val started = generation
         val manifest = withContext(io) { fetchManifest() }
+        kotlin.coroutines.coroutineContext.ensureActive() // cancelled while the manifest was on its way
         val (code, name) = appVersion()
         when {
             manifest == null || !manifest.supportsApp(code, name) -> {
@@ -108,7 +128,9 @@ class ModelDownloader @Inject constructor(
                 if (!background) _state.value = ModelDownloadState.Failed
             }
             !manifest.isNewerThan(heads.activeVersion()) -> if (!background) _state.value = ModelDownloadState.Done
-            else -> enqueue(manifest, background)
+            // A version that already failed to install is not fetched again by itself; the user can still ask for it.
+            background && prefs.getString(KEY_REJECTED, null) == manifest.version -> Unit
+            else -> enqueue(manifest, background, started)
         }
     }
 
@@ -133,20 +155,24 @@ class ModelDownloader @Inject constructor(
         PackageInfoCompat.getLongVersionCode(info) to (info.versionName ?: "0")
     }.getOrDefault(0L to "0")
 
-    private fun enqueue(manifest: HeadsManifest, background: Boolean) {
+    private fun enqueue(manifest: HeadsManifest, background: Boolean, started: Int) {
         val manager = dm ?: run { if (!background) _state.value = ModelDownloadState.Failed; return }
+        pendingIds().forEach { runCatching { manager.remove(it) } }
         downloadDir?.deleteRecursively()
         val ids = mutableListOf<Long>()
         for (f in manifest.files) {
-            val request = DownloadManager.Request(Uri.parse(f.url))
-                .setTitle(context.getString(R.string.ai_download_title))
-                .setDescription(context.getString(R.string.ai_download_desc))
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-                .setDestinationInExternalFilesDir(context, DIR, "${manifest.version}/${f.name}")
-                // Updates nobody asked for wait for Wi-Fi; the first download goes when the user says so.
-                .setAllowedOverMetered(!background)
-                .setAllowedOverRoaming(false)
-            val id = runCatching { manager.enqueue(request) }.onFailure { AppLog.w("model download enqueue", it) }.getOrNull()
+            val id = runCatching {
+                manager.enqueue(
+                    DownloadManager.Request(Uri.parse(f.url))
+                        .setTitle(context.getString(R.string.ai_download_title))
+                        .setDescription(context.getString(R.string.ai_download_desc))
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                        .setDestinationInExternalFilesDir(context, DIR, "${manifest.version}/${f.name}")
+                        // Updates nobody asked for wait for Wi-Fi; the first download goes when the user says so.
+                        .setAllowedOverMetered(!background)
+                        .setAllowedOverRoaming(false),
+                )
+            }.onFailure { AppLog.w("model download enqueue", it) }.getOrNull()
             if (id == null) {
                 ids.forEach { runCatching { manager.remove(it) } }
                 if (!background) _state.value = ModelDownloadState.Failed
@@ -155,6 +181,11 @@ class ModelDownloader @Inject constructor(
             ids += id
         }
         prefs.edit().putString(KEY_IDS, ids.joinToString(",")).putString(KEY_MANIFEST, manifest.toJson()).putBoolean(KEY_BACKGROUND, background).apply()
+        if (started != generation) { // cancelled while the downloads were being queued
+            ids.forEach { runCatching { manager.remove(it) } }
+            clear()
+            return
+        }
         if (!background) _state.value = ModelDownloadState.Downloading(0, manifest.files.sumOf { it.size }, 0)
         startPolling()
     }
@@ -201,10 +232,10 @@ class ModelDownloader @Inject constructor(
             }
             rows.all { it.first == DownloadManager.STATUS_SUCCESSFUL } -> { install(manifest, ids, background); false }
             else -> {
-                if (!background) {
-                    val waiting = rows.any { it.first == DownloadManager.STATUS_PAUSED }
-                    _state.value = ModelDownloadState.Downloading(rows.sumOf { it.second.coerceAtLeast(0) }, manifest.files.sumOf { it.size }, 0, waiting)
-                }
+                // A quiet update may wait for Wi-Fi for days: nobody watches it, and DOWNLOAD_COMPLETE finishes the install.
+                if (background) return@withLock false
+                val waiting = rows.any { it.first == DownloadManager.STATUS_PAUSED }
+                _state.value = ModelDownloadState.Downloading(rows.sumOf { it.second.coerceAtLeast(0) }, manifest.files.sumOf { it.size }, 0, waiting)
                 true
             }
         }
@@ -223,13 +254,14 @@ class ModelDownloader @Inject constructor(
                 heads.probe(tmp)
                 if (target.exists() && heads.activeVersion() != manifest.version) target.deleteRecursively()
                 check(target.exists() || tmp.renameTo(target)) { "rename failed" }
-                File(heads.root, ".${manifest.version}.tmp").deleteRecursively()
                 true
             }.onFailure { AppLog.w("model ${manifest.version} not installed; keeping the old one", it) }.getOrDefault(false)
+                .also { File(heads.root, ".${manifest.version}.tmp").deleteRecursively() }
         }
         ids.forEach { runCatching { dm?.remove(it) } }
         downloadDir?.deleteRecursively()
         clear()
+        if (ok) prefs.edit().remove(KEY_REJECTED).apply() else prefs.edit().putString(KEY_REJECTED, manifest.version).apply()
         if (ok) {
             heads.activate(manifest.version)
             if (!background) { ai.setEnabled(true); _state.value = ModelDownloadState.Done }
@@ -260,6 +292,7 @@ class ModelDownloader @Inject constructor(
         const val KEY_MANIFEST = "manifest"
         const val KEY_BACKGROUND = "background"
         const val KEY_LAST_CHECK = "last_check"
+        const val KEY_REJECTED = "rejected"
         const val DAY_MS = 24 * 60 * 60 * 1000L
         const val MAX_MANIFEST = 64 * 1024
     }

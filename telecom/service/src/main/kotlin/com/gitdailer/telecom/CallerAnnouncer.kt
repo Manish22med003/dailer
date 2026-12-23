@@ -27,9 +27,12 @@ import java.util.Locale
 class CallerAnnouncer(private val context: Context) {
     private var tts: TextToSpeech? = null
     private var ready = false
+    /** False once the call was answered or ended: a speech engine that finishes starting after that must stay quiet. */
+    private var wanted = false
 
     suspend fun run(calls: Flow<CallsState>, settings: Flow<BehaviourSettings>) {
-        combine(calls.map { s -> s.primary?.takeIf { it.state == CallState.RINGING } }, settings) { c, b -> c to b }
+        // Not over a live call: a second (waiting) call is never announced.
+        combine(calls.map { s -> s.primary?.takeIf { it.state == CallState.RINGING && s.calls.size == 1 } }, settings) { c, b -> c to b }
             .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.first?.displayName == b.first?.displayName && a.first?.protection == b.first?.protection && a.second == b.second }
             .collectLatest { (c, b) ->
                 if (c == null || !b.announceCallers) { stop(); return@collectLatest }
@@ -58,14 +61,15 @@ class CallerAnnouncer(private val context: Context) {
 
     fun release() { stop(); runCatching { tts?.shutdown() }; tts = null; ready = false }
 
-    private fun stop() { runCatching { tts?.stop() } }
+    private fun stop() { wanted = false; runCatching { tts?.stop() } }
 
     private fun speak(text: String) {
+        wanted = true
         val t = tts
         if (t == null) {
             tts = TextToSpeech(context) { status ->
                 ready = status == TextToSpeech.SUCCESS
-                if (ready) speakNow(text)
+                if (ready && wanted) speakNow(text)
             }
             return
         }

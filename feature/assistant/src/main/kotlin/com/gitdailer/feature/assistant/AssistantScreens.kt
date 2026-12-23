@@ -97,6 +97,7 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
     var howItWorks by remember { mutableStateOf(false) }
     var needNumber by remember { mutableStateOf(false) }
     val oneTap by vm.oneTap.collectAsStateWithLifecycle()
+    val switching by vm.switching.collectAsStateWithLifecycle()
     val colors = DialerTheme.colors
     val setupDone by vm.setupDone.collectAsStateWithLifecycle()
 
@@ -118,7 +119,16 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
 
     Frame(stringResource(R.string.assistant_title), onBack) {
         // 1. Hero: one glance tells you everything.
-        item { AssistantHero(s, config, onToggle = { vm.setEnabled(it) }) }
+        item {
+            AssistantHero(s, config, busy = switching, onToggle = { on ->
+                vm.setEnabled(on)
+                // Turning off cleared the forwards, so turning on sets them again (else it says "on" but no call arrives).
+                if (on && s.confirmed.isEmpty()) {
+                    if (simList.size <= 1) { if (!vm.runOneTap(simList.firstOrNull()?.key ?: "", true)) needNumber = true }
+                    else moreOpen = true // two SIMs: the user picks which one with its own "Turn on"
+                }
+            })
+        }
         MinutesView.of(config)?.let { mv -> item { MinutesCard(mv, onBuy = onOpenPlans) } }
         AssistantStatus.banner(config?.status)?.let { b -> item { StatusBannerCard(b, onBuy = onOpenPlans, onFixPayment = { openPlaySubscriptions(context) }) } }
         // 2. "Right now I'm…": one tap updates what callers hear.
@@ -283,7 +293,7 @@ fun CallAssistantScreen(onBack: () -> Unit, onOpenMessages: () -> Unit, onOpenPl
 
 /** Dashboard hero: a gradient card with a live pulse when on, the number and minutes left. */
 @Composable
-private fun AssistantHero(s: AssistantSettings, config: AssistantConfig?, onToggle: (Boolean) -> Unit) {
+private fun AssistantHero(s: AssistantSettings, config: AssistantConfig?, busy: Boolean = false, onToggle: (Boolean) -> Unit) {
     val colors = DialerTheme.colors
     val number = config?.number ?: s.number.takeIf { it.isNotBlank() }
     val on = s.enabled
@@ -294,8 +304,9 @@ private fun AssistantHero(s: AssistantSettings, config: AssistantConfig?, onTogg
         Row(verticalAlignment = Alignment.CenterVertically) {
             LivePulse(on)
             Spacer(Modifier.width(10.dp))
-            Text(stringResource(if (on) R.string.hero_live else R.string.hero_paused), style = DialerTheme.typography.footnote, color = fg.copy(alpha = 0.85f), modifier = Modifier.weight(1f))
-            androidx.compose.material3.Switch(checked = on, onCheckedChange = onToggle,
+            Text(stringResource(if (busy && on) R.string.hero_turning_off else if (on) R.string.hero_live else R.string.hero_paused),
+                style = DialerTheme.typography.footnote, color = fg.copy(alpha = 0.85f), modifier = Modifier.weight(1f))
+            androidx.compose.material3.Switch(checked = on, onCheckedChange = onToggle, enabled = !busy,
                 colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Color(0xFF34C759), checkedThumbColor = Color.White))
         }
         Spacer(Modifier.height(10.dp))
@@ -566,6 +577,7 @@ private fun openPlaySubscriptions(context: android.content.Context) {
 @Composable
 fun AssistantPlansScreen(onBack: () -> Unit, vm: AssistantPlansViewModel = hiltViewModel()) {
     val items by vm.items.collectAsStateWithLifecycle()
+    val state by vm.state.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val activity = androidx.activity.compose.LocalActivity.current
@@ -579,7 +591,15 @@ fun AssistantPlansScreen(onBack: () -> Unit, vm: AssistantPlansViewModel = hiltV
                 }
             }
         }
-        if (items.isEmpty()) item { Note(stringResource(R.string.assistant_loading)) }
+        if (items.isEmpty()) item {
+            if (state == PlansState.UNAVAILABLE) {
+                Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.plans_unavailable), style = DialerTheme.typography.body, color = colors.danger,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+                    PillButton(stringResource(R.string.setup_try_again), { vm.retry() }, style = PillStyle.Soft)
+                }
+            } else Note(stringResource(R.string.assistant_loading))
+        }
         items(items, key = { it.productId }) { p ->
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(colors.surface).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically) {

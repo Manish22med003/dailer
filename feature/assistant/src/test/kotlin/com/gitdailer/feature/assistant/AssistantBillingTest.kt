@@ -12,6 +12,16 @@ class AssistantBillingTest {
         assertThat(AssistantProducts.PACKS.none(AssistantProducts::isSubscription)).isTrue()
     }
 
+    @Test fun plansStateTellsUnavailableFromLoaded() {
+        // Play Billing didn't connect: never "Loading…" for ever.
+        assertThat(PlansState.of(connected = false, products = 0)).isEqualTo(PlansState.UNAVAILABLE)
+        // Connected but Play returned no plans (query failed, products not published for this account).
+        assertThat(PlansState.of(connected = true, products = 0)).isEqualTo(PlansState.UNAVAILABLE)
+        assertThat(PlansState.of(connected = true, products = 4)).isEqualTo(PlansState.LOADED)
+        // A later refresh that can't connect keeps showing the plans already loaded.
+        assertThat(PlansState.of(connected = false, products = 4)).isEqualTo(PlansState.UNAVAILABLE)
+    }
+
     private class Calls { val log = mutableListOf<String>() }
 
     private suspend fun finish(id: String, verified: Boolean, c: Calls) = PurchaseFinisher.finish(id,
