@@ -1487,3 +1487,22 @@ Rules: each app keeps working 100% alone; extras turn on only when both are inst
 
 ## Next task (owner decisions, 17 Dec 2026): reply language and Hindi reply gender
 Spec: `docs/tasks/hindi-reply-settings.md`; texts: `docs/tasks/reply_bank.json`. Batch it into the next planned build; no separate release. Wording change included: replies say "busy", never "meeting", and "I'll step out" is removed (see "Wording change" in the spec). Situation rules added too: build part A now; part B takes the status from "Right now I'm..." (owner, 17 Dec). The assistant's automatic calendar status now says "busy", not "in a meeting".
+
+
+# 📅 PocketCal link v1: Git Dailer side landed (cloud session, 2026-12-21, branch `pocketcal-link-v1`)
+
+**Contract (PocketCal's `TogetherContract` VERSION 1, read-only, one way PocketCal → us):**
+- Authority `com.pocketcal.app.together`, exported with no manifest permission. PocketCal checks OUR signing cert on every call (Dailer Play key or the shared GIANT ROCK upload key) and throws SecurityException otherwise.
+- `version`: one row, `version` = 1.
+- `status`: one row about today: `state` (`working`|`weekend`|`holiday`|`leave`|`travel`), `label` (holiday name, or null), `until_date` (last away day, ISO), `back_on_date` (first working day after, ISO), `source`.
+- `occasions?days=n` (default 7, max 31): `name`, `date` (ISO), `kind` (`birthday`|`anniversary`), `years` (nullable), `source`.
+- We trust PocketCal only when it is installed AND signed with its release cert `E1:8E:33:4F:47:F1:5E:A6:5D:3E:45:A7:59:13:1D:AA:31:57:98:9A:22:10:01:2E:43:90:D7:53:0E:3A:64:7B` (`hasSigningCertificate`, checked before every read). Fail closed: anything else returns nothing.
+
+**What landed:**
+- `data/local/.../PocketCalLink.kt`: pure `PocketCalContract` (constants, pin, tolerant row parsing; unknown state/kind or missing name/date drops the row). Tests: `PocketCalContractTest` (7).
+- `data/local/.../PocketCalReader.kt` (Hilt singleton): `trusted()`, `version()`, `status()`, `occasions(days)`. Catches SecurityException, IllegalArgumentException and any provider failure, returns null/empty. Blocking: call off the main thread.
+- `app` manifest: `<queries><package android:name="com.pocketcal.app"/></queries>`.
+- Assistant: `AssistantRepository.applyCalendar()` reads `status()` under the existing **Follow my calendar** switch (assistant on). `AutoStatus.away()` maps `leave` → Out of office, `holiday` → On holiday, `travel` → Travelling, with back-on "tomorrow" / "on Monday" / "on 5 January". Order: driving, then PocketCal away, then calendar busy, then sleeping. Only the state and dates are used; the holiday name and any titles are never sent. Restoring the user's own status afterwards uses the existing logic. Tests: 3 new in `AutoStatusTest`.
+- Birthdays/anniversaries: reader only, no UI yet (candidate: the wish planner, "Call Rahul, he turns 30 today").
+
+**Open:** not tested on a device or against a real PocketCal install. The assistant does not yet re-check when PocketCal changes (PocketCal calls `notifyChange` on `status`/`occasions`; a `ContentObserver` could trigger `AutoStatusWorker`). Today it is picked up at the 30-minute sync and when the assistant page opens. The trust pin is PocketCal's release key only (no shared upload key), as asked.
