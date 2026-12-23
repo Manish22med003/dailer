@@ -1,0 +1,414 @@
+{
+ "checked_on": 3667,
+ "trained": {
+  "history_exact": 0.976,
+  "history_chosen_on": "tune-natural2",
+  "status": 0.8714,
+  "shown": 0.99,
+  "intent": 0.9856,
+  "score": 0.9458,
+  "pooled": {
+   "history_exact": 0.9576,
+   "status": 0.8714,
+   "shown": 0.99
+  },
+  "parts": {
+   "tune": {
+    "history_exact": 0.9663,
+    "history_low": 0.9555,
+    "intent": 0.962,
+    "history_by_lang": {
+     "en": 0.9836,
+     "hi": 0.9915,
+     "hinglish": 0.9197
+    },
+    "status": 0.9241,
+    "shown": 0.0,
+    "n": [
+     1395,
+     237,
+     0
+    ]
+   },
+   "tune-natural": {
+    "history_exact": 0.9424,
+    "history_low": 0.8905,
+    "intent": 0.9568,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 0.9362,
+     "hinglish": 0.8913
+    },
+    "status": 0.7188,
+    "shown": 0.0,
+    "n": [
+     139,
+     32,
+     0
+    ]
+   },
+   "tune-natural2": {
+    "history_exact": 0.976,
+    "history_low": 0.945,
+    "intent": 0.9856,
+    "history_by_lang": {
+     "en": 0.9873,
+     "hi": 0.9683,
+     "hinglish": 0.9697
+    },
+    "status": 0.0,
+    "shown": 0.0,
+    "n": [
+     208,
+     0,
+     0
+    ]
+   },
+   "tune-natural3": {
+    "history_exact": 0.9144,
+    "history_low": 0.8767,
+    "intent": 0.9212,
+    "history_by_lang": {
+     "en": 0.8273,
+     "hi": 0.987,
+     "hinglish": 1.0
+    },
+    "status": 0.0,
+    "shown": 0.0,
+    "n": [
+     292,
+     0,
+     0
+    ]
+   },
+   "tune-natural4": {
+    "history_exact": 0.9211,
+    "history_low": 0.8383,
+    "intent": 0.8684,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 0.913,
+     "hinglish": 0.92
+    },
+    "status": 0.9062,
+    "shown": 0.0,
+    "n": [
+     76,
+     64,
+     0
+    ]
+   },
+   "tune-natural5": {
+    "history_exact": 1.0,
+    "history_low": 0.8865,
+    "intent": 1.0,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 1.0,
+     "hinglish": 1.0
+    },
+    "status": 0.8427,
+    "shown": 0.0,
+    "n": [
+     30,
+     89,
+     0
+    ]
+   },
+   "tune-natural6": {
+    "history_exact": 0.9667,
+    "history_low": 0.8333,
+    "intent": 0.9667,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 1.0,
+     "hinglish": 0.8
+    },
+    "status": 0.7647,
+    "shown": 0.0,
+    "n": [
+     30,
+     68,
+     0
+    ]
+   }
+  }
+ },
+ "int8": {
+  "history_exact": 0.9567,
+  "history_chosen_on": "tune-natural2",
+  "status": 0.8571,
+  "shown": 0.97,
+  "intent": 0.976,
+  "score": 0.9279,
+  "pooled": {
+   "history_exact": 0.9516,
+   "status": 0.8571,
+   "shown": 0.97
+  },
+  "parts": {
+   "tune": {
+    "history_exact": 0.9656,
+    "history_low": 0.9547,
+    "intent": 0.9634,
+    "history_by_lang": {
+     "en": 0.9816,
+     "hi": 0.9936,
+     "hinglish": 0.9174
+    },
+    "status": 0.9114,
+    "shown": 0.0,
+    "n": [
+     1395,
+     237,
+     0
+    ]
+   },
+   "tune-natural": {
+    "history_exact": 0.9281,
+    "history_low": 0.8726,
+    "intent": 0.9568,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 0.8936,
+     "hinglish": 0.8913
+    },
+    "status": 0.8125,
+    "shown": 0.0,
+    "n": [
+     139,
+     32,
+     0
+    ]
+   },
+   "tune-natural2": {
+    "history_exact": 0.9567,
+    "history_low": 0.9198,
+    "intent": 0.976,
+    "history_by_lang": {
+     "en": 0.9367,
+     "hi": 0.9683,
+     "hinglish": 0.9697
+    },
+    "status": 0.0,
+    "shown": 0.0,
+    "n": [
+     208,
+     0,
+     0
+    ]
+   },
+   "tune-natural3": {
+    "history_exact": 0.8973,
+    "history_low": 0.8571,
+    "intent": 0.9075,
+    "history_by_lang": {
+     "en": 0.8201,
+     "hi": 0.9481,
+     "hinglish": 0.9868
+    },
+    "status": 0.0,
+    "shown": 0.0,
+    "n": [
+     292,
+     0,
+     0
+    ]
+   },
+   "tune-natural4": {
+    "history_exact": 0.9211,
+    "history_low": 0.8383,
+    "intent": 0.8553,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 0.913,
+     "hinglish": 0.92
+    },
+    "status": 0.875,
+    "shown": 0.0,
+    "n": [
+     76,
+     64,
+     0
+    ]
+   },
+   "tune-natural5": {
+    "history_exact": 0.9667,
+    "history_low": 0.8333,
+    "intent": 0.9667,
+    "history_by_lang": {
+     "en": 0.8571,
+     "hi": 1.0,
+     "hinglish": 1.0
+    },
+    "status": 0.7753,
+    "shown": 0.0,
+    "n": [
+     30,
+     89,
+     0
+    ]
+   },
+   "tune-natural6": {
+    "history_exact": 0.9667,
+    "history_low": 0.8333,
+    "intent": 0.9667,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 1.0,
+     "hinglish": 0.8
+    },
+    "status": 0.7794,
+    "shown": 0.0,
+    "n": [
+     30,
+     68,
+     0
+    ]
+   }
+  },
+  "same_answer": 0.9524,
+  "bytes": 18875194,
+  "passed": false
+ },
+ "int8_per_channel": {
+  "history_exact": 0.9712,
+  "history_chosen_on": "tune-natural2",
+  "status": 0.8694,
+  "shown": 0.99,
+  "intent": 0.9808,
+  "score": 0.9435,
+  "pooled": {
+   "history_exact": 0.9553,
+   "status": 0.8694,
+   "shown": 0.99
+  },
+  "parts": {
+   "tune": {
+    "history_exact": 0.9656,
+    "history_low": 0.9547,
+    "intent": 0.9634,
+    "history_by_lang": {
+     "en": 0.9816,
+     "hi": 0.9915,
+     "hinglish": 0.9197
+    },
+    "status": 0.9241,
+    "shown": 0.0,
+    "n": [
+     1395,
+     237,
+     0
+    ]
+   },
+   "tune-natural": {
+    "history_exact": 0.9353,
+    "history_low": 0.8815,
+    "intent": 0.9568,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 0.9149,
+     "hinglish": 0.8913
+    },
+    "status": 0.75,
+    "shown": 0.0,
+    "n": [
+     139,
+     32,
+     0
+    ]
+   },
+   "tune-natural2": {
+    "history_exact": 0.9712,
+    "history_low": 0.9385,
+    "intent": 0.9808,
+    "history_by_lang": {
+     "en": 0.9873,
+     "hi": 0.9683,
+     "hinglish": 0.9545
+    },
+    "status": 0.0,
+    "shown": 0.0,
+    "n": [
+     208,
+     0,
+     0
+    ]
+   },
+   "tune-natural3": {
+    "history_exact": 0.9144,
+    "history_low": 0.8767,
+    "intent": 0.9212,
+    "history_by_lang": {
+     "en": 0.8345,
+     "hi": 0.987,
+     "hinglish": 0.9868
+    },
+    "status": 0.0,
+    "shown": 0.0,
+    "n": [
+     292,
+     0,
+     0
+    ]
+   },
+   "tune-natural4": {
+    "history_exact": 0.9079,
+    "history_low": 0.8219,
+    "intent": 0.8684,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 0.913,
+     "hinglish": 0.88
+    },
+    "status": 0.8906,
+    "shown": 0.0,
+    "n": [
+     76,
+     64,
+     0
+    ]
+   },
+   "tune-natural5": {
+    "history_exact": 0.9667,
+    "history_low": 0.8333,
+    "intent": 1.0,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 1.0,
+     "hinglish": 0.9286
+    },
+    "status": 0.8427,
+    "shown": 0.0,
+    "n": [
+     30,
+     89,
+     0
+    ]
+   },
+   "tune-natural6": {
+    "history_exact": 0.9667,
+    "history_low": 0.8333,
+    "intent": 0.9667,
+    "history_by_lang": {
+     "en": 1.0,
+     "hi": 1.0,
+     "hinglish": 0.8
+    },
+    "status": 0.75,
+    "shown": 0.0,
+    "n": [
+     30,
+     68,
+     0
+    ]
+   }
+  },
+  "same_answer": 0.9809,
+  "bytes": 18979288,
+  "passed": true
+ },
+ "kept": "int8_per_channel",
+ "file": "model_int8.onnx",
+ "bytes": 18979288
+}
