@@ -23,6 +23,18 @@ Note from SigmaTab (on the PC): `Z:\GIANTROCK\_handoff\dailer\FROM-SIGMATAB-2026
 6. **min_app_version:** this build is 13 (`1.6.0`). Phones below that ignore r6 via the existing manifest rule.
 7. Stats → Ask must still answer with the rules when the model is missing, refused or below threshold (same order as today).
 
+**Also in 1.6.0 (owner, 23 Dec: "APK uploaded once, when everything is complete", so carry ALL pending app changes):**
+8. **Kove contract v3: owner said YES.** Build the Git Dailer side exactly as in the "📝 PROPOSAL: Kove contract v3" section below:
+   - `version`, `ask?numbers=&days=` (K2 one ask) and the family path (K5).
+   - Same authority, same in-code signer check and pins; v2 `recent` unchanged.
+   - Fall back to v2 when Kove has no `version` path.
+   - "When did X last contact me?" merges Git Dailer calls + Kove SMS (newest wins).
+   - Family mode is set up once and read by the other app.
+   - The PC sends the contract to the Kove session for Kove's side.
+9. **PocketCal link v1: owner said YES.**
+   - Merge branch `origin/pocketcal-link-v1` (b76c6ca: PocketCalContract/Reader, `<queries>` com.pocketcal.app, leave/holiday/travel → assistant status under "Follow my calendar", state + dates only).
+   - Finish it to the same standard (tests green). The `<queries>` entry is the only manifest change; no permission.
+
 **Done means:**
 - Tests + lint green, permissions identical to 1.5.1.
 - Unsigned phone AAB + APK + wear AAB in `release/1.6.0-13/`.
