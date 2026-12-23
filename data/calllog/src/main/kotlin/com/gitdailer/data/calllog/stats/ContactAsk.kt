@@ -1,6 +1,7 @@
 package com.gitdailer.data.calllog.stats
 
 import com.gitdailer.core.model.CallLogEntry
+import com.gitdailer.data.local.KoveContract
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -14,16 +15,53 @@ import java.util.Locale
 object ContactAsk {
     private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
-    /** Plain answer, or null when the question is about notes or isn't understood (try [prompt]). */
-    fun answer(question: String, name: String, calls: List<CallLogEntry>, now: Long, zone: ZoneId = ZoneId.systemDefault()): String? {
-        val lower = question.lowercase()
-        if (listOf("note", "discuss", "agree", "promise", "said", "talk about", "talked about", "remember", "owe").any { it in lower }) return null
+    private fun aboutNotes(lower: String) =
+        listOf("note", "discuss", "agree", "promise", "said", "talk about", "talked about", "remember", "owe").any { it in lower }
+
+    /** "When did X last contact me?" is the last-call question too (the parser only knows "last call / last time"). */
+    private fun parse(question: String): HistoryQuery {
         val q = HistoryQueryParser.parse(question)
+        val lower = question.lowercase()
+        return if (q.intent != QueryIntent.LAST_CALL && listOf("last contact", "last in touch", "last hear").any { it in lower }) {
+            q.copy(intent = QueryIntent.LAST_CALL, confident = true)
+        } else q
+    }
+
+    /**
+     * True for "when did X last contact me?" / "last call" with no period and no call type: the one question where
+     * Kove's last SMS is merged in (Kove contract v3, K2 "one ask"). Pass Kove's rows to [answer] as `kove`.
+     */
+    fun asksLastContact(question: String): Boolean {
+        if (aboutNotes(question.lowercase())) return false
+        val q = parse(question)
+        return q.confident && q.intent == QueryIntent.LAST_CALL && q.period == null && q.type == null
+    }
+
+    /**
+     * Plain answer, or null when the question is about notes or isn't understood (try [prompt]).
+     * [kove]: Kove's `ask` rows for this contact's numbers; used only when [asksLastContact], where the newest of
+     * our last call and Kove's last SMS wins.
+     */
+    fun answer(
+        question: String,
+        name: String,
+        calls: List<CallLogEntry>,
+        now: Long,
+        zone: ZoneId = ZoneId.systemDefault(),
+        kove: List<KoveContract.AskRow> = emptyList(),
+    ): String? {
+        val lower = question.lowercase()
+        if (aboutNotes(lower)) return null
+        val q = parse(question)
         if (!q.confident && q.period == null && q.type == null) return null
         val stat = calls.map { StatCall(it.date, "c", name, it.number, it.type, it.durationSeconds) }
         val a = HistoryQueryRunner.run(q, stat, now, zone)
         val scope = periodWords(q)
         fun day(t: Long) = dayFmt.format(Instant.ofEpochMilli(t).atZone(zone))
+        if (kove.isNotEmpty() && asksLastContact(question)) {
+            val newest = KoveContract.newestContact(a.last?.date, kove)
+            if (newest != null && newest.message) return "Your last contact with $name was a message on ${day(newest.atMs)}."
+        }
         return when (q.intent) {
             QueryIntent.LAST_CALL -> a.last?.let { "Your last call with $name was on ${day(it.date)}" + (if (it.durationSeconds > 0) ", ${mins(it.durationSeconds)}." else " (${it.type.name.lowercase()}).") }
                 ?: "No calls with $name$scope."

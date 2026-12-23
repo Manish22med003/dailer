@@ -35,6 +35,38 @@ class ContactAskTest {
         assertEquals("Your longest call with Mom was 2 h 0 min, on Fri 4 Dec.", ContactAsk.answer("longest call", "Mom", many, now, zone))
     }
 
+    // Kove contract v3, K2 "one ask": our last call and Kove's last SMS, the newest wins.
+    private fun sms(ago: Long?) = com.gitdailer.data.local.KoveContract.AskRow("+919800000000", ago?.let { now - it }, "in", 1, 0, 0, 0, null, null, "kove")
+
+    @Test fun lastContactQuestionsAskKove() {
+        assertEquals(true, ContactAsk.asksLastContact("When did Mom last contact me?"))
+        assertEquals(true, ContactAsk.asksLastContact("when did I last talk?"))
+        assertEquals(true, ContactAsk.asksLastContact("last call"))
+        assertEquals(false, ContactAsk.asksLastContact("how many missed calls"))
+        assertEquals(false, ContactAsk.asksLastContact("last call this week")) // a period is about calls only
+        assertEquals(false, ContactAsk.asksLastContact("what did we agree last time?")) // notes
+    }
+
+    @Test fun lastContactIsTheMessageWhenKoveIsNewer() {
+        assertEquals("Your last contact with Mom was a message on Mon 7 Dec.",
+            ContactAsk.answer("When did Mom last contact me?", "Mom", calls, now, zone, listOf(sms(2 * 3_600_000L))))
+        assertEquals("Your last contact with Mom was a message on Mon 7 Dec.",
+            ContactAsk.answer("when did I last talk?", "Mom", emptyList(), now, zone, listOf(sms(2 * 3_600_000L))))
+    }
+
+    @Test fun lastContactIsTheCallWhenOursIsNewerOrKoveHasNothing() {
+        val call = "Your last call with Mom was on Sun 6 Dec, 10 min."
+        assertEquals(call, ContactAsk.answer("When did Mom last contact me?", "Mom", calls, now, zone, listOf(sms(2 * day))))
+        assertEquals(call, ContactAsk.answer("When did Mom last contact me?", "Mom", calls, now, zone, listOf(sms(null))))
+        assertEquals(call, ContactAsk.answer("When did Mom last contact me?", "Mom", calls, now, zone))
+        assertEquals("No calls with Mom.", ContactAsk.answer("When did Mom last contact me?", "Mom", emptyList(), now, zone))
+    }
+
+    @Test fun otherQuestionsIgnoreKove() {
+        assertEquals("1 missed call with Mom.", ContactAsk.answer("how many missed calls", "Mom", calls, now, zone, listOf(sms(1000))))
+        assertEquals("Your last call with Mom was on Sun 6 Dec, 10 min.", ContactAsk.answer("last call this year", "Mom", calls, now, zone, listOf(sms(1000))))
+    }
+
     @Test fun notesGoToAi() {
         assertNull(ContactAsk.answer("what did we agree about the rent?", "Mom", calls, now, zone))
         assertNotNull(ContactAsk.prompt("what did we agree about the rent?", "Mom", calls, listOf("Rent due on 5th"), now, zone))

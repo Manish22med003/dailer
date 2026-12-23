@@ -125,4 +125,9 @@ data class SmartSettings(
     val replyLanguage: ReplyLanguage = ReplyLanguage.ENGLISH,
     /** Neutral / male / female wording for Hindi and Hinglish replies. Kept on the phone only. */
     val replyGender: ReplyGender = ReplyGender.NEUTRAL,
+    /**
+     * Kove contract v3: answer Kove's "ask" (call counts and times for numbers it asks about) and share the family-mode
+     * setup, and read Kove's. On the phone only. Off: those paths serve no rows and Kove's are not read.
+     */
+    val shareWithKove: Boolean = true,
 )

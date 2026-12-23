@@ -56,6 +56,8 @@ class ContactDetailViewModel @Inject constructor(
     private val ai: com.gitdailer.core.ai.OnDeviceAi,
     remindersRepo: com.gitdailer.data.local.RemindersRepository,
     private val autoWishes: com.gitdailer.core.common.AutoWishSource,
+    private val kove: com.gitdailer.data.local.KoveReader,
+    private val settings: com.gitdailer.data.preferences.SettingsRepository,
 ) : ViewModel() {
     /** Open call-backs for this contact ("Call Asha: send the quote"), soonest first. */
     val followUps: StateFlow<List<com.gitdailer.core.model.Reminder>> = remindersRepo.pending
@@ -106,13 +108,23 @@ class ContactDetailViewModel @Inject constructor(
         val s = state.value
         val name = s.contact?.displayName ?: return@launch
         val now = System.currentTimeMillis()
-        val plain = com.gitdailer.data.calllog.stats.ContactAsk.answer(question, name, s.allCalls, now)
+        // "When did X last contact me?": our last call and Kove's last SMS for this contact's numbers, the newest wins.
+        val koveRows = if (com.gitdailer.data.calllog.stats.ContactAsk.asksLastContact(question)) koveAsk(s.contact) else emptyList()
+        val plain = com.gitdailer.data.calllog.stats.ContactAsk.answer(question, name, s.allCalls, now, kove = koveRows)
         val result: Pair<String?, Boolean> = if (plain != null) plain to false else {
             val prompt = com.gitdailer.data.calllog.stats.ContactAsk.prompt(question, name, s.allCalls, s.notes.sortedByDescending { it.updatedAt }.map { it.text }, now)
             val ai = prompt?.let { com.gitdailer.data.calllog.stats.AiSummaries.clean(runCatching { this@ContactDetailViewModel.ai.complete(it, timeoutMs = 25_000) }.getOrNull(), max = 400) }
             ai to (ai != null)
         }
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { done(result.first, result.second) }
+    }
+
+    /** Kove contract v3 "one ask": SMS counts and times only, on the phone; nothing when "Share with Kove" is off. */
+    private suspend fun koveAsk(c: ContactDetail?): List<com.gitdailer.data.local.KoveContract.AskRow> {
+        if (c == null || !runCatching { settings.smartNow().shareWithKove }.getOrDefault(false)) return emptyList()
+        val region = sims.regionIso(null)
+        val e164 = c.phones.mapNotNull { numbers.toE164(it.number, region) }.distinct()
+        return kove.ask(e164, com.gitdailer.data.local.KoveContract.ASK_DAYS_MAX)
     }
 
     /** When this contact will be deleted automatically, or null to keep it. */

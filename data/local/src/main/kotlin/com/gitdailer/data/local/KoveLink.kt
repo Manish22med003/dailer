@@ -1,12 +1,15 @@
 package com.gitdailer.data.local
 
+import com.gitdailer.core.model.CallType
+
 /**
- * Git Dailer ⇄ Kove "together" link, contract VERSION 2 (agreed with the Kove session on 2026-12-08).
+ * Git Dailer ⇄ Kove "together" link, contract VERSION 3 (v2 agreed with the Kove session on 2026-12-08; v3 adds the
+ * `version`, `ask` and `family` paths, the v2 `recent` path and its columns are unchanged).
  * Both apps export a read-only `recent_scam_contacts` provider with NO manifest permission and check the caller's
  * signing certificate in code on every call (see [TrustedSigners]). Rows only: no text, no names; nothing leaves the phone.
  */
 object KoveContract {
-    const val VERSION = 2
+    const val VERSION = 3
     const val KOVE_PACKAGE = "org.giantrock.kove"
     const val OUR_AUTHORITY = "com.gitdailer.phone.recent_scam_contacts"
     const val KOVE_AUTHORITY = "org.giantrock.kove.recent_scam_contacts"
@@ -83,6 +86,183 @@ object KoveContract {
         }
         return null
     }
+
+    // ---- Contract v3: three more paths on the same authority. ----
+    /** One row, column `version`. A v2 app has no such path and throws IllegalArgumentException: read as [VERSION_V2]. */
+    const val PATH_VERSION = "version"
+    /** K2 "one ask": `ask?numbers=<E164>[,<E164>…]&days=<n>`, one row per number the app has anything for. */
+    const val PATH_ASK = "ask"
+    /** K5 "family mode across both apps": exactly one row. */
+    const val PATH_FAMILY = "family"
+    const val VERSION_V2 = 2
+    const val PARAM_NUMBERS = "numbers"
+    const val PARAM_DAYS = "days"
+    const val ASK_MAX_NUMBERS = 10
+    const val ASK_DAYS_DEFAULT = 30
+    const val ASK_DAYS_MAX = 365
+    /** Reader rule: give up after 1 s. */
+    const val READ_TIMEOUT_MS = 1_000L
+
+    const val COL_VERSION = "version"
+    val VERSION_COLUMNS = arrayOf(COL_VERSION)
+
+    const val COL_LAST_AT = "last_at_ms"
+    const val COL_LAST_DIRECTION = "last_direction"
+    const val COL_COUNT_IN = "count_in"
+    const val COL_COUNT_OUT = "count_out"
+    const val COL_COUNT_MISSED = "count_missed"
+    const val COL_TALK_S = "talk_s"
+    val ASK_COLUMNS = arrayOf(COL_NUMBER, COL_LAST_AT, COL_LAST_DIRECTION, COL_COUNT_IN, COL_COUNT_OUT, COL_COUNT_MISSED, COL_TALK_S, COL_VERDICT, COL_REASON, COL_SOURCE)
+
+    const val COL_ENABLED = "enabled"
+    const val COL_FAMILY_NUMBER = "family_number"
+    const val COL_UNKNOWN_CALLERS = "unknown_callers"
+    const val COL_SCAM_ALERT = "scam_alert"
+    const val COL_UPDATED_AT = "updated_at_ms"
+    val FAMILY_COLUMNS = arrayOf(COL_ENABLED, COL_FAMILY_NUMBER, COL_UNKNOWN_CALLERS, COL_SCAM_ALERT, COL_UPDATED_AT, COL_SOURCE)
+
+    const val DIR_IN = "in"
+    const val DIR_OUT = "out"
+    /** Our `unknown_callers` values (Kove's are `filter` | `none`; each app's value applies only to itself). */
+    const val UNKNOWN_ASSISTANT = "assistant"
+    const val UNKNOWN_SILENCE = "silence"
+    const val SOURCE_DAILER = "dailer"
+    const val SOURCE_KOVE = "kove"
+
+    data class AskQuery(val numbers: List<String>, val days: Int)
+
+    /**
+     * The `ask` query parameters: at most [ASK_MAX_NUMBERS] E.164 numbers (anything else is dropped, repeats once),
+     * `days` default [ASK_DAYS_DEFAULT], maximum [ASK_DAYS_MAX].
+     */
+    fun parseAsk(numbers: String?, days: String?): AskQuery {
+        val list = numbers.orEmpty().split(',').mapNotNull { raw ->
+            // An unescaped "+" in a URI arrives as a space, so the "+" is optional here.
+            val t = raw.filterNot { it == ' ' || it == '-' }.removePrefix("+")
+            if (t.length in 6..15 && t.all { it in '0'..'9' }) "+$t" else null
+        }.distinct().take(ASK_MAX_NUMBERS)
+        val d = days?.trim()?.toIntOrNull()?.takeIf { it > 0 }?.coerceAtMost(ASK_DAYS_MAX) ?: ASK_DAYS_DEFAULT
+        return AskQuery(list, d)
+    }
+
+    /** One call from the call log, for [askRows]: no name, no note. */
+    data class AskCall(val number: String, val atMs: Long, val type: CallType, val durationS: Long)
+
+    data class AskRow(
+        val number: String,
+        val lastAtMs: Long?,
+        val lastDirection: String?,
+        val countIn: Int,
+        val countOut: Int,
+        val countMissed: Int,
+        val talkS: Long,
+        val verdict: String?,
+        val reasonCode: String?,
+        val source: String,
+    )
+
+    private fun key(number: String): String = number.filter(Char::isDigit).takeLast(10)
+
+    /**
+     * The rows our provider serves for `ask`: counts and times of the calls with each asked number in the last
+     * [AskQuery.days], plus our newest v2 verdict for it ([verdicts] are [ourRows]). No row for a number we have
+     * nothing for. Numbers are matched on their last 10 digits.
+     */
+    fun askRows(query: AskQuery, calls: List<AskCall>, verdicts: List<Row>, now: Long): List<AskRow> {
+        val since = now - query.days * 86_400_000L
+        val inWindow = calls.filter { it.atMs in since..now }.groupBy { key(it.number) }
+        return query.numbers.mapNotNull { number ->
+            val k = key(number)
+            val mine = inWindow[k].orEmpty().filter { it.type != CallType.UNKNOWN }
+            val verdict = verdicts.filter { key(it.number) == k }.maxByOrNull { it.atMs }
+            if (mine.isEmpty() && verdict == null) return@mapNotNull null
+            val last = mine.maxByOrNull { it.atMs }
+            AskRow(
+                number = number,
+                lastAtMs = last?.atMs,
+                lastDirection = last?.let { if (it.type == CallType.OUTGOING) DIR_OUT else DIR_IN },
+                countIn = mine.count { it.type == CallType.INCOMING || it.type == CallType.ANSWERED_EXTERNALLY },
+                countOut = mine.count { it.type == CallType.OUTGOING },
+                countMissed = mine.count { it.type == CallType.MISSED || it.type == CallType.REJECTED },
+                talkS = mine.sumOf { it.durationS.coerceAtLeast(0) },
+                verdict = verdict?.verdict,
+                reasonCode = verdict?.reasonCode,
+                source = SOURCE_DAILER,
+            )
+        }
+    }
+
+    /** One `ask` row from Kove. Rows without a number are dropped; unknown verdicts and directions read as none. */
+    fun askFromKove(values: Map<String, Any?>): AskRow? {
+        val number = (values[COL_NUMBER] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        fun int(col: String) = (values[col] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
+        val verdict = (values[COL_VERDICT] as? String)?.takeIf { it in VERDICTS }
+        return AskRow(
+            number = number,
+            lastAtMs = (values[COL_LAST_AT] as? Number)?.toLong()?.takeIf { it > 0 },
+            lastDirection = (values[COL_LAST_DIRECTION] as? String)?.takeIf { it == DIR_IN || it == DIR_OUT },
+            countIn = int(COL_COUNT_IN),
+            countOut = int(COL_COUNT_OUT),
+            countMissed = int(COL_COUNT_MISSED),
+            talkS = (values[COL_TALK_S] as? Number)?.toLong()?.coerceAtLeast(0) ?: 0L,
+            verdict = verdict,
+            reasonCode = if (verdict != null) values[COL_REASON] as? String else null,
+            source = (values[COL_SOURCE] as? String) ?: SOURCE_KOVE,
+        )
+    }
+
+    /** The newest contact with one person: our last call or Kove's last SMS ([message]). */
+    data class LastContact(val atMs: Long, val message: Boolean)
+
+    /**
+     * K2 merge for "when did X last contact me?": our last call with the contact and Kove's `ask` rows for the
+     * contact's numbers. The newest wins; at the same moment the call does.
+     */
+    fun newestContact(ourLastCallAt: Long?, kove: List<AskRow>): LastContact? {
+        val sms = kove.mapNotNull { it.lastAtMs }.maxOrNull()
+        return when {
+            sms != null && (ourLastCallAt == null || sms > ourLastCallAt) -> LastContact(sms, message = true)
+            ourLastCallAt != null -> LastContact(ourLastCallAt, message = false)
+            else -> null
+        }
+    }
+
+    data class FamilyRow(
+        val enabled: Boolean,
+        val familyNumber: String?,
+        val unknownCallers: String,
+        val scamAlert: Boolean,
+        val updatedAtMs: Long,
+        val source: String,
+    )
+
+    /** The one `family` row our provider serves ([familyE164] blank: NULL). */
+    fun ourFamilyRow(enabled: Boolean, familyE164: String?, toAssistant: Boolean, scamAlert: Boolean, updatedAtMs: Long): FamilyRow =
+        FamilyRow(enabled, familyE164?.trim()?.takeIf { it.isNotEmpty() }, if (toAssistant) UNKNOWN_ASSISTANT else UNKNOWN_SILENCE, scamAlert, updatedAtMs, SOURCE_DAILER)
+
+    /** Kove's `family` row; null when it has no `updated_at_ms` (it could not be compared with ours). */
+    fun familyFromKove(values: Map<String, Any?>): FamilyRow? {
+        val at = (values[COL_UPDATED_AT] as? Number)?.toLong() ?: return null
+        return FamilyRow(
+            enabled = (values[COL_ENABLED] as? Number)?.toInt() == 1,
+            familyNumber = (values[COL_FAMILY_NUMBER] as? String)?.trim()?.takeIf { it.isNotEmpty() },
+            unknownCallers = (values[COL_UNKNOWN_CALLERS] as? String).orEmpty(),
+            scamAlert = (values[COL_SCAM_ALERT] as? Number)?.toInt() == 1,
+            updatedAtMs = at,
+            source = (values[COL_SOURCE] as? String) ?: SOURCE_KOVE,
+        )
+    }
+
+    /** K5: Kove's row replaces our copy only when its `updated_at_ms` is newer (also when it says `enabled=0`). */
+    fun koveFamilyWins(ourUpdatedAtMs: Long, kove: FamilyRow?): Boolean = kove != null && kove.updatedAtMs > ourUpdatedAtMs
+
+    /**
+     * The other app's contract version from [read] (the value of its `version` row). A v2 app has no `version` path
+     * and throws IllegalArgumentException, and that (or no row, or a lower number) is [VERSION_V2]. Other failures
+     * (SecurityException…) are thrown on: the reader turns them into "no data".
+     */
+    inline fun versionOrV2(read: () -> Int?): Int =
+        try { (read() ?: VERSION_V2).coerceAtLeast(VERSION_V2) } catch (_: IllegalArgumentException) { VERSION_V2 }
 }
 
 /**

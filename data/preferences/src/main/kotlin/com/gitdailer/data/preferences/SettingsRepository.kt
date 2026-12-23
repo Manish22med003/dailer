@@ -72,8 +72,39 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     suspend fun protectionNow(): ProtectionSettings = protection.first()
     suspend fun smartNow(): SmartSettings = smart.first()
 
+    /**
+     * Kove contract v3 `updated_at_ms`: when the user last changed family mode, the family number, what happens to
+     * unknown callers or the family scam alert (0: never). Not part of backups.
+     */
+    val familyUpdatedAt: Flow<Long> = prefs.map { it[K.familyUpdatedAt] ?: 0L }.distinctUntilChanged()
+    suspend fun familyUpdatedAtNow(): Long = familyUpdatedAt.first()
+
+    /**
+     * Kove's family row was changed after ours: take `enabled`, `family_number` and `scam_alert` (never
+     * `unknown_callers`) and its time. Does nothing, and returns false, unless [updatedAtMs] is newer than ours.
+     */
+    suspend fun applyKoveFamily(enabled: Boolean, familyNumber: String?, scamAlert: Boolean, updatedAtMs: Long): Boolean {
+        var applied = false
+        store.edit { p ->
+            if (updatedAtMs <= (p[K.familyUpdatedAt] ?: 0L)) return@edit
+            val number = familyNumber.orEmpty()
+            // The name we keep belongs to the old number.
+            if (number.filter(Char::isDigit) != (p[K.familyNumber] ?: "").filter(Char::isDigit)) p[K.familyName] = ""
+            p[K.familyMode] = enabled
+            p[K.familyNumber] = number
+            p[K.familyScamAlert] = scamAlert
+            p[K.familyUpdatedAt] = updatedAtMs
+            applied = true
+        }
+        return applied
+    }
+
     suspend fun updateSmart(transform: (SmartSettings) -> SmartSettings) { store.edit { p ->
-        val n = transform(p.toSmart())
+        val old = p.toSmart()
+        val n = transform(old)
+        if (n.familyMode != old.familyMode || n.familyUnknown != old.familyUnknown ||
+            n.familyContactNumber != old.familyContactNumber || n.familyScamAlert != old.familyScamAlert
+        ) p[K.familyUpdatedAt] = System.currentTimeMillis()
         p[K.scamShield] = n.scamShield
         p[K.whyCard] = n.whyCard
         p[K.busyReplies] = n.busyReplies
@@ -91,6 +122,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.webSync] = n.webSync
         p[K.replyLanguage] = n.replyLanguage.name
         p[K.replyGender] = n.replyGender.name
+        p[K.shareWithKove] = n.shareWithKove
     } }
 
     suspend fun updateAppearance(transform: (AppearanceSettings) -> AppearanceSettings) { store.edit { p ->
@@ -235,6 +267,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val familyNumber = stringPreferencesKey("family_number")
         val familyName = stringPreferencesKey("family_name")
         val familyScamAlert = booleanPreferencesKey("family_scam_alert")
+        val familyUpdatedAt = longPreferencesKey("family_updated_at_ms")
+        val shareWithKove = booleanPreferencesKey("share_with_kove")
         val shareSpam = booleanPreferencesKey("share_spam")
         val sharedSpamDownload = booleanPreferencesKey("shared_spam_download")
         val webSync = booleanPreferencesKey("web_sync")
@@ -248,7 +282,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, voiceAnswer, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone,
             scamShield, whyCard, busyReplies, autoDriving, autoSleeping, familyMode, familyScamAlert, sharedSpamDownload,
-            missedDigest, appCalls, slideToAnswer, appCallsAsked)
+            missedDigest, appCalls, slideToAnswer, appCallsAsked, shareWithKove)
         val strings = listOf(themeMode, accent, keypadStyle, haptics, oneHanded, familyUnknown, familyNumber, familyName, replyLanguage, replyGender)
         val ints = listOf(quietStart, quietEnd, sleepStart, sleepEnd)
     }
@@ -337,6 +371,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             webSync = this[K.webSync] ?: d.webSync,
             replyLanguage = enumOr<ReplyLanguage>(this[K.replyLanguage], d.replyLanguage),
             replyGender = enumOr<ReplyGender>(this[K.replyGender], d.replyGender),
+            shareWithKove = this[K.shareWithKove] ?: d.shareWithKove,
         )
     }
 

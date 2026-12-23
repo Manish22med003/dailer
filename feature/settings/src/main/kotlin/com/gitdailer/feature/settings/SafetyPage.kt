@@ -67,6 +67,7 @@ internal fun SafetyPage(onBack: () -> Unit) {
     var timeFor by remember { mutableStateOf<Int?>(null) }
     var consent by remember { mutableStateOf<String?>(null) }
     var familyEdit by remember { mutableStateOf(false) }
+    var koveOff by remember { mutableStateOf(false) }
     val proLine = stringResource(R.string.safety_pro)
 
     SettingsPageFrame(stringResource(R.string.safety_title), onBack) {
@@ -81,6 +82,10 @@ internal fun SafetyPage(onBack: () -> Unit) {
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.safety_share_spam), s.shareSpam, { on -> if (on) consent = "spam" else vm.update { it.copy(shareSpam = false) } },
                     icon = DialerIcons.Shield, iconTint = SettingsBlue, subtitle = stringResource(R.string.safety_share_spam_sub))
+                RowSeparator(inset = 60.dp)
+                // Kove contract v3. No line under the row: what it does is explained in the dialog when switching it off.
+                SettingsToggleRow(stringResource(R.string.safety_kove_share), s.shareWithKove, { on -> if (on) vm.update { it.copy(shareWithKove = true) } else koveOff = true },
+                    icon = DialerIcons.Message, iconTint = SettingsGreen)
             }
         }
         item { SectionHeader(stringResource(R.string.safety_calls_section)) }
@@ -178,6 +183,21 @@ internal fun SafetyPage(onBack: () -> Unit) {
                 }) { Text(stringResource(R.string.consent_agree)) }
             },
             dismissButton = { TextButton(onClick = { consent = null }) { Text(stringResource(R.string.consent_not_now)) } },
+        )
+    }
+
+    if (koveOff) {
+        AlertDialog(
+            onDismissRequest = { koveOff = false },
+            title = { Text(stringResource(R.string.safety_kove_share)) },
+            text = { Text(stringResource(R.string.safety_kove_share_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.update { it.copy(shareWithKove = false) }
+                    koveOff = false
+                }) { Text(stringResource(R.string.safety_kove_share_turn_off)) }
+            },
+            dismissButton = { TextButton(onClick = { koveOff = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 

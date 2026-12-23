@@ -422,6 +422,9 @@
     <string name="safety_shared_download_sub">Downloads numbers many users marked as spam, once a day. Only warns; never blocks.</string>
     <string name="safety_share_spam">Share my spam reports</string>
     <string name="safety_share_spam_sub">Off. Sends numbers you mark as spam to help others (needs sign-in).</string>
+    <string name="safety_kove_share">Share with Kove</string>
+    <string name="safety_kove_share_body">Git Dailer and Kove, the GIANT ROCK messages app, help each other on this phone. Each can ask the other how many calls or messages a number had and when the last one was, and family mode is set up once for both. No message text, no names and no notes are shared, and nothing leaves the phone.\n\nTurn this off to stop sharing call counts and family mode with Kove. Scam warnings between the two apps keep working.</string>
+    <string name="safety_kove_share_turn_off">Turn off</string>
     <string name="safety_calls_section">Calling screen</string>
     <string name="safety_why_card">Why they\'re calling</string>
     <string name="safety_why_card_sub">Shows your assistant\'s last note, a call-back you promised and the last call\'s topic while it rings.</string>
