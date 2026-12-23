@@ -1,3 +1,87 @@
+# ✅ READY: 1.6.0 (13), all 9 items (cloud session, 2026-12-23)
+
+Files in `release/1.6.0-13/` (unsigned). Permissions identical to 1.5.1 (12); the only manifest change is `<queries>` com.pocketcal.app. 620 tests, 0 failures; lintDebug clean. Not tried on a phone, and the ONNX file itself is not run in the JVM tests (the Python reference ran it; the Kotlin is checked against those scores).
+
+| File | SHA-256 |
+|---|---|
+| git-dailer-1.6.0-13-unsigned.apk | 591a5b2ca1271c80c1be0e4f4143122ed645a67cb593be235bfa96994d25e098 |
+| git-dailer-1.6.0-13-unsigned.aab | 7286cf2eff36de060c6eda71301e0b4a45f9dfa4d9c199808896a670dde34e8e |
+| git-dailer-wear-1.6.0-100013-unsigned.aab | c9cc1c5610745ad642e360891b3b895145e013cafb35b41c203a0633bd30ac3c |
+| mapping.zip | 38741a436bc99acbf7aff253600558179fb929d6849742078b4b8881886c5788 |
+| mapping-wear.txt | de42ad5fce53c84cbd949466f407ab18f41e35d7521cf60a90cd03bacb2f4917 |
+
+## Items 1-7: AI round 6 reader, layout as data
+- `core/ai/.../heads/HeadsPrepare.kt` (parser), `HeadsGuardrails.prepare()` + the round 3+ `historyResult` (direction/outcome), `HeadsModel` (uses prepare.json when present; without it the round 2 path, unchanged).
+- Golden: `HeadsGoldenR6Test` on 223 questions through model-r6 (`golden/gen_r6.py`): masked input, token ids and decoded answer all equal to Python. `HeadsGoldenTest` (r2) and the r5 contact golden still pass. `HeadsPrepareTest` (7).
+- Pandey = पांडे, Singh = सिंह ported. Nothing else changed in `reference-r6/guardrails.py` (doctor rules were already in).
+- **`reference-r6/` has no `common_words.txt`**, so the reference and the app both run with only the words listed in code. If SigmaTab scored with that file, send it and the app needs it too.
+
+### prepare.json schema (version 1)
+**The r6 file is ready: `ml/dailer-heads/model-r6/prepare.json`** (SHA-256 `782eb3a3061850e26881241a40a035b35752c1936228716bd906c5c46e4b0452`). Upload it to `dailer/r6/` and list it in the manifest `files` like the other four.
+
+```json
+{
+ "prepare_version": 1,
+ "round": 6,
+ "heads_enabled": ["history"],
+ "history": {
+  "normalize": "words_v1",
+  "max_tokens": 64,
+  "masks": [
+   {"token": "<per>", "reader": "contact"},
+   {"token": "<period>", "reader": "period"},
+   {"token": "<range>", "reader": "duration_range"},
+   {"token": "<dur>", "reader": "duration"}
+  ],
+  "decode": "direction_outcome_v1",
+  "heads": {
+   "intent": ["TOP_BY_CALLS", "TOP_BY_TIME", "COUNT", "TALK_TIME", "LONGEST", "LAST_CALL", "LIST", "NONE", "ABSTAIN"],
+   "period": ["NULL:0", "DAY:0", "DAY:-1", "WEEK:0", "WEEK:-1", "MONTH:0", "MONTH:-1", "YEAR:0", "YEAR:-1"],
+   "direction": ["NULL", "INCOMING", "OUTGOING"],
+   "outcome": ["ANY", "MISSED", "REJECTED"],
+   "tags": ["O", "B-PER", "I-PER", "B-MIN", "I-MIN", "B-MAX", "I-MAX"]
+  },
+  "temperature": 1.96,
+  "threshold": 0.5251
+ }
+}
+```
+
+| key | meaning |
+|---|---|
+| `prepare_version` | must be 1. Any other value: the model is refused and the installed one stays. |
+| `heads_enabled` | `"history"` in the list = the model may answer call-history questions. Not listed = its output is ignored and the rules decide. Other names are ignored (replies always use the plain rules). |
+| `history.normalize` | `"words_v1"` = `guardrails.words()`. |
+| `history.max_tokens` | 8-512. |
+| `history.masks` | `{token, reader}` pairs. Readers the app has: `contact` (find_contact), `period` (read_period spans), `duration_range` ("between" pair), `duration` (each duration). Token = `<a-z_>` up to 16 letters. Leave a reader out and its words stay in the text. |
+| `history.decode` | `"direction_outcome_v1"` = reference-r6 `history_result`. |
+| `history.heads` | output name → labels in the model's order, for `intent`, `period`, `direction`, `outcome`, `tags`. Must equal run.json `labels`. Labels are read by name, so order and count may change. Period labels are `UNIT:offset` (NULL/DAY/WEEK/MONTH/YEAR). An intent the app does not know = "not a query" (rules answer). |
+| `history.temperature`, `history.threshold` | optional; without them calibration.json `history` is used. |
+
+- Unknown keys are ignored.
+- Refused (old model kept): unknown version, normalize, decode or reader; a direction/outcome/tag/period label the decoder cannot read; a head the ONNX file does not output; run.json disagreeing.
+- **Needs a new app:** a new reader (a new kind of mask), a new normaliser, a new decoder or a new head the decoder must combine. **Needs no new app:** new weights, thresholds, labels reordered or added to intent/period, other mask tokens, dropping a mask, max length, switching the head off.
+
+## Item 8: Kove contract v3 (our side)
+- Provider: `version` (3), `ask?numbers=&days=`, `family`; `recent`, signer check and pins unchanged. Reader: `version()` falls back to v2; 1 s timeout; any failure = no data.
+- Contact page → Ask: "When did X last contact me?" merges our last call with Kove's last SMS; newest wins ("…was a message on Mon 7 Dec").
+- Family mode: read from Kove at start and on change; newer `updated_at_ms` wins (also for off). `unknown_callers` is never copied.
+- **Share with Kove** switch (Scam shield & family, on by default; turning off explains in a dialog). Off = `ask`/`family` serve nothing and we don't read Kove.
+- Open: `notifyChange` fires for family/share changes only (not for each new call or scam signal); the merge is in the contact ask only, not Stats → Ask; the switch shows even without Kove; family mode turned on from Kove does not switch on big buttons.
+
+## Item 9: PocketCal link v1
+Merged `pocketcal-link-v1` as it was; its tests pass. Read at the 30-minute sync and when the assistant page opens (no observer yet).
+
+## Owner test list
+1. Update over 1.5.1; app opens, calls work, Stats → Ask answers as before (round 2 model still installed).
+2. Stats → Ask without a model (Smart features → Remove Git Dailer AI): "missed calls yesterday", "calls longer than 30 minutes" still answer.
+3. After SigmaTab publishes r6 with `min_app_version: 13`: on Wi-Fi the model updates by itself within a day (or Remove, then Get). Then try: "पांडे को कल कितनी कॉल की", "सिंह की मिस्ड कॉल", "doctor sahab ko kab call kiya", "calls between 5 and 10 minutes last month", "parsoon kitni calls aayi", "calls last to last week".
+4. A phone still on 1.5.1 keeps round 2 after the manifest bump.
+5. Kove (once its v3 side is built): contact → Ask "When did Rohan last contact me?" after an SMS from Rohan newer than his last call. Turn family mode on in Kove → it is on in Git Dailer; turn it off here → off in Kove. Share with Kove off → neither happens.
+6. Without Kove installed: nothing changes, no errors.
+7. PocketCal on leave today + Call assistant on + Follow my calendar on → assistant status "Out of office, back on …". PocketCal not installed → no change.
+8. 1.5.1 fixes still hold: custom decline message opens; keypad keeps the number when the SIM sheet is dismissed.
+
 # ▶▶ NOW: BUILD 1.6.0 (versionCode 13, wear 100013): AI round 6 reader, layout as DATA (owner, 2026-12-23)
 
 1.5.1 (12) passed the owner's test and is in Play review. **Do not touch working features.** No new permissions. Failing test first.
