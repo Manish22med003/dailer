@@ -1,0 +1,77 @@
+{
+ "file": "model_int8.onnx",
+ "set_on": "tune (generated), tune-natural and tune-natural2 (written, not trained on): the target holds on the generated and on the written rows",
+ "contacts": "every person the tune questions name (guardrails.find_contact)",
+ "history": {
+  "temperature": 1.96,
+  "target": 0.95,
+  "threshold": 0.5251,
+  "answered": 0.9822,
+  "answered_right": {
+   "right": 984,
+   "n": 1023,
+   "rate": 0.9619,
+   "wilson_low": 0.9483
+  },
+  "answered_right_natural": {
+   "right": 602,
+   "n": 633,
+   "rate": 0.951,
+   "wilson_low": 0.9313
+  },
+  "answered_natural": 0.9709,
+  "calibration_error": 0.0166,
+  "real_questions_turned_away": {
+   "right": 4,
+   "n": 1663,
+   "rate": 0.0024,
+   "wilson_low": 0.0009
+  }
+ },
+ "reply": {
+  "temperature": 2.291,
+  "target": 0.9,
+  "what": "the situation named from the status text; below the threshold plain code reads it (read_status)",
+  "threshold": 0.5453,
+  "rule": "most right situations overall (model above, plain code below), shown replies kept precise",
+  "answered": 0.9469,
+  "answered_right": {
+   "right": 216,
+   "n": 229,
+   "rate": 0.9432,
+   "wilson_low": 0.9053
+  },
+  "answered_right_natural": {
+   "right": 202,
+   "n": 235,
+   "rate": 0.8596,
+   "wilson_low": 0.8094
+  },
+  "answered_fit": {
+   "right": 226,
+   "n": 229,
+   "rate": 0.9869,
+   "wilson_low": 0.9622
+  },
+  "answered_fit_natural": {
+   "right": 223,
+   "n": 235,
+   "rate": 0.9489,
+   "wilson_low": 0.9129
+  },
+  "answered_natural": 0.9289,
+  "overall_right": 0.8649,
+  "overall_right_plain_code_only": 0.3313,
+  "round4_rule": {
+   "threshold": 0.8237,
+   "answered": 0.8612,
+   "answered_right_natural": {
+    "right": 185,
+    "n": 205,
+    "rate": 0.9024,
+    "wilson_low": 0.8541
+   }
+  },
+  "calibration_error": 0.0276
+ }
+}
