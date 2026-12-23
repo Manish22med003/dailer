@@ -1,3 +1,27 @@
+# ✅ READY: 1.5.1 (12) quality pass (cloud session, 2026-12-23)
+
+Files in `release/1.5.1-12/` (unsigned; sign as usual). Permissions identical to 1.5.0 (11). 578 tests, 0 failures; lintDebug clean. Not tried on a phone (no emulator here).
+
+| File | SHA-256 |
+|---|---|
+| git-dailer-1.5.1-12-unsigned.apk | 421ddfb89c46c79fb78e7eb32d460531ffc835e1125417a82b1c27d0856c3494 |
+| git-dailer-1.5.1-12-unsigned.aab | ec58f2f12b5543bd1247aff548767247fcdbc1dd546d5d22a46315a01c8deecf |
+| git-dailer-wear-1.5.1-100012-unsigned.aab | 6c0324ac697e949581ad512d98a0f22fff1912fbe5e6b1fad508b6f85ba79895 |
+| mapping.zip | 3a0abaa673f2d742cc3d02e81ab7f8011abe1f529d15135096321c2dc37b312c |
+| mapping-wear.txt | de42ad5fce53c84cbd949466f407ab18f41e35d7521cf60a90cd03bacb2f4917 |
+
+Also carries the read_period fixes and the round 5 rules (first APK with them).
+
+**Fixed (found by a code review of every area):**
+- **Call screen:** "Custom message" on an incoming call never opened; Redial bar and busy auto-redial closed after ~2 s; no call screen when notifications or the incoming channel are blocked; call screen is now portrait only (End button vanished in landscape); scam card, brief and replies are judged again once the contact is known; voice answer no longer loops on recogniser errors; caller announcement can't speak after answering or over a live call; slide-to-answer has a TalkBack label.
+- **Keypad / calls:** typed number is kept until the call is really placed; "Delete from history" asks first and says how many calls; TalkBack "+" on 0 no longer eats a digit; "Calls longer than 30 minutes" lists the calls; a contact named "The …" no longer hijacks questions; contact talk-time totals cover all calls (was the latest 50); private numbers are left out of the missed-call digest and labelled in stats.
+- **Git Dailer AI download:** Cancel really cancels; a model that fails to install is not re-downloaded daily; no polling while a Wi-Fi update waits; no "0 B / -1 B"; a **Remove Git Dailer AI** row; the download rows show even with an imported model.
+- **Call assistant:** a scheduled call can't stick on "Calling…"; deleting the newest note doesn't mark old notes new; the on/off switch ignores double taps, finishes after leaving the page and restores forwarding when turned on; the schedule form survives rotation; the 9am–9pm window is India time and a late call moves to 9:00 next day; Plans shows an error with Try again; a wish that can't be scheduled says so.
+- **Conversations:** unreadable audio ends in "failed" with Process again (was an endless spinner); reminders: today works, past days blocked, old reminder cancelled, Track sets none.
+- **Settings:** backup restore keeps missed-call digest, app calls, slide to answer; block-list import runs off the main thread; larger tap targets; TalkBack labels from resources.
+
+**Left as is (say if wanted):** restore still marks onboarding done; hard-coded English in Insights/ContactAsk sentences (only English ships); retention delete-all keeps reminders (documented behaviour); segmented tabs stay 36dp; wish time is read as India time on a phone abroad.
+
 # 🌐 Git Dailer AI hosting is LIVE (PC, 2026-12-21)
 
 - `https://models.giantrock.org/dailer/manifest.json` (version "2", min_app_version 11) points to `dailer/r2/{model_int8.onnx,tokenizer.json,run.json,calibration.json}` in R2 bucket **statz-ai-models** (the bucket behind models.giantrock.org). Bytes = `origin/ai/dailer-heads` model-r2, SHA-256 verified after upload.
