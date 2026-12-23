@@ -214,6 +214,8 @@ object HeadsGuardrails {
     private val VOWEL_W = Regex("(?<=[aeiou])w(?![aeiou])")
     private val CONSONANT_Y = Regex("(?<=[b-df-hj-np-tv-xz])y(?![aeiou])")
     private val HARD_C = Regex("c(?!h)")
+    private val END_EY = Regex("ey$")
+    private val END_NH = Regex("ंह$")
     private val END_Y = Regex("(?<=[b-df-hj-np-tv-xz])y$")
 
     /**
@@ -226,9 +228,11 @@ object HeadsGuardrails {
         if (DEVA_ANY.containsMatchIn(w)) {
             w = w.replace("क्ष", "क्स").replace("ज्ञ", "ग्य")
             w = ANUSVARA_M.replace(w, "म")
+            w = END_NH.replace(w, "ंग") // round 6: a word-final "ंह" sounds "ng" (सिंह = Singh)
             s = buildString { for (c in w) append(DEVA[c] ?: if (c.code < 128 && c.isLetterOrDigit()) c.toString() else "") }
         } else {
             if (name) {
+                w = END_EY.replace(w, "e") // round 6: a word-final "ey" is a vowel (Pandey = पांडे)
                 w = VOWEL_W.replace(w, "")
                 w = CONSONANT_Y.replace(w, "i")
             }
@@ -416,7 +420,7 @@ object HeadsGuardrails {
     private val WORD_CHAR = Regex(WORD)
 
     /** The best PER / MIN / MAX span as written in the text, with its probability. */
-    fun spans(text: String, tags: List<DoubleArray>, tokens: List<HeadsToken>): Map<String, Span> {
+    fun spans(text: String, tags: List<DoubleArray>, tokens: List<HeadsToken>, labels: List<String> = TAGS): Map<String, Span> {
         data class Cur(val kind: String, val start: Int, var end: Int, var p: Double)
         val best = LinkedHashMap<String, MutableList<Cur>>()
         var cur: Cur? = null
@@ -426,7 +430,7 @@ object HeadsGuardrails {
             var a = t.start; val b = t.end
             while (a < b && text[a].isWhitespace()) a++
             if (b <= a) continue
-            val tag = TAGS[prob.argmax()]
+            val tag = labels[prob.argmax()]
             val kind = if (tag != "O") tag.substring(2) else null
             val c = cur
             if (kind != null && c != null && c.kind == kind && (tag[0] == 'I' || a <= c.end)) { c.end = b; c.p = minOf(c.p, prob.max()) }
@@ -490,6 +494,110 @@ object HeadsGuardrails {
         val perSpan = sp["PER"]
         if (found != null) person = found.first
         else if (perSpan != null) {
+            conf *= perSpan.p
+            person = matchPerson(perSpan.text, names) ?: nameInText(text, names)
+            if (person == null) return Result(intent, conf, null, "no_contact")
+        } else person = nameInText(text, names)
+        fun sec(v: Double?) = v?.let { Math.rint(it * 60).toLong() }
+        return Result(intent, conf, Query(intent, period.first, period.second, person, typ, sec(lo), sec(hi)), null)
+    }
+
+    // ------------------------------------------------------------------ round 3+ (prepare.json): what the model reads
+    /** The model's input and what code found (guardrails.prepare). */
+    data class Prepared(val modelText: String, val contact: String?, val maskedPerson: Boolean)
+
+    private val PERIOD_RX: List<Regex> = buildList {
+        add(DAY2); add(DAYS_AGO)
+        for (p in UNIT.keys) { add(UNIT_AGO.getValue(p)); add(UNIT_BEFORE_LAST.getValue(p)); add(UNIT_LAST.getValue(p)); add(UNIT_THIS.getValue(p)) }
+        add(YESTERDAY); add(TODAY)
+    }
+
+    /**
+     * words(text) with the parts code already understands replaced by the marks of [spec]: the contact found in [names], a
+     * period readPeriod() reads, each duration, and a "between" range. A reader [spec] does not list leaves its words alone.
+     */
+    fun prepare(text: String, names: List<String>?, spec: HeadsPrepare): Prepared {
+        data class S(val kind: String, val a: Int, val b: Int)
+        val q = words(text)
+        val spans = ArrayList<S>()
+        var contact: String? = null
+        findContact(text, names)?.let { (c, piece) ->
+            contact = c
+            val at = q.indexOf(" $piece ")
+            spans += S(HeadsPrepare.CONTACT, at + 1, at + 1 + piece.length)
+        }
+        if (readPeriod(text) != null) {
+            val keep = TILL_TODAY.findAll(q).map { it.range }.toList()
+            for (rx in PERIOD_RX) for (m in rx.findAll(q)) {
+                if (keep.none { k -> k.first < m.range.last + 1 && m.range.first < k.last + 1 }) spans += S(HeadsPrepare.PERIOD, m.range.first, m.range.last + 1)
+            }
+        }
+        val pair = if (BETWEEN.containsMatchIn(q)) PAIR.find(q) else null
+        if (pair != null) spans += S(HeadsPrepare.RANGE, pair.range.first, pair.range.last + 1)
+        else for (m in DUR.findAll(q)) spans += S(HeadsPrepare.DURATION, m.range.first, m.range.last + 1)
+        // one mark per span, from the right; a span inside another one is dropped
+        spans.sortWith(compareBy<S> { it.a }.thenByDescending { it.b })
+        val kept = ArrayList<S>()
+        for (x in spans) { if (kept.isNotEmpty() && x.a < kept.last().b) continue; kept += x }
+        var out = q
+        for (x in kept.asReversed()) {
+            val mark = spec.masks[x.kind] ?: continue
+            out = out.substring(0, x.a) + " $mark " + out.substring(x.b)
+        }
+        val masked = kept.any { it.kind == HeadsPrepare.CONTACT } && HeadsPrepare.CONTACT in spec.masks
+        return Prepared(out.split(' ', '\t', '\n').filter { it.isNotEmpty() }.joinToString(" "), contact, masked)
+    }
+
+    /** Raw scores of one question from a round 3+ model, by head name. */
+    class HeadOutputs(val heads: Map<String, DoubleArray>, val tags: List<DoubleArray>)
+
+    private val KNOWN_INTENTS = setOf("TOP_BY_CALLS", "TOP_BY_TIME", "COUNT", "TALK_TIME", "LONGEST", "LAST_CALL", "LIST")
+
+    /**
+     * Round 3+ decoding ("direction_outcome_v1"): the call type is two decisions, and the tags are read on the masked text.
+     * Same steps as reference-r6 guardrails.history_result; the labels come from [spec].
+     */
+    fun historyResult(text: String, prep: Prepared, out: HeadOutputs, tokens: List<HeadsToken>, names: List<String>, spec: HeadsPrepare, temperature: Double): Result {
+        fun probs(k: String): DoubleArray {
+            val raw = out.heads.getValue(k)
+            check(raw.size == spec.heads.getValue(k).size) { "head $k has ${raw.size} outputs" }
+            return softmax(raw.map { it / temperature }.toDoubleArray())
+        }
+        fun label(k: String, p: DoubleArray) = spec.heads.getValue(k)[p.argmax()]
+        val pi = probs("intent"); val pp = probs("period"); val pd = probs("direction"); val po = probs("outcome")
+        val intent = label("intent", pi)
+        var conf = pi.max()
+        // NONE, ABSTAIN, or an intent a newer round added that this app cannot run: the rules answer.
+        if (intent !in KNOWN_INTENTS) return Result(intent, conf, null, "not_query")
+        val mt = prep.modelText
+        val sp = spans(mt, out.tags, tokens, spec.heads.getValue("tags"))
+        val (per, off) = label("period", pp).split(':').let { it[0] to it[1].toInt() }
+        var period: Pair<String?, Int> = if (per == "NULL") null to 0 else per to off
+        val written = readPeriod(text)
+        if (written != null) period = written else conf *= pp.max()
+        var outcome = readOutcome(text)
+        if (outcome == null) { outcome = label("outcome", po); conf *= po.max() }
+        val direction = label("direction", pd)
+        conf *= pd.max()
+        var typ: String? = if (outcome == "MISSED" || outcome == "REJECTED") outcome else direction.takeIf { it != "NULL" }
+        if (typ == null) typ = readType(text)
+        val (durs, both) = readDurations(text)
+        var lo: Double? = both?.first; var hi: Double? = both?.second
+        val durMark = spec.masks[HeadsPrepare.DURATION]
+        val marks = if (durMark == null) emptyList() else Regex(Regex.escape(durMark)).findAll(mt).map { it.range.first }.toList()
+        for ((i, d) in durs.withIndex()) {
+            val at = marks.getOrNull(i)
+            val tagged = if (at == null) null else listOf("MIN", "MAX").firstOrNull { k -> sp[k]?.let { it.start <= at && at < it.end + 1 } == true }?.lowercase()
+            val way = d.direction ?: tagged
+            if (way == null || (way == "min" && lo != null) || (way == "max" && hi != null)) return Result(intent, conf, null, "duration")
+            if (way == "min") lo = d.minutes else hi = d.minutes
+        }
+        if (unsupportedFilter(text) != null) return Result(intent, conf, null, "unsupported")
+        val person: String?
+        val perSpan = sp["PER"]
+        val perMark = spec.masks[HeadsPrepare.CONTACT]
+        if (prep.contact != null) person = prep.contact
+        else if (perSpan != null && (perMark == null || !perSpan.text.contains(perMark))) {
             conf *= perSpan.p
             person = matchPerson(perSpan.text, names) ?: nameInText(text, names)
             if (person == null) return Result(intent, conf, null, "no_contact")

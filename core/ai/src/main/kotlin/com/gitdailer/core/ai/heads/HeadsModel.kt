@@ -50,6 +50,7 @@ class HeadsModel @Inject constructor(
             lock.withLock {
                 val dir = activeDir() ?: return@withLock null
                 val m = loaded?.takeIf { it.dir == dir } ?: Loaded.open(dir).also { loaded?.close(); loaded = it }
+                if (!m.historyEnabled) return@withLock null // prepare.json switched this head off: the rules decide
                 m.answer(text, names)
             }
         }.onFailure { AppLog.w("heads model failed", it) }.getOrNull()
@@ -83,20 +84,30 @@ class HeadsModel @Inject constructor(
         private val temperature: Double,
         private val threshold: Double,
         private val maxTokens: Int,
+        /** Round 3+: the layout and labels from prepare.json. Null for a round 2 model (plain text in, one call-type head). */
+        private val spec: HeadsPrepare?,
     ) : AutoCloseable {
+        val historyEnabled: Boolean get() = spec?.historyEnabled ?: true
+        private val outputs: Set<String> = spec?.heads?.keys ?: OUTPUTS
+
         fun answer(text: String, names: List<String>): HeadsAnswer {
-            val tokens = tokenizer.encode(text, maxTokens)
+            val prep = spec?.let { HeadsGuardrails.prepare(text, names, it) }
+            val tokens = tokenizer.encode(prep?.modelText ?: text, maxTokens)
             val shape = longArrayOf(1, tokens.size.toLong())
             val ids = OnnxTensor.createTensor(env, LongBuffer.wrap(LongArray(tokens.size) { tokens[it].id.toLong() }), shape)
             val mask = OnnxTensor.createTensor(env, LongBuffer.wrap(LongArray(tokens.size) { 1L }), shape)
             try {
-                session.run(mapOf("input_ids" to ids, "attention_mask" to mask), OUTPUTS).use { r ->
+                session.run(mapOf("input_ids" to ids, "attention_mask" to mask), outputs).use { r ->
                     fun vec(name: String) = (r.get(name).get().value as Array<*>)[0] as FloatArray
                     @Suppress("UNCHECKED_CAST")
                     val tags = ((r.get("tags").get().value as Array<*>)[0] as Array<FloatArray>).map { row -> DoubleArray(row.size) { row[it].toDouble() } }
                     fun FloatArray.d() = DoubleArray(size) { this[it].toDouble() }
-                    val out = HeadsGuardrails.Outputs(vec("intent").d(), vec("period").d(), vec("type").d(), tags)
-                    val res = HeadsGuardrails.historyResult(text, out, tokens, names, temperature)
+                    val res = if (spec != null && prep != null) {
+                        val heads = spec.heads.keys.filter { it != "tags" }.associateWith { vec(it).d() }
+                        HeadsGuardrails.historyResult(text, prep, HeadsGuardrails.HeadOutputs(heads, tags), tokens, names, spec, temperature)
+                    } else {
+                        HeadsGuardrails.historyResult(text, HeadsGuardrails.Outputs(vec("intent").d(), vec("period").d(), vec("type").d(), tags), tokens, names, temperature)
+                    }
                     return HeadsAnswer(res, res.query != null && res.confidence >= threshold)
                 }
             } finally { ids.close(); mask.close() }
@@ -109,23 +120,30 @@ class HeadsModel @Inject constructor(
                 val run = JSONObject(File(dir, RUN).readText())
                 val labels = run.getJSONObject("labels")
                 fun list(k: String) = labels.getJSONArray(k).let { a -> (0 until a.length()).map { a.getString(it) } }
-                // The decoding maps these labels onto the app's query; a model with other labels is not for this app version.
-                check(list("intent") == HeadsGuardrails.INTENTS && list("period") == HeadsGuardrails.PERIODS &&
-                    list("type") == HeadsGuardrails.TYPES && list("tags") == HeadsGuardrails.TAGS) { "labels differ" }
-                val maxTokens = run.optJSONObject("max_tokens")?.optInt("history_query", 64)?.takeIf { it in 8..512 } ?: 64
+                // Round 3+ ships prepare.json: the layout, the heads and their labels are read from it (it throws when this
+                // app version cannot follow it). Without the file it must be a round 2 model, checked against the fixed lists.
+                val spec = File(dir, HeadsPrepare.FILE).takeIf { it.isFile }?.let { HeadsPrepare.parse(it.readText()) }
+                if (spec == null) {
+                    check(list("intent") == HeadsGuardrails.INTENTS && list("period") == HeadsGuardrails.PERIODS &&
+                        list("type") == HeadsGuardrails.TYPES && list("tags") == HeadsGuardrails.TAGS) { "labels differ" }
+                } else {
+                    // The two files must describe the same model.
+                    for ((k, v) in spec.heads) check(list(k) == v) { "prepare.json and run.json disagree on $k" }
+                }
+                val maxTokens = spec?.maxTokens ?: run.optJSONObject("max_tokens")?.optInt("history_query", 64)?.takeIf { it in 8..512 } ?: 64
                 val history = JSONObject(File(dir, CALIBRATION).readText()).getJSONObject("history")
-                val temperature = history.getDouble("temperature").also { check(it > 0) }
-                val threshold = history.getDouble("threshold").also { check(it in 0.0..1.0) }
+                val temperature = spec?.temperature ?: history.getDouble("temperature").also { check(it > 0) }
+                val threshold = spec?.threshold ?: history.getDouble("threshold").also { check(it in 0.0..1.0) }
                 val tokenizer = HeadsTokenizer.fromJson(File(dir, TOKENIZER).readText())
                 val env = OrtEnvironment.getEnvironment()
                 val session = OrtSession.SessionOptions().use { opts ->
                     opts.setIntraOpNumThreads(2)
                     env.createSession(File(dir, MODEL).absolutePath, opts)
                 }
-                if (!session.outputNames.containsAll(OUTPUTS) || !session.inputNames.containsAll(setOf("input_ids", "attention_mask"))) {
+                if (!session.outputNames.containsAll(spec?.heads?.keys ?: OUTPUTS) || !session.inputNames.containsAll(setOf("input_ids", "attention_mask"))) {
                     session.close(); error("inputs or outputs differ")
                 }
-                return Loaded(dir, env, session, tokenizer, temperature, threshold, maxTokens)
+                return Loaded(dir, env, session, tokenizer, temperature, threshold, maxTokens, spec)
             }
         }
     }
