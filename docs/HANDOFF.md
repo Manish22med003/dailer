@@ -1,3 +1,39 @@
+# ▶▶ NOW: BUILD 1.6.0 (versionCode 13, wear 100013): AI round 6 reader, layout as DATA (owner, 2026-12-23)
+
+1.5.1 (12) passed the owner's test and is in Play review. **Do not touch working features.** No new permissions. Failing test first.
+Source: SigmaTab's round 6 is on `origin/ai/dailer-heads` commit **42a1791** (`ml/dailer-heads/model-r6/` + `reference-r6/` + README).
+Note from SigmaTab (on the PC): `Z:\GIANTROCK\_handoff\dailer\FROM-SIGMATAB-2026-12-23.md`, summarised here.
+
+**Owner decision:**
+- **Round 6 = beta for CALL-HISTORY questions only.** Held-out: history 94.7% (fresh 94.2%), wrong query shown 4.2%.
+- **Replies stay on the plain rules.** Model+rules is worse there: first reply not wrong 96.6% vs 98.3%, and it stays silent when it should in only 6/33 cases vs 27/33 for the rules.
+
+**Build ONE app update that makes the model's input layout DATA, not code**, so r7, r8… and any layout change ship through Cloudflare with no new app:
+1. **`prepare.json` next to the model** (in `dailer/r<N>/`, listed in the manifest like the other files; required for round 3+, absent = round 2 behaviour). It describes everything `reference-r6/common.py prepare()` does:
+   - normalise and lowercase rules;
+   - masking tokens (`<per>`, `<period>`, `<dur>`, `<range>`, …) and which reader fills each;
+   - field order, separators, max length;
+   - the head list with their labels, temperatures and thresholds (or point to calibration.json);
+   - **`"heads_enabled": ["history"]`**: only enabled heads may answer. A disabled head's output is ignored, and the rules decide.
+   - Unknown keys are ignored, unknown versions are refused, and the old model is kept.
+2. **Decoder for round 3+ outputs** (direction/outcome/status heads instead of `type`), driven by `run.json` and `prepare.json`. Keep the round 2 path exactly as it is (phones on 1.5.x keep r2).
+3. **The output check** accepts a model when its outputs match what `prepare.json` declares (no hard-coded r2 list for r3+).
+4. **Port `reference-r6/guardrails.py`'s new rules:** Pandey = पांडे and Singh = सिंह (spelling map). Doctor rules are already in 1.5.1. Align anything else r6 changed and list it.
+5. **Golden test on model-r6:** Kotlin vs Python on the r6 golden set (generate like `golden/gen.py` / `gen_r5_contacts.py`): token ids, masked input, every head, and the decoded answer. The r2 golden test must still pass.
+6. **min_app_version:** this build is 13 (`1.6.0`). Phones below that ignore r6 via the existing manifest rule.
+7. Stats → Ask must still answer with the rules when the model is missing, refused or below threshold (same order as today).
+
+**Done means:**
+- Tests + lint green, permissions identical to 1.5.1.
+- Unsigned phone AAB + APK + wear AAB in `release/1.6.0-13/`.
+- READY above this with:
+  - the exact `prepare.json` schema + an example for r6;
+  - a test list for the owner;
+  - push.
+- After the owner tests it and 1.6.0 is live, the PC tells SigmaTab to publish `dailer/r6/` (+ prepare.json) and bump the manifest with `min_app_version: 13`.
+
+---
+
 # ✅ READY: 1.5.1 (12) quality pass (cloud session, 2026-12-23)
 
 Files in `release/1.5.1-12/` (unsigned; sign as usual). Permissions identical to 1.5.0 (11). 578 tests, 0 failures; lintDebug clean. Not tried on a phone (no emulator here).
