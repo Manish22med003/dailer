@@ -1,23 +1,23 @@
-# ✅ READY: 1.6.0 (13), all 9 items (cloud session, 2026-12-23)
+# ✅ READY: 1.6.0 (13), all 9 items + common_words.txt (cloud session, rebuilt 2026-12-24)
 
-Files in `release/1.6.0-13/` (unsigned). Permissions identical to 1.5.1 (12); the only manifest change is `<queries>` com.pocketcal.app. 620 tests, 0 failures; lintDebug clean. Not tried on a phone, and the ONNX file itself is not run in the JVM tests (the Python reference ran it; the Kotlin is checked against those scores).
+Files in `release/1.6.0-13/` (unsigned). Permissions identical to 1.5.1 (12); the only manifest change is `<queries>` com.pocketcal.app. 625 tests, 0 failures; lintDebug clean. Not tried on a phone, and the ONNX file itself is not run in the JVM tests (the Python reference ran it; the Kotlin is checked against those scores).
 
 | File | SHA-256 |
 |---|---|
-| git-dailer-1.6.0-13-unsigned.apk | 591a5b2ca1271c80c1be0e4f4143122ed645a67cb593be235bfa96994d25e098 |
-| git-dailer-1.6.0-13-unsigned.aab | 7286cf2eff36de060c6eda71301e0b4a45f9dfa4d9c199808896a670dde34e8e |
-| git-dailer-wear-1.6.0-100013-unsigned.aab | c9cc1c5610745ad642e360891b3b895145e013cafb35b41c203a0633bd30ac3c |
-| mapping.zip | 38741a436bc99acbf7aff253600558179fb929d6849742078b4b8881886c5788 |
+| git-dailer-1.6.0-13-unsigned.apk | 49e5007f2c0b3633197accbe37ecac94c24067b5c3ea0a4db38897e6572a3031 |
+| git-dailer-1.6.0-13-unsigned.aab | 4eeed5bc9659e69a10b72a8a05f4556c6fee3b2f2cb7ddc1ae3cd700f7276566 |
+| git-dailer-wear-1.6.0-100013-unsigned.aab | f872664ea43a458bf7f191f67f4f156ce708eb108594499da51b4d2702536a76 |
+| mapping.zip | c42c50df473cca30aae699f207d0d168e2372a411ca334e1bee6d29b0d9df570 |
 | mapping-wear.txt | de42ad5fce53c84cbd949466f407ab18f41e35d7521cf60a90cd03bacb2f4917 |
 
 ## Items 1-7: AI round 6 reader, layout as data
 - `core/ai/.../heads/HeadsPrepare.kt` (parser), `HeadsGuardrails.prepare()` + the round 3+ `historyResult` (direction/outcome), `HeadsModel` (uses prepare.json when present; without it the round 2 path, unchanged).
 - Golden: `HeadsGoldenR6Test` on 223 questions through model-r6 (`golden/gen_r6.py`): masked input, token ids and decoded answer all equal to Python. `HeadsGoldenTest` (r2) and the r5 contact golden still pass. `HeadsPrepareTest` (7).
 - Pandey = पांडे, Singh = सिंह ported. Nothing else changed in `reference-r6/guardrails.py` (doctor rules were already in).
-- **`reference-r6/` has no `common_words.txt`**, so the reference and the app both run with only the words listed in code. If SigmaTab scored with that file, send it and the app needs it too.
+- **common_words.txt (SigmaTab 3365e81):** the app reads it from the downloaded model folder, named by `history.common_words` in prepare.json; nothing is bundled in the APK. Goldens regenerated with the file present: `HeadsGoldenR6Test` (223 rows) and the new `ContactGoldenR6Test` (the r5 contact set run on reference-r6 with the list) both equal Python. A round 2 model (no prepare.json) runs without the list, as before. **Publish `common_words.txt` in `dailer/r6/` and list it in the manifest `files`** (SHA-256 `7375cc52a38e9881e6ba6100210f1a93b14d037407a09e436f36e4ccd3aac023`, 14,356 bytes); if prepare.json names it and it is missing, the model is refused.
 
 ### prepare.json schema (version 1)
-**The r6 file is ready: `ml/dailer-heads/model-r6/prepare.json`** (SHA-256 `782eb3a3061850e26881241a40a035b35752c1936228716bd906c5c46e4b0452`). Upload it to `dailer/r6/` and list it in the manifest `files` like the other four.
+**The r6 file is ready: `ml/dailer-heads/model-r6/prepare.json`** (SHA-256 `686659959b6d7fa10ac3e919563bdc1390091d7ce3e5c835f831a618b78aeed4`). Upload it and `common_words.txt` to `dailer/r6/` and list both in the manifest `files` like the other four.
 
 ```json
 {
@@ -34,6 +34,7 @@ Files in `release/1.6.0-13/` (unsigned). Permissions identical to 1.5.1 (12); th
    {"token": "<dur>", "reader": "duration"}
   ],
   "decode": "direction_outcome_v1",
+  "common_words": "common_words.txt",
   "heads": {
    "intent": ["TOP_BY_CALLS", "TOP_BY_TIME", "COUNT", "TALK_TIME", "LONGEST", "LAST_CALL", "LIST", "NONE", "ABSTAIN"],
    "period": ["NULL:0", "DAY:0", "DAY:-1", "WEEK:0", "WEEK:-1", "MONTH:0", "MONTH:-1", "YEAR:0", "YEAR:-1"],
@@ -56,6 +57,7 @@ Files in `release/1.6.0-13/` (unsigned). Permissions identical to 1.5.1 (12); th
 | `history.masks` | `{token, reader}` pairs. Readers the app has: `contact` (find_contact), `period` (read_period spans), `duration_range` ("between" pair), `duration` (each duration). Token = `<a-z_>` up to 16 letters. Leave a reader out and its words stay in the text. |
 | `history.decode` | `"direction_outcome_v1"` = reference-r6 `history_result`. |
 | `history.heads` | output name → labels in the model's order, for `intent`, `period`, `direction`, `outcome`, `tags`. Must equal run.json `labels`. Labels are read by name, so order and count may change. Period labels are `UNIT:offset` (NULL/DAY/WEEK/MONTH/YEAR). An intent the app does not know = "not a query" (rules answer). |
+| `history.common_words` | optional file name in the model folder: one word per line, `#` comments. Words never matched to a contact by a part of its name or by spelling alone (a whole label still matches). Named but missing = refused. |
 | `history.temperature`, `history.threshold` | optional; without them calibration.json `history` is used. |
 
 - Unknown keys are ignored.
