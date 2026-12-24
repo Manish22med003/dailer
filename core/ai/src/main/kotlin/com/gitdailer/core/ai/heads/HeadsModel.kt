@@ -122,7 +122,7 @@ class HeadsModel @Inject constructor(
                 fun list(k: String) = labels.getJSONArray(k).let { a -> (0 until a.length()).map { a.getString(it) } }
                 // Round 3+ ships prepare.json: the layout, the heads and their labels are read from it (it throws when this
                 // app version cannot follow it). Without the file it must be a round 2 model, checked against the fixed lists.
-                val spec = File(dir, HeadsPrepare.FILE).takeIf { it.isFile }?.let { HeadsPrepare.parse(it.readText()) }
+                val spec = File(dir, HeadsPrepare.FILE).takeIf { it.isFile }?.let { HeadsPrepare.parse(it.readText()) { name -> File(dir, name).takeIf { f -> f.isFile }?.readText() } }
                 if (spec == null) {
                     check(list("intent") == HeadsGuardrails.INTENTS && list("period") == HeadsGuardrails.PERIODS &&
                         list("type") == HeadsGuardrails.TYPES && list("tags") == HeadsGuardrails.TAGS) { "labels differ" }

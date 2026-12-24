@@ -1,0 +1,2113 @@
+{
+"names": [
+"Mummy",
+"Papa",
+"Bhaiya",
+"Didi",
+"Sir",
+"Mama Ji",
+"मौसी",
+"Chacha",
+"Nani",
+"Bhabhi",
+"Jiju",
+"Bunty",
+"Pinky",
+"Deepak",
+"Deepika",
+"Vijay",
+"Shreya",
+"Rohan Sharma",
+"Rahul",
+"राहुल वर्मा",
+"Chowkidar",
+"Credit Card",
+"Cable Wala",
+"Plumber",
+"प्लंबर राजू",
+"Dr. Sharma",
+"Mehta Ji",
+"Neha",
+"Kutty",
+"Monty",
+"Coach Amit",
+"Priya Singh",
+"Office",
+"Verma Sahab",
+"Tauji",
+"बुआ"
+],
+"rows": [
+{
+"text": "calls with mummy this week",
+"find_contact": [
+"Mummy",
+"mummy"
+]
+},
+{
+"text": "mummy ne kitni baar call kiya",
+"find_contact": [
+"Mummy",
+"mummy"
+]
+},
+{
+"text": "longest call with mummy",
+"find_contact": [
+"Mummy",
+"mummy"
+]
+},
+{
+"text": "कल maa से कितनी बात हुई",
+"find_contact": [
+"Mummy",
+"maa"
+]
+},
+{
+"text": "how many calls from maa today",
+"find_contact": [
+"Mummy",
+"maa"
+]
+},
+{
+"text": "longest call with maa",
+"find_contact": [
+"Mummy",
+"maa"
+]
+},
+{
+"text": "papa se kitni der baat hui",
+"find_contact": [
+"Papa",
+"papa"
+]
+},
+{
+"text": "papa की कितनी कॉल आई",
+"find_contact": [
+"Papa",
+"papa"
+]
+},
+{
+"text": "papa ne kitni baar call kiya",
+"find_contact": [
+"Papa",
+"papa"
+]
+},
+{
+"text": "how many calls from bhaiya today",
+"find_contact": [
+"Bhaiya",
+"bhaiya"
+]
+},
+{
+"text": "bhaiya se last call kab hui",
+"find_contact": [
+"Bhaiya",
+"bhaiya"
+]
+},
+{
+"text": "कल bhaiya से कितनी बात हुई",
+"find_contact": [
+"Bhaiya",
+"bhaiya"
+]
+},
+{
+"text": "bhai ne kitni baar call kiya",
+"find_contact": null
+},
+{
+"text": "bhai se kitni der baat hui",
+"find_contact": null
+},
+{
+"text": "longest call with bhai",
+"find_contact": null
+},
+{
+"text": "didi की कितनी कॉल आई",
+"find_contact": [
+"Didi",
+"didi"
+]
+},
+{
+"text": "longest call with didi",
+"find_contact": [
+"Didi",
+"didi"
+]
+},
+{
+"text": "calls with didi this week",
+"find_contact": [
+"Didi",
+"didi"
+]
+},
+{
+"text": "sir ko kitni call ki",
+"find_contact": [
+"Sir",
+"sir"
+]
+},
+{
+"text": "sir की कितनी कॉल आई",
+"find_contact": [
+"Sir",
+"sir"
+]
+},
+{
+"text": "how many calls from sir today",
+"find_contact": [
+"Sir",
+"sir"
+]
+},
+{
+"text": "mama ji की कितनी कॉल आई",
+"find_contact": [
+"Mama Ji",
+"mama ji"
+]
+},
+{
+"text": "longest call with mama ji",
+"find_contact": [
+"Mama Ji",
+"mama ji"
+]
+},
+{
+"text": "mama ji se last call kab hui",
+"find_contact": [
+"Mama Ji",
+"mama ji"
+]
+},
+{
+"text": "mama se last call kab hui",
+"find_contact": [
+"Mama Ji",
+"mama"
+]
+},
+{
+"text": "longest call with mama",
+"find_contact": [
+"Mama Ji",
+"mama"
+]
+},
+{
+"text": "mama ko kitni call ki",
+"find_contact": [
+"Mama Ji",
+"mama"
+]
+},
+{
+"text": "मामा जी ko kitni call ki",
+"find_contact": [
+"Mama Ji",
+"मामा जी"
+]
+},
+{
+"text": "मामा जी se last call kab hui",
+"find_contact": [
+"Mama Ji",
+"मामा जी"
+]
+},
+{
+"text": "calls with मामा जी this week",
+"find_contact": [
+"Mama Ji",
+"मामा जी"
+]
+},
+{
+"text": "mausi se kitni der baat hui",
+"find_contact": [
+"मौसी",
+"mausi"
+]
+},
+{
+"text": "mausi se last call kab hui",
+"find_contact": [
+"मौसी",
+"mausi"
+]
+},
+{
+"text": "mausi ko kitni call ki",
+"find_contact": [
+"मौसी",
+"mausi"
+]
+},
+{
+"text": "how many calls from मौसी today",
+"find_contact": [
+"मौसी",
+"मौसी"
+]
+},
+{
+"text": "कल मौसी से कितनी बात हुई",
+"find_contact": [
+"मौसी",
+"मौसी"
+]
+},
+{
+"text": "मौसी ko kitni call ki",
+"find_contact": [
+"मौसी",
+"मौसी"
+]
+},
+{
+"text": "masi की कितनी कॉल आई",
+"find_contact": [
+"मौसी",
+"masi"
+]
+},
+{
+"text": "masi se last call kab hui",
+"find_contact": [
+"मौसी",
+"masi"
+]
+},
+{
+"text": "longest call with masi",
+"find_contact": [
+"मौसी",
+"masi"
+]
+},
+{
+"text": "chacha se last call kab hui",
+"find_contact": [
+"Chacha",
+"chacha"
+]
+},
+{
+"text": "calls with chacha this week",
+"find_contact": [
+"Chacha",
+"chacha"
+]
+},
+{
+"text": "कल chacha से कितनी बात हुई",
+"find_contact": [
+"Chacha",
+"chacha"
+]
+},
+{
+"text": "chachu की कितनी कॉल आई",
+"find_contact": [
+"Chacha",
+"chachu"
+]
+},
+{
+"text": "कल chachu से कितनी बात हुई",
+"find_contact": [
+"Chacha",
+"chachu"
+]
+},
+{
+"text": "chachu ko kitni call ki",
+"find_contact": [
+"Chacha",
+"chachu"
+]
+},
+{
+"text": "nani की कितनी कॉल आई",
+"find_contact": [
+"Nani",
+"nani"
+]
+},
+{
+"text": "longest call with nani",
+"find_contact": [
+"Nani",
+"nani"
+]
+},
+{
+"text": "nani se last call kab hui",
+"find_contact": [
+"Nani",
+"nani"
+]
+},
+{
+"text": "how many calls from naniji today",
+"find_contact": [
+"Nani",
+"naniji"
+]
+},
+{
+"text": "naniji ne kitni baar call kiya",
+"find_contact": [
+"Nani",
+"naniji"
+]
+},
+{
+"text": "naniji की कितनी कॉल आई",
+"find_contact": [
+"Nani",
+"naniji"
+]
+},
+{
+"text": "bhabhi se last call kab hui",
+"find_contact": [
+"Bhabhi",
+"bhabhi"
+]
+},
+{
+"text": "कल bhabhi से कितनी बात हुई",
+"find_contact": [
+"Bhabhi",
+"bhabhi"
+]
+},
+{
+"text": "bhabhi se kitni der baat hui",
+"find_contact": [
+"Bhabhi",
+"bhabhi"
+]
+},
+{
+"text": "jiju ko kitni call ki",
+"find_contact": [
+"Jiju",
+"jiju"
+]
+},
+{
+"text": "jiju ne kitni baar call kiya",
+"find_contact": [
+"Jiju",
+"jiju"
+]
+},
+{
+"text": "jiju se last call kab hui",
+"find_contact": [
+"Jiju",
+"jiju"
+]
+},
+{
+"text": "how many calls from jija today",
+"find_contact": [
+"Jiju",
+"jija"
+]
+},
+{
+"text": "jija ne kitni baar call kiya",
+"find_contact": [
+"Jiju",
+"jija"
+]
+},
+{
+"text": "कल jija से कितनी बात हुई",
+"find_contact": [
+"Jiju",
+"jija"
+]
+},
+{
+"text": "calls with bunty this week",
+"find_contact": [
+"Bunty",
+"bunty"
+]
+},
+{
+"text": "bunty ne kitni baar call kiya",
+"find_contact": [
+"Bunty",
+"bunty"
+]
+},
+{
+"text": "longest call with bunty",
+"find_contact": [
+"Bunty",
+"bunty"
+]
+},
+{
+"text": "calls with bunty bhaiya this week",
+"find_contact": [
+"Bunty",
+"bunty"
+]
+},
+{
+"text": "bunty bhaiya se kitni der baat hui",
+"find_contact": [
+"Bunty",
+"bunty"
+]
+},
+{
+"text": "bunty bhaiya ne kitni baar call kiya",
+"find_contact": [
+"Bunty",
+"bunty"
+]
+},
+{
+"text": "बंटी ne kitni baar call kiya",
+"find_contact": [
+"Bunty",
+"बंटी"
+]
+},
+{
+"text": "बंटी se last call kab hui",
+"find_contact": [
+"Bunty",
+"बंटी"
+]
+},
+{
+"text": "बंटी की कितनी कॉल आई",
+"find_contact": [
+"Bunty",
+"बंटी"
+]
+},
+{
+"text": "pinky se kitni der baat hui",
+"find_contact": [
+"Pinky",
+"pinky"
+]
+},
+{
+"text": "pinky se last call kab hui",
+"find_contact": [
+"Pinky",
+"pinky"
+]
+},
+{
+"text": "how many calls from pinky today",
+"find_contact": [
+"Pinky",
+"pinky"
+]
+},
+{
+"text": "calls with पिंकी this week",
+"find_contact": [
+"Pinky",
+"पिंकी"
+]
+},
+{
+"text": "how many calls from पिंकी today",
+"find_contact": [
+"Pinky",
+"पिंकी"
+]
+},
+{
+"text": "पिंकी ne kitni baar call kiya",
+"find_contact": [
+"Pinky",
+"पिंकी"
+]
+},
+{
+"text": "deepak ne kitni baar call kiya",
+"find_contact": [
+"Deepak",
+"deepak"
+]
+},
+{
+"text": "longest call with deepak",
+"find_contact": [
+"Deepak",
+"deepak"
+]
+},
+{
+"text": "how many calls from deepak today",
+"find_contact": [
+"Deepak",
+"deepak"
+]
+},
+{
+"text": "कल दीपक से कितनी बात हुई",
+"find_contact": [
+"Deepak",
+"दीपक"
+]
+},
+{
+"text": "longest call with दीपक",
+"find_contact": [
+"Deepak",
+"दीपक"
+]
+},
+{
+"text": "दीपक se last call kab hui",
+"find_contact": [
+"Deepak",
+"दीपक"
+]
+},
+{
+"text": "longest call with deepika",
+"find_contact": [
+"Deepika",
+"deepika"
+]
+},
+{
+"text": "how many calls from deepika today",
+"find_contact": [
+"Deepika",
+"deepika"
+]
+},
+{
+"text": "deepika की कितनी कॉल आई",
+"find_contact": [
+"Deepika",
+"deepika"
+]
+},
+{
+"text": "how many calls from दीपिका today",
+"find_contact": [
+"Deepika",
+"दीपिका"
+]
+},
+{
+"text": "दीपिका se last call kab hui",
+"find_contact": [
+"Deepika",
+"दीपिका"
+]
+},
+{
+"text": "calls with दीपिका this week",
+"find_contact": [
+"Deepika",
+"दीपिका"
+]
+},
+{
+"text": "vijay की कितनी कॉल आई",
+"find_contact": [
+"Vijay",
+"vijay"
+]
+},
+{
+"text": "vijay ko kitni call ki",
+"find_contact": [
+"Vijay",
+"vijay"
+]
+},
+{
+"text": "longest call with vijay",
+"find_contact": [
+"Vijay",
+"vijay"
+]
+},
+{
+"text": "विजय की कितनी कॉल आई",
+"find_contact": [
+"Vijay",
+"विजय"
+]
+},
+{
+"text": "विजय se kitni der baat hui",
+"find_contact": [
+"Vijay",
+"विजय"
+]
+},
+{
+"text": "विजय se last call kab hui",
+"find_contact": [
+"Vijay",
+"विजय"
+]
+},
+{
+"text": "कल shreya से कितनी बात हुई",
+"find_contact": [
+"Shreya",
+"shreya"
+]
+},
+{
+"text": "shreya ne kitni baar call kiya",
+"find_contact": [
+"Shreya",
+"shreya"
+]
+},
+{
+"text": "calls with shreya this week",
+"find_contact": [
+"Shreya",
+"shreya"
+]
+},
+{
+"text": "calls with rohan this week",
+"find_contact": [
+"Rohan Sharma",
+"rohan"
+]
+},
+{
+"text": "rohan se kitni der baat hui",
+"find_contact": [
+"Rohan Sharma",
+"rohan"
+]
+},
+{
+"text": "how many calls from rohan today",
+"find_contact": [
+"Rohan Sharma",
+"rohan"
+]
+},
+{
+"text": "रोहन ne kitni baar call kiya",
+"find_contact": [
+"Rohan Sharma",
+"रोहन"
+]
+},
+{
+"text": "calls with रोहन this week",
+"find_contact": [
+"Rohan Sharma",
+"रोहन"
+]
+},
+{
+"text": "how many calls from रोहन today",
+"find_contact": [
+"Rohan Sharma",
+"रोहन"
+]
+},
+{
+"text": "longest call with rahul",
+"find_contact": [
+"Rahul",
+"rahul"
+]
+},
+{
+"text": "rahul ko kitni call ki",
+"find_contact": [
+"Rahul",
+"rahul"
+]
+},
+{
+"text": "rahul se kitni der baat hui",
+"find_contact": [
+"Rahul",
+"rahul"
+]
+},
+{
+"text": "राहुल ne kitni baar call kiya",
+"find_contact": [
+"राहुल वर्मा",
+"राहुल"
+]
+},
+{
+"text": "कल राहुल से कितनी बात हुई",
+"find_contact": [
+"राहुल वर्मा",
+"राहुल"
+]
+},
+{
+"text": "राहुल ko kitni call ki",
+"find_contact": [
+"राहुल वर्मा",
+"राहुल"
+]
+},
+{
+"text": "chowkidar ne kitni baar call kiya",
+"find_contact": [
+"Chowkidar",
+"chowkidar"
+]
+},
+{
+"text": "calls with chowkidar this week",
+"find_contact": [
+"Chowkidar",
+"chowkidar"
+]
+},
+{
+"text": "कल chowkidar से कितनी बात हुई",
+"find_contact": [
+"Chowkidar",
+"chowkidar"
+]
+},
+{
+"text": "कल चौकीदार से कितनी बात हुई",
+"find_contact": [
+"Chowkidar",
+"चौकीदार"
+]
+},
+{
+"text": "चौकीदार ko kitni call ki",
+"find_contact": [
+"Chowkidar",
+"चौकीदार"
+]
+},
+{
+"text": "चौकीदार se last call kab hui",
+"find_contact": [
+"Chowkidar",
+"चौकीदार"
+]
+},
+{
+"text": "credit card ne kitni baar call kiya",
+"find_contact": [
+"Credit Card",
+"credit card"
+]
+},
+{
+"text": "calls with credit card this week",
+"find_contact": [
+"Credit Card",
+"credit card"
+]
+},
+{
+"text": "credit card ko kitni call ki",
+"find_contact": [
+"Credit Card",
+"credit card"
+]
+},
+{
+"text": "क्रेडिट कार्ड ko kitni call ki",
+"find_contact": [
+"Credit Card",
+"क्रेडिट कार्ड"
+]
+},
+{
+"text": "क्रेडिट कार्ड se last call kab hui",
+"find_contact": [
+"Credit Card",
+"क्रेडिट कार्ड"
+]
+},
+{
+"text": "क्रेडिट कार्ड ne kitni baar call kiya",
+"find_contact": [
+"Credit Card",
+"क्रेडिट कार्ड"
+]
+},
+{
+"text": "calls with cable wala this week",
+"find_contact": [
+"Cable Wala",
+"cable wala"
+]
+},
+{
+"text": "cable wala se kitni der baat hui",
+"find_contact": [
+"Cable Wala",
+"cable wala"
+]
+},
+{
+"text": "cable wala ko kitni call ki",
+"find_contact": [
+"Cable Wala",
+"cable wala"
+]
+},
+{
+"text": "how many calls from plumber today",
+"find_contact": [
+"Plumber",
+"plumber"
+]
+},
+{
+"text": "plumber ko kitni call ki",
+"find_contact": [
+"Plumber",
+"plumber"
+]
+},
+{
+"text": "calls with plumber this week",
+"find_contact": [
+"Plumber",
+"plumber"
+]
+},
+{
+"text": "कल प्लंबर से कितनी बात हुई",
+"find_contact": [
+"प्लंबर राजू",
+"प्लंबर"
+]
+},
+{
+"text": "longest call with प्लंबर",
+"find_contact": [
+"प्लंबर राजू",
+"प्लंबर"
+]
+},
+{
+"text": "how many calls from प्लंबर today",
+"find_contact": [
+"प्लंबर राजू",
+"प्लंबर"
+]
+},
+{
+"text": "dr sharma की कितनी कॉल आई",
+"find_contact": [
+"Dr. Sharma",
+"dr sharma"
+]
+},
+{
+"text": "dr sharma ne kitni baar call kiya",
+"find_contact": [
+"Dr. Sharma",
+"dr sharma"
+]
+},
+{
+"text": "longest call with dr sharma",
+"find_contact": [
+"Dr. Sharma",
+"dr sharma"
+]
+},
+{
+"text": "calls with sharma this week",
+"find_contact": [
+"Dr. Sharma",
+"sharma"
+]
+},
+{
+"text": "sharma se kitni der baat hui",
+"find_contact": [
+"Dr. Sharma",
+"sharma"
+]
+},
+{
+"text": "sharma ne kitni baar call kiya",
+"find_contact": [
+"Dr. Sharma",
+"sharma"
+]
+},
+{
+"text": "longest call with doctor",
+"find_contact": [
+"Dr. Sharma",
+"doctor"
+]
+},
+{
+"text": "doctor se last call kab hui",
+"find_contact": [
+"Dr. Sharma",
+"doctor"
+]
+},
+{
+"text": "how many calls from doctor today",
+"find_contact": [
+"Dr. Sharma",
+"doctor"
+]
+},
+{
+"text": "how many calls from mehta today",
+"find_contact": [
+"Mehta Ji",
+"mehta"
+]
+},
+{
+"text": "mehta se kitni der baat hui",
+"find_contact": [
+"Mehta Ji",
+"mehta"
+]
+},
+{
+"text": "mehta se last call kab hui",
+"find_contact": [
+"Mehta Ji",
+"mehta"
+]
+},
+{
+"text": "neha की कितनी कॉल आई",
+"find_contact": [
+"Neha",
+"neha"
+]
+},
+{
+"text": "neha se last call kab hui",
+"find_contact": [
+"Neha",
+"neha"
+]
+},
+{
+"text": "neha ne kitni baar call kiya",
+"find_contact": [
+"Neha",
+"neha"
+]
+},
+{
+"text": "नेहा se last call kab hui",
+"find_contact": [
+"Neha",
+"नेहा"
+]
+},
+{
+"text": "longest call with नेहा",
+"find_contact": [
+"Neha",
+"नेहा"
+]
+},
+{
+"text": "how many calls from नेहा today",
+"find_contact": [
+"Neha",
+"नेहा"
+]
+},
+{
+"text": "kutty se last call kab hui",
+"find_contact": [
+"Kutty",
+"kutty"
+]
+},
+{
+"text": "longest call with kutty",
+"find_contact": [
+"Kutty",
+"kutty"
+]
+},
+{
+"text": "कल kutty से कितनी बात हुई",
+"find_contact": [
+"Kutty",
+"kutty"
+]
+},
+{
+"text": "monty se last call kab hui",
+"find_contact": [
+"Monty",
+"monty"
+]
+},
+{
+"text": "how many calls from monty today",
+"find_contact": [
+"Monty",
+"monty"
+]
+},
+{
+"text": "longest call with monty",
+"find_contact": [
+"Monty",
+"monty"
+]
+},
+{
+"text": "longest call with coach",
+"find_contact": [
+"Coach Amit",
+"coach"
+]
+},
+{
+"text": "calls with coach this week",
+"find_contact": [
+"Coach Amit",
+"coach"
+]
+},
+{
+"text": "coach ko kitni call ki",
+"find_contact": [
+"Coach Amit",
+"coach"
+]
+},
+{
+"text": "amit se kitni der baat hui",
+"find_contact": [
+"Coach Amit",
+"amit"
+]
+},
+{
+"text": "amit se last call kab hui",
+"find_contact": [
+"Coach Amit",
+"amit"
+]
+},
+{
+"text": "calls with amit this week",
+"find_contact": [
+"Coach Amit",
+"amit"
+]
+},
+{
+"text": "priya se kitni der baat hui",
+"find_contact": [
+"Priya Singh",
+"priya"
+]
+},
+{
+"text": "कल priya से कितनी बात हुई",
+"find_contact": [
+"Priya Singh",
+"priya"
+]
+},
+{
+"text": "priya ne kitni baar call kiya",
+"find_contact": [
+"Priya Singh",
+"priya"
+]
+},
+{
+"text": "office ne kitni baar call kiya",
+"find_contact": [
+"Office",
+"office"
+]
+},
+{
+"text": "office se kitni der baat hui",
+"find_contact": [
+"Office",
+"office"
+]
+},
+{
+"text": "office se last call kab hui",
+"find_contact": [
+"Office",
+"office"
+]
+},
+{
+"text": "calls with verma sahab this week",
+"find_contact": [
+"Verma Sahab",
+"verma sahab"
+]
+},
+{
+"text": "verma sahab se kitni der baat hui",
+"find_contact": [
+"Verma Sahab",
+"verma sahab"
+]
+},
+{
+"text": "verma sahab की कितनी कॉल आई",
+"find_contact": [
+"Verma Sahab",
+"verma sahab"
+]
+},
+{
+"text": "verma se last call kab hui",
+"find_contact": [
+"Verma Sahab",
+"verma"
+]
+},
+{
+"text": "verma ko kitni call ki",
+"find_contact": [
+"Verma Sahab",
+"verma"
+]
+},
+{
+"text": "verma की कितनी कॉल आई",
+"find_contact": [
+"Verma Sahab",
+"verma"
+]
+},
+{
+"text": "कल वर्मा साहब से कितनी बात हुई",
+"find_contact": [
+"राहुल वर्मा",
+"वर्मा साहब"
+]
+},
+{
+"text": "वर्मा साहब se last call kab hui",
+"find_contact": [
+"राहुल वर्मा",
+"वर्मा साहब"
+]
+},
+{
+"text": "वर्मा साहब ne kitni baar call kiya",
+"find_contact": [
+"राहुल वर्मा",
+"वर्मा साहब"
+]
+},
+{
+"text": "tauji se kitni der baat hui",
+"find_contact": [
+"Tauji",
+"tauji"
+]
+},
+{
+"text": "tauji ne kitni baar call kiya",
+"find_contact": [
+"Tauji",
+"tauji"
+]
+},
+{
+"text": "tauji ko kitni call ki",
+"find_contact": [
+"Tauji",
+"tauji"
+]
+},
+{
+"text": "tau ko kitni call ki",
+"find_contact": [
+"Tauji",
+"tau"
+]
+},
+{
+"text": "tau se kitni der baat hui",
+"find_contact": [
+"Tauji",
+"tau"
+]
+},
+{
+"text": "tau se last call kab hui",
+"find_contact": [
+"Tauji",
+"tau"
+]
+},
+{
+"text": "कल bua से कितनी बात हुई",
+"find_contact": [
+"बुआ",
+"bua"
+]
+},
+{
+"text": "bua ne kitni baar call kiya",
+"find_contact": [
+"बुआ",
+"bua"
+]
+},
+{
+"text": "how many calls from bua today",
+"find_contact": [
+"बुआ",
+"bua"
+]
+},
+{
+"text": "बुआ जी ne kitni baar call kiya",
+"find_contact": [
+"बुआ",
+"बुआ"
+]
+},
+{
+"text": "how many calls from बुआ जी today",
+"find_contact": [
+"बुआ",
+"बुआ"
+]
+},
+{
+"text": "longest call with बुआ जी",
+"find_contact": [
+"बुआ",
+"बुआ"
+]
+},
+{
+"text": "calls with manny this week",
+"find_contact": null
+},
+{
+"text": "manny ne kitni baar call kiya",
+"find_contact": null
+},
+{
+"text": "कल manny से कितनी बात हुई",
+"find_contact": null
+},
+{
+"text": "calls with callz this week",
+"find_contact": null
+},
+{
+"text": "callz se kitni der baat hui",
+"find_contact": null
+},
+{
+"text": "callz se last call kab hui",
+"find_contact": null
+},
+{
+"text": "calls with kuch this week",
+"find_contact": null
+},
+{
+"text": "kuch ne kitni baar call kiya",
+"find_contact": null
+},
+{
+"text": "kuch se kitni der baat hui",
+"find_contact": null
+},
+{
+"text": "bhaiya ke saath ki call, manager puch raha hai",
+"find_contact": [
+"Bhaiya",
+"bhaiya"
+]
+},
+{
+"text": "कुछ calls dikhao",
+"find_contact": null
+},
+{
+"text": "5 minat se lambi calls",
+"find_contact": null
+},
+{
+"text": "मिनिट वाली calls",
+"find_contact": null
+},
+{
+"text": "callz from yesterday",
+"find_contact": null
+},
+{
+"text": "kitni calls aayi aaj",
+"find_contact": null
+},
+{
+"text": "काटीथी कौन",
+"find_contact": null
+},
+{
+"text": "sir ki call aayi thi kya",
+"find_contact": [
+"Sir",
+"sir"
+]
+},
+{
+"text": "bunty bhaiya ka phone",
+"find_contact": [
+"Bunty",
+"bunty"
+]
+},
+{
+"text": "भैया बंटी की कॉल",
+"find_contact": [
+"Bhaiya",
+"भैया"
+]
+}
+],
+"spans": [
+{
+"span": "mummy",
+"match_person": "Mummy"
+},
+{
+"span": "maa",
+"match_person": "Mummy"
+},
+{
+"span": "papa",
+"match_person": "Papa"
+},
+{
+"span": "bhaiya",
+"match_person": "Bhaiya"
+},
+{
+"span": "bhai",
+"match_person": "Bhaiya"
+},
+{
+"span": "didi",
+"match_person": "Didi"
+},
+{
+"span": "sir",
+"match_person": "Sir"
+},
+{
+"span": "mama ji",
+"match_person": "Mama Ji"
+},
+{
+"span": "mama",
+"match_person": "Mama Ji"
+},
+{
+"span": "मामा जी",
+"match_person": "Mama Ji"
+},
+{
+"span": "mausi",
+"match_person": "मौसी"
+},
+{
+"span": "मौसी",
+"match_person": "मौसी"
+},
+{
+"span": "masi",
+"match_person": "मौसी"
+},
+{
+"span": "chacha",
+"match_person": "Chacha"
+},
+{
+"span": "chachu",
+"match_person": "Chacha"
+},
+{
+"span": "nani",
+"match_person": "Nani"
+},
+{
+"span": "naniji",
+"match_person": "Nani"
+},
+{
+"span": "bhabhi",
+"match_person": "Bhabhi"
+},
+{
+"span": "jiju",
+"match_person": "Jiju"
+},
+{
+"span": "jija",
+"match_person": "Jiju"
+},
+{
+"span": "bunty",
+"match_person": "Bunty"
+},
+{
+"span": "bunty bhaiya",
+"match_person": "Bunty"
+},
+{
+"span": "बंटी",
+"match_person": "Bunty"
+},
+{
+"span": "pinky",
+"match_person": "Pinky"
+},
+{
+"span": "पिंकी",
+"match_person": "Pinky"
+},
+{
+"span": "deepak",
+"match_person": "Deepak"
+},
+{
+"span": "दीपक",
+"match_person": "Deepak"
+},
+{
+"span": "deepika",
+"match_person": "Deepika"
+},
+{
+"span": "दीपिका",
+"match_person": "Deepika"
+},
+{
+"span": "vijay",
+"match_person": "Vijay"
+},
+{
+"span": "विजय",
+"match_person": "Vijay"
+},
+{
+"span": "shreya",
+"match_person": "Shreya"
+},
+{
+"span": "rohan",
+"match_person": "Rohan Sharma"
+},
+{
+"span": "रोहन",
+"match_person": "Rohan Sharma"
+},
+{
+"span": "rahul",
+"match_person": "Rahul"
+},
+{
+"span": "राहुल",
+"match_person": "राहुल वर्मा"
+},
+{
+"span": "chowkidar",
+"match_person": "Chowkidar"
+},
+{
+"span": "चौकीदार",
+"match_person": "Chowkidar"
+},
+{
+"span": "credit card",
+"match_person": "Credit Card"
+},
+{
+"span": "क्रेडिट कार्ड",
+"match_person": "Credit Card"
+},
+{
+"span": "cable wala",
+"match_person": "Cable Wala"
+},
+{
+"span": "plumber",
+"match_person": "Plumber"
+},
+{
+"span": "प्लंबर",
+"match_person": "प्लंबर राजू"
+},
+{
+"span": "dr sharma",
+"match_person": "Dr. Sharma"
+},
+{
+"span": "sharma",
+"match_person": null
+},
+{
+"span": "doctor",
+"match_person": null
+},
+{
+"span": "mehta",
+"match_person": "Mehta Ji"
+},
+{
+"span": "neha",
+"match_person": "Neha"
+},
+{
+"span": "नेहा",
+"match_person": "Neha"
+},
+{
+"span": "kutty",
+"match_person": "Kutty"
+},
+{
+"span": "monty",
+"match_person": "Monty"
+},
+{
+"span": "coach",
+"match_person": "Coach Amit"
+},
+{
+"span": "amit",
+"match_person": "Coach Amit"
+},
+{
+"span": "priya",
+"match_person": "Priya Singh"
+},
+{
+"span": "office",
+"match_person": "Office"
+},
+{
+"span": "verma sahab",
+"match_person": "Verma Sahab"
+},
+{
+"span": "verma",
+"match_person": "Verma Sahab"
+},
+{
+"span": "वर्मा साहब",
+"match_person": "राहुल वर्मा"
+},
+{
+"span": "tauji",
+"match_person": "Tauji"
+},
+{
+"span": "tau",
+"match_person": "Tauji"
+},
+{
+"span": "bua",
+"match_person": "बुआ"
+},
+{
+"span": "बुआ जी",
+"match_person": "बुआ"
+},
+{
+"span": "manny",
+"match_person": null
+},
+{
+"span": "callz",
+"match_person": null
+},
+{
+"span": "kuch",
+"match_person": null
+}
+],
+"skeletons": [
+{
+"word": "amit",
+"plain": "amt",
+"name": "amt",
+"last_vowel": "-"
+},
+{
+"word": "bhabhi",
+"plain": "b",
+"name": "b",
+"last_vowel": "i"
+},
+{
+"word": "bhai",
+"plain": "b",
+"name": "b",
+"last_vowel": "i"
+},
+{
+"word": "bhaiya",
+"plain": "by",
+"name": "by",
+"last_vowel": "a"
+},
+{
+"word": "bua",
+"plain": "b",
+"name": "b",
+"last_vowel": "a"
+},
+{
+"word": "bunty",
+"plain": "bnty",
+"name": "bnt",
+"last_vowel": "i"
+},
+{
+"word": "cable",
+"plain": "cbl",
+"name": "kbl",
+"last_vowel": "e"
+},
+{
+"word": "callz",
+"plain": "clj",
+"name": "klj",
+"last_vowel": "-"
+},
+{
+"word": "card",
+"plain": "crd",
+"name": "krd",
+"last_vowel": "-"
+},
+{
+"word": "chacha",
+"plain": "c",
+"name": "c",
+"last_vowel": "a"
+},
+{
+"word": "chachu",
+"plain": "c",
+"name": "c",
+"last_vowel": "u"
+},
+{
+"word": "chowkidar",
+"plain": "cvkdr",
+"name": "ckdr",
+"last_vowel": "-"
+},
+{
+"word": "coach",
+"plain": "c",
+"name": "kc",
+"last_vowel": "-"
+},
+{
+"word": "credit",
+"plain": "crdt",
+"name": "krdt",
+"last_vowel": "-"
+},
+{
+"word": "deepak",
+"plain": "dpk",
+"name": "dpk",
+"last_vowel": "-"
+},
+{
+"word": "deepika",
+"plain": "dpk",
+"name": "dpk",
+"last_vowel": "a"
+},
+{
+"word": "didi",
+"plain": "d",
+"name": "d",
+"last_vowel": "i"
+},
+{
+"word": "doctor",
+"plain": "dctr",
+"name": "dktr",
+"last_vowel": "-"
+},
+{
+"word": "dr",
+"plain": "dr",
+"name": "dr",
+"last_vowel": "-"
+},
+{
+"word": "ji",
+"plain": "j",
+"name": "j",
+"last_vowel": "i"
+},
+{
+"word": "jija",
+"plain": "j",
+"name": "j",
+"last_vowel": "a"
+},
+{
+"word": "jiju",
+"plain": "j",
+"name": "j",
+"last_vowel": "u"
+},
+{
+"word": "kuch",
+"plain": "kc",
+"name": "kc",
+"last_vowel": "-"
+},
+{
+"word": "kutty",
+"plain": "kty",
+"name": "kt",
+"last_vowel": "i"
+},
+{
+"word": "maa",
+"plain": "m",
+"name": "m",
+"last_vowel": "a"
+},
+{
+"word": "mama",
+"plain": "m",
+"name": "m",
+"last_vowel": "a"
+},
+{
+"word": "manny",
+"plain": "mny",
+"name": "mn",
+"last_vowel": "i"
+},
+{
+"word": "masi",
+"plain": "ms",
+"name": "ms",
+"last_vowel": "i"
+},
+{
+"word": "mausi",
+"plain": "ms",
+"name": "ms",
+"last_vowel": "i"
+},
+{
+"word": "mehta",
+"plain": "mht",
+"name": "mht",
+"last_vowel": "a"
+},
+{
+"word": "monty",
+"plain": "mnty",
+"name": "mnt",
+"last_vowel": "i"
+},
+{
+"word": "mummy",
+"plain": "my",
+"name": "m",
+"last_vowel": "i"
+},
+{
+"word": "nani",
+"plain": "n",
+"name": "n",
+"last_vowel": "i"
+},
+{
+"word": "naniji",
+"plain": "nj",
+"name": "nj",
+"last_vowel": "i"
+},
+{
+"word": "neha",
+"plain": "nh",
+"name": "nh",
+"last_vowel": "a"
+},
+{
+"word": "office",
+"plain": "afs",
+"name": "afs",
+"last_vowel": "e"
+},
+{
+"word": "papa",
+"plain": "p",
+"name": "p",
+"last_vowel": "a"
+},
+{
+"word": "pinky",
+"plain": "pnky",
+"name": "pnk",
+"last_vowel": "i"
+},
+{
+"word": "plumber",
+"plain": "plmbr",
+"name": "plmbr",
+"last_vowel": "-"
+},
+{
+"word": "priya",
+"plain": "pry",
+"name": "pry",
+"last_vowel": "a"
+},
+{
+"word": "rahul",
+"plain": "rhl",
+"name": "rhl",
+"last_vowel": "-"
+},
+{
+"word": "rohan",
+"plain": "rhn",
+"name": "rhn",
+"last_vowel": "-"
+},
+{
+"word": "sahab",
+"plain": "shb",
+"name": "shb",
+"last_vowel": "-"
+},
+{
+"word": "sharma",
+"plain": "srm",
+"name": "srm",
+"last_vowel": "a"
+},
+{
+"word": "shreya",
+"plain": "sry",
+"name": "sry",
+"last_vowel": "a"
+},
+{
+"word": "singh",
+"plain": "sng",
+"name": "sng",
+"last_vowel": "-"
+},
+{
+"word": "sir",
+"plain": "sr",
+"name": "sr",
+"last_vowel": "-"
+},
+{
+"word": "tau",
+"plain": "t",
+"name": "t",
+"last_vowel": "u"
+},
+{
+"word": "tauji",
+"plain": "tj",
+"name": "tj",
+"last_vowel": "i"
+},
+{
+"word": "verma",
+"plain": "vrm",
+"name": "vrm",
+"last_vowel": "a"
+},
+{
+"word": "vijay",
+"plain": "vjy",
+"name": "vjy",
+"last_vowel": "-"
+},
+{
+"word": "wala",
+"plain": "vl",
+"name": "vl",
+"last_vowel": "a"
+},
+{
+"word": "कार्ड",
+"plain": "krd",
+"name": "krd",
+"last_vowel": "-"
+},
+{
+"word": "क्रेडिट",
+"plain": "krdt",
+"name": "krdt",
+"last_vowel": "-"
+},
+{
+"word": "चौकीदार",
+"plain": "ckdr",
+"name": "ckdr",
+"last_vowel": "-"
+},
+{
+"word": "जी",
+"plain": "j",
+"name": "j",
+"last_vowel": "i"
+},
+{
+"word": "दीपक",
+"plain": "dpk",
+"name": "dpk",
+"last_vowel": "-"
+},
+{
+"word": "दीपिका",
+"plain": "dpk",
+"name": "dpk",
+"last_vowel": "a"
+},
+{
+"word": "नेहा",
+"plain": "nh",
+"name": "nh",
+"last_vowel": "a"
+},
+{
+"word": "पिंकी",
+"plain": "pnk",
+"name": "pnk",
+"last_vowel": "i"
+},
+{
+"word": "प्लंबर",
+"plain": "plmbr",
+"name": "plmbr",
+"last_vowel": "-"
+},
+{
+"word": "बंटी",
+"plain": "bnt",
+"name": "bnt",
+"last_vowel": "i"
+},
+{
+"word": "बुआ",
+"plain": "ba",
+"name": "ba",
+"last_vowel": "a"
+},
+{
+"word": "मामा",
+"plain": "m",
+"name": "m",
+"last_vowel": "a"
+},
+{
+"word": "मौसी",
+"plain": "ms",
+"name": "ms",
+"last_vowel": "i"
+},
+{
+"word": "राजू",
+"plain": "rj",
+"name": "rj",
+"last_vowel": "u"
+},
+{
+"word": "राहुल",
+"plain": "rhl",
+"name": "rhl",
+"last_vowel": "-"
+},
+{
+"word": "रोहन",
+"plain": "rhn",
+"name": "rhn",
+"last_vowel": "-"
+},
+{
+"word": "वर्मा",
+"plain": "vrm",
+"name": "vrm",
+"last_vowel": "a"
+},
+{
+"word": "विजय",
+"plain": "vjy",
+"name": "vjy",
+"last_vowel": "-"
+},
+{
+"word": "साहब",
+"plain": "shb",
+"name": "shb",
+"last_vowel": "-"
+}
+]
+}

@@ -338,7 +338,7 @@ object HeadsGuardrails {
     private fun firstWord(n: String) = split(words(n)).firstOrNull { it !in TITLES }.orEmpty()
 
     /** (contact, the words of the question that name it), by code only; null when nothing or more than one contact fits. */
-    fun findContact(text: String, names: List<String>?): Pair<String, String>? {
+    fun findContact(text: String, names: List<String>?, common: Set<String> = emptySet()): Pair<String, String>? {
         if (names.isNullOrEmpty()) return null
         val q = words(text)
         val labels = names.filter { words(it).isNotBlank() }.sortedByDescending { it.length }.map { Triple(it, words(it), firstWord(it)) }
@@ -347,7 +347,7 @@ object HeadsGuardrails {
             if ((split(w).toSet() - TITLES).isEmpty()) { if (titleOnly == null) titleOnly = n to w.trim(); continue }
             return n to w.trim()
         }
-        var found = findByParts(q, names, labels)
+        var found = findByParts(q, names, labels, common)
         val t = titleOnly
         if (found != null && t != null) {
             // the named contact must sit next to the title ("Bunty bhaiya", "भैया बंटी")
@@ -357,9 +357,10 @@ object HeadsGuardrails {
         return found ?: titleOnly ?: doctorAlone(text, names)
     }
 
-    private fun findByParts(q: String, names: List<String>, labels: List<Triple<String, String, String>>): Pair<String, String>? {
+    /** [common]: the model's own word list (common_words.txt next to a round 3+ model), on top of the words listed in code. */
+    private fun findByParts(q: String, names: List<String>, labels: List<Triple<String, String, String>>, common: Set<String>): Pair<String, String>? {
         val first = LinkedHashMap<String, MutableSet<String>>()
-        for ((n, _, f) in labels) if (f.length >= 3 && f !in COMMON_WORDS && q.contains(" $f ")) first.getOrPut(f) { LinkedHashSet() } += n
+        for ((n, _, f) in labels) if (f.length >= 3 && f !in COMMON_WORDS && f !in common && q.contains(" $f ")) first.getOrPut(f) { LinkedHashSet() } += n
         val hits = first.filter { it.value.size == 1 }
         if (hits.size == 1 && first.size == 1) { val (f, ns) = hits.entries.first(); return ns.first() to f }
         val toks = split(q)
@@ -372,7 +373,7 @@ object HeadsGuardrails {
                 if ((piece.toSet() - TITLES).isEmpty()) continue
                 val textPiece = piece.joinToString(" ")
                 val ownWords = split(words(APOS_S.replace(textPiece, ""))).filter { it !in TITLES }
-                if (ownWords.isEmpty() || ownWords.all { it in COMMON_WORDS }) continue
+                if (ownWords.isEmpty() || ownWords.all { it in COMMON_WORDS || it in common }) continue
                 if (!ownWords.all { it in contactWords || it in relationWords || skeleton(it) in skeletons }) continue
                 val got = matchPerson(textPiece, names) ?: continue
                 val deva = DEVA_ANY.containsMatchIn(textPiece)
@@ -521,7 +522,7 @@ object HeadsGuardrails {
         val q = words(text)
         val spans = ArrayList<S>()
         var contact: String? = null
-        findContact(text, names)?.let { (c, piece) ->
+        findContact(text, names, spec.commonWords)?.let { (c, piece) ->
             contact = c
             val at = q.indexOf(" $piece ")
             spans += S(HeadsPrepare.CONTACT, at + 1, at + 1 + piece.length)

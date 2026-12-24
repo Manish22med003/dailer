@@ -21,7 +21,7 @@ class HeadsGoldenR6Test {
     private val golden = JSONObject(javaClass.classLoader!!.getResourceAsStream("heads/golden_r6.json")!!.readBytes().toString(Charsets.UTF_8))
     private val rows = golden.getJSONArray("rows").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
     private val names = golden.getJSONArray("names").let { a -> (0 until a.length()).map { a.getString(it) } }
-    private val spec = HeadsPrepare.parse(File(model, "prepare.json").readText())
+    private val spec = HeadsPrepare.parse(File(model, "prepare.json").readText()) { File(model, it).takeIf { f -> f.isFile }?.readText() }
     private val tokenizer = HeadsTokenizer.fromJson(File(model, "tokenizer.json").readText())
 
     private fun JSONArray.doubles() = DoubleArray(length()) { getDouble(it) }

@@ -12,6 +12,7 @@
    {"token": "<dur>", "reader": "duration"}
   ],
   "decode": "direction_outcome_v1",
+  "common_words": "common_words.txt",
   "heads": {
    "intent": ["TOP_BY_CALLS", "TOP_BY_TIME", "COUNT", "TALK_TIME", "LONGEST", "LAST_CALL", "LIST", "NONE", "ABSTAIN"],
    "period": ["NULL:0", "DAY:0", "DAY:-1", "WEEK:0", "WEEK:-1", "MONTH:0", "MONTH:-1", "YEAR:0", "YEAR:-1"],

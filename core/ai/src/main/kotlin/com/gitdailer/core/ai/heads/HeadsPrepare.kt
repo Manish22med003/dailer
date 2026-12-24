@@ -16,9 +16,11 @@ import org.json.JSONObject
  *               {"token": "<range>", "reader": "duration_range"}, {"token": "<dur>", "reader": "duration"}],
  *     "decode": "direction_outcome_v1",
  *     "heads": {"intent": [...], "period": [...], "direction": [...], "outcome": [...], "tags": [...]},
+ *     "common_words": "common_words.txt",
  *     "temperature": 1.96, "threshold": 0.5251 } }
  * ```
  * Unknown keys are ignored. temperature / threshold are optional: without them calibration.json "history" is used.
+ * common_words is optional: a file in the model folder (listed in the manifest), one word per line, # for comments.
  */
 data class HeadsPrepare(
     val enabled: Set<String>,
@@ -29,6 +31,8 @@ data class HeadsPrepare(
     val heads: Map<String, List<String>>,
     val temperature: Double?,
     val threshold: Double?,
+    /** Words never matched to a contact by a part of its name or by spelling alone: the file "common_words" names. */
+    val commonWords: Set<String> = emptySet(),
 ) {
     val historyEnabled: Boolean get() = HISTORY in enabled
 
@@ -46,7 +50,13 @@ data class HeadsPrepare(
         private val PERIOD_LABEL = Regex("(NULL|DAY|WEEK|MONTH|YEAR):(0|-[0-9]{1,3})")
 
         /** Throws (with the reason) for a file this app version cannot follow exactly. */
-        fun parse(json: String): HeadsPrepare {
+        private val FILE_NAME = Regex("[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}")
+
+        /** One word per line; blank lines and lines starting with # are skipped (as guardrails.py reads it). */
+        fun words(text: String): Set<String> = text.lines().filter { !it.startsWith("#") }.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+        /** [file]: the text of a file in the model folder, or null when it is not there. */
+        fun parse(json: String, file: (String) -> String? = { null }): HeadsPrepare {
             val o = JSONObject(json)
             check(o.getInt("prepare_version") == VERSION) { "prepare_version ${o.opt("prepare_version")} is not for this app" }
             val enabledArr = o.getJSONArray("heads_enabled")
@@ -77,7 +87,13 @@ data class HeadsPrepare(
             check(heads.getValue("tags").all { it == "O" || Regex("[BI]-(PER|MIN|MAX)").matches(it) }) { "tag labels" }
             val t = if (h.has("temperature")) h.getDouble("temperature").also { check(it > 0 && it.isFinite()) { "temperature" } } else null
             val th = if (h.has("threshold")) h.getDouble("threshold").also { check(it in 0.0..1.0) { "threshold" } } else null
-            return HeadsPrepare(enabled, maxTokens, masks, heads, t, th)
+            val common = if (h.has("common_words")) {
+                val name = h.getString("common_words")
+                check(FILE_NAME.matches(name)) { "common_words file name" }
+                // Named but missing: the model was trained with it, so without it the contact reader would differ.
+                words(checkNotNull(file(name)) { "$name is missing" })
+            } else emptySet()
+            return HeadsPrepare(enabled, maxTokens, masks, heads, t, th, common)
         }
     }
 }
