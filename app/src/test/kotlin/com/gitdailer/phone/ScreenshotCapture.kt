@@ -122,8 +122,11 @@ open class ScreenshotCapture {
             compose.onNodeWithText("Settings").performClick(); compose.waitForIdle()
             compose.onNodeWithText("Quick responses").performScrollTo().performClick(); compose.waitForIdle(); save("21-quick-responses")
             compose.onNodeWithText("Add response").performScrollTo().performClick(); compose.waitForIdle(); save("22-response-editor")
-            it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
-            it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
+            // Close the editor sheet, then leave the page: back until the settings list shows again.
+            var tries = 0
+            while (compose.onAllNodesWithText("Appearance").fetchSemanticsNodes().isEmpty() && tries++ < 3) {
+                it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
+            }
             runCatching { compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText("Scam shield & family")) }; compose.onAllNodesWithText("Scam shield & family")[0].performClick(); compose.waitForIdle(); save("23-safety")
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
             runCatching { compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText("Recents: calls from other apps")) }; compose.onAllNodesWithText("Recents: calls from other apps")[0].performClick(); compose.waitForIdle(); save("24-app-calls")
