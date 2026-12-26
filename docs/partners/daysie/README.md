@@ -10,3 +10,10 @@ The cloud session has no access to the Daysie repo (github.com/manish22med003/po
 - Daysie is the same package (`com.pocketcal.app`); only the name changed (24 Dec).
 
 Don't edit these copies; ask the PC (owner relays) for changes on Daysie's side.
+
+## Added 27 Dec: reminder + event model (for the shared Reminders list)
+- `Entities.kt` / `Daos.kt`: Daysie's Room tables (events, reminders, categories).
+- `EventExpander.kt`: how repeating events (birthdays, anniversaries) are expanded to days.
+- `ReminderScheduler.kt`: how Daysie rings its own reminders (rule for the shared list: the owning app rings, the others only list).
+- `Tasks.kt`: cloud task sync. `DocumentReminders.kt`: document expiry reminders. `BuiltInCategory.kt`: categories.
+
