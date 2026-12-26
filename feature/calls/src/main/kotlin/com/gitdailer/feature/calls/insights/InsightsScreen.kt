@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,9 +57,10 @@ import java.time.format.FormatStyle
 
 /** Recents → ✨ Insights: what needs you today and how your calls are going, worked out on the phone. */
 @Composable
-fun InsightsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltViewModel()) {
+fun InsightsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: InsightsViewModel = hiltViewModel(), header: (@Composable () -> Unit)? = null) {
     val s by vm.state.collectAsStateWithLifecycle()
     val promises by vm.promises.collectAsStateWithLifecycle()
+    val quietOn by vm.quietOn.collectAsStateWithLifecycle()
     val colors = DialerTheme.colors
     val launcher = rememberCallLauncher()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -70,23 +72,23 @@ fun InsightsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: Insi
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 40.dp)) {
             item { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(52.dp)) }
             item { LargeTitle(title) }
+            header?.let { h -> item { h() } }
             item { Hero(s) }
             if (!s.hasPermission) return@LazyColumn
 
+            // Owner, 26 Dec 2026: people as cards to swipe, not long lists to read.
             if (s.missed.isNotEmpty()) {
                 item { SectionHeader(stringResource(R.string.insights_call_back)) }
                 item {
-                    GroupedSection {
-                        s.missed.forEachIndexed { i, (p, m) ->
-                            if (i > 0) RowSeparator(inset = 68.dp)
-                            PersonRow(p, pluralStringResource(R.plurals.insights_missed_times, m.times, m.times, time(m.lastAt)), { call(p) }, onOpenContact,
-                                trailing = {
-                                    BareIconButton(DialerIcons.Message, stringResource(R.string.insights_text_them), {
-                                        vm.draftMissed(p) { text ->
-                                            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", p.number, null)).putExtra("sms_body", text)) }
-                                        }
-                                    })
+                    CardRow {
+                        items(s.missed, key = { "m" + it.first.number }) { (p, m) ->
+                            PersonCard(p, time(m.lastAt), DialerIcons.Missed, Color(0xFFFF453A), { call(p) }, onOpenContact) {
+                                BareIconButton(DialerIcons.Message, stringResource(R.string.insights_text_them), {
+                                    vm.draftMissed(p) { text ->
+                                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", p.number, null)).putExtra("sms_body", text)) }
+                                    }
                                 })
+                            }
                         }
                     }
                 }
@@ -94,15 +96,14 @@ fun InsightsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: Insi
             if (s.today.isNotEmpty()) {
                 item { SectionHeader(stringResource(R.string.insights_today)) }
                 item {
-                    GroupedSection {
-                        s.today.forEachIndexed { i, (p, t) ->
-                            if (i > 0) RowSeparator(inset = 68.dp)
+                    CardRow {
+                        items(s.today, key = { "t" + it.first.number }) { (p, t) ->
                             val why = when (t.reason) {
                                 SmartInsights.Reason.MISSED -> stringResource(R.string.insights_why_missed)
                                 SmartInsights.Reason.OVERDUE -> stringResource(R.string.insights_why_overdue, t.detail)
                                 SmartInsights.Reason.BEST_TIME_NOW -> stringResource(R.string.insights_why_best_time)
                             }
-                            PersonRow(p, why, { call(p) }, onOpenContact)
+                            PersonCard(p, why, if (t.reason == SmartInsights.Reason.MISSED) DialerIcons.Missed else DialerIcons.Recents, colors.accent, { call(p) }, onOpenContact)
                         }
                     }
                 }
@@ -129,30 +130,33 @@ fun InsightsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: Insi
             if (s.people.isNotEmpty()) {
                 item { SectionHeader(stringResource(R.string.insights_relationships)) }
                 item {
-                    GroupedSection {
-                        s.people.forEachIndexed { i, (p, person, tag) ->
-                            if (i > 0) RowSeparator(inset = 68.dp)
-                            val tagText = tag?.let { stringResource(tagLabel(it)) }
-                            PersonRow(p, listOfNotNull(stringResource(healthLabel(person.health)), tagText).joinToString(" · "), null, onOpenContact,
-                                trailing = { HealthDot(person.health) })
+                    CardRow {
+                        items(s.people, key = { "p" + it.first.number }) { (p, person, _) ->
+                            // Daysie / PocketCal knows a birthday or anniversary: that is the line to show.
+                            val day = s.occasions[p.name]
+                            val tint = healthColor(person.health)
+                            if (day != null) PersonCard(p, day.date.format(DateTimeFormatter.ofPattern("d MMM")), DialerIcons.Cake, Color(0xFFFF2D55), { call(p) }, onOpenContact)
+                            else PersonCard(p, stringResource(healthLabel(person.health)), null, tint, null, onOpenContact, dot = tint)
                         }
                     }
                 }
-                item { Foot(stringResource(R.string.insights_relationships_foot)) }
             }
             s.quiet?.let { q ->
                 item { SectionHeader(stringResource(R.string.insights_quiet)) }
                 item {
                     GroupedSection {
-                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(stringResource(R.string.insights_quiet_title, hour(q.startHour), hour(q.endHour)), style = DialerTheme.typography.bodyStrong, color = colors.textPrimary)
-                            Spacer(Modifier.height(4.dp))
-                            Text(stringResource(R.string.insights_quiet_body, q.declined), style = DialerTheme.typography.footnote, color = colors.textSecondary)
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(DialerIcons.Bell, null, tint = colors.accent, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(hour(q.startHour) + " – " + hour(q.endHour), style = DialerTheme.typography.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                            // Owner, 26 Dec 2026: one tap turns it on here; no trip to Settings.
+                            if (quietOn) Text(stringResource(R.string.insights_quiet_on), style = DialerTheme.typography.bodyStrong, color = Color(0xFF34C759))
+                            else com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.insights_quiet_turn_on), { vm.turnOnQuiet(q) },
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
                         }
                     }
                 }
             }
-            item { Foot(stringResource(R.string.insights_privacy)) }
         }
         CollapsingGlassBar(title = title, listState = listState,
             navigation = { BareIconButton(DialerIcons.Back, stringResource(R.string.back), onBack) })
@@ -174,15 +178,18 @@ private fun Hero(s: InsightsUiState) {
             Text(stringResource(if (s.headlineByAi) R.string.insights_by_ai else R.string.insights_on_phone),
                 style = DialerTheme.typography.footnote, color = white.copy(alpha = 0.9f))
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            when {
-                !s.hasPermission -> stringResource(R.string.insights_no_permission)
-                s.loading -> stringResource(R.string.insights_loading)
-                else -> s.headline
-            },
-            style = DialerTheme.typography.title, color = white,
-        )
+        Spacer(Modifier.height(12.dp))
+        val w = s.weekly
+        if (!s.hasPermission || s.loading || w == null) {
+            Text(stringResource(if (!s.hasPermission) R.string.insights_no_permission else R.string.insights_loading), style = DialerTheme.typography.title, color = white)
+        } else {
+            // Owner, 26 Dec 2026: a number under a picture reads at a glance; the sentence is gone.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HeroTile(DialerIcons.Call, "${w.calls}" + delta(w.calls.toLong(), w.previousCalls.toLong()), stringResource(R.string.insights_tile_calls), Modifier.weight(1f))
+                HeroTile(DialerIcons.Recents, minutes(w.talkSeconds), stringResource(R.string.insights_tile_talk), Modifier.weight(1f))
+                HeroTile(DialerIcons.Missed, "${s.missed.size}", stringResource(R.string.insights_hero_waiting), Modifier.weight(1f))
+            }
+        }
         if (s.loading || s.aiWorking) {
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(Modifier.fillMaxWidth(), color = white, trackColor = white.copy(alpha = 0.25f))
@@ -191,40 +198,71 @@ private fun Hero(s: InsightsUiState) {
 }
 
 @Composable
-private fun PersonRow(p: InsightPerson, subtitle: String, onCall: (() -> Unit)?, onOpenContact: (String) -> Unit, trailing: (@Composable () -> Unit)? = null) {
+private fun HeroTile(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, label: String, modifier: Modifier) {
+    val white = Color.White
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(white.copy(alpha = 0.18f)).padding(vertical = 12.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, tint = white, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(6.dp))
+        Text(value, style = DialerTheme.typography.title, color = white, maxLines = 1)
+        Text(label, style = DialerTheme.typography.caption, color = white.copy(alpha = 0.9f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
+/** A row of cards to swipe sideways. */
+@Composable
+private fun CardRow(content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
+}
+
+/** One person: the photo, the name, one short line with a picture, and the buttons. */
+@Composable
+private fun PersonCard(
+    p: InsightPerson, line: String, lineIcon: androidx.compose.ui.graphics.vector.ImageVector?, lineTint: Color,
+    onCall: (() -> Unit)?, onOpenContact: (String) -> Unit, dot: Color? = null, extra: (@Composable () -> Unit)? = null,
+) {
     val colors = DialerTheme.colors
-    Row(
-        Modifier.fillMaxWidth().clickable(enabled = p.contact != null) { p.contact?.lookupKey?.let(onOpenContact) }
-            .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.width(150.dp).clip(RoundedCornerShape(22.dp)).background(colors.surface)
+            .clickable(enabled = p.contact != null) { p.contact?.lookupKey?.let(onOpenContact) }.padding(horizontal = 10.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ContactAvatar(p.name, p.contact?.thumbnailUri, p.contact?.lookupKey ?: p.number, 40.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(p.name, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 1)
-            Text(subtitle, style = DialerTheme.typography.footnote, color = colors.textSecondary, maxLines = 2)
+        ContactAvatar(p.name, p.contact?.thumbnailUri, p.contact?.lookupKey ?: p.number, 56.dp)
+        Spacer(Modifier.height(8.dp))
+        Text(p.name, style = DialerTheme.typography.bodyStrong, color = colors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (lineIcon != null) { Icon(lineIcon, null, tint = lineTint, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
+            if (dot != null) { Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(dot)); Spacer(Modifier.width(5.dp)) }
+            Text(line, style = DialerTheme.typography.footnote, color = if (lineIcon != null) lineTint else colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-        trailing?.invoke()
-        onCall?.let { BareIconButton(DialerIcons.Call, stringResource(R.string.call), it) }
+        if (onCall != null || extra != null) {
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                extra?.invoke()
+                onCall?.let { BareIconButton(DialerIcons.Call, stringResource(R.string.call), it) }
+            }
+        }
     }
 }
 
 @Composable
 private fun WeekTiles(w: SmartInsights.Weekly) {
     val tiles = listOf(
-        stringResource(R.string.insights_tile_calls) to "${w.calls}" + delta(w.calls.toLong(), w.previousCalls.toLong()),
-        stringResource(R.string.insights_tile_talk) to minutes(w.talkSeconds) + delta(w.talkSeconds, w.previousTalkSeconds),
-        stringResource(R.string.insights_tile_people) to "${w.people}" + if (w.newPeople > 0) "  +${w.newPeople} new" else "",
-        stringResource(R.string.insights_tile_missed) to "${w.missed}",
+        Triple(DialerIcons.Call, stringResource(R.string.insights_tile_calls), "${w.calls}" + delta(w.calls.toLong(), w.previousCalls.toLong())),
+        Triple(DialerIcons.Recents, stringResource(R.string.insights_tile_talk), minutes(w.talkSeconds) + delta(w.talkSeconds, w.previousTalkSeconds)),
+        Triple(DialerIcons.Contacts, stringResource(R.string.insights_tile_people), "${w.people}" + if (w.newPeople > 0) "  +${w.newPeople}" else ""),
+        Triple(DialerIcons.Missed, stringResource(R.string.insights_tile_missed), "${w.missed}"),
     )
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { (label, value) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(DialerTheme.colors.surface).padding(16.dp)) {
-                        Text(label, style = DialerTheme.typography.footnote, color = DialerTheme.colors.textSecondary)
-                        Spacer(Modifier.height(6.dp))
-                        Text(value, style = DialerTheme.typography.title, color = DialerTheme.colors.textPrimary, maxLines = 1)
+                row.forEach { (icon, label, value) ->
+                    Row(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(DialerTheme.colors.surface).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon, null, tint = DialerTheme.colors.accent, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(value, style = DialerTheme.typography.title, color = DialerTheme.colors.textPrimary, maxLines = 1)
+                            Text(label, style = DialerTheme.typography.footnote, color = DialerTheme.colors.textSecondary, maxLines = 1)
+                        }
                     }
                 }
             }
@@ -232,28 +270,12 @@ private fun WeekTiles(w: SmartInsights.Weekly) {
     }
 }
 
-@Composable
-private fun HealthDot(h: SmartInsights.Health) {
-    val c = when (h) { SmartInsights.Health.CLOSE -> Color(0xFF34C759); SmartInsights.Health.STEADY -> Color(0xFF0A84FF); SmartInsights.Health.DRIFTING -> Color(0xFFFF9F0A) }
-    Box(Modifier.padding(end = 8.dp).size(10.dp).clip(RoundedCornerShape(5.dp)).background(c))
-}
-
-@Composable
-private fun Foot(text: String) {
-    Text(text, style = DialerTheme.typography.footnote, color = DialerTheme.colors.textSecondary, modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp))
-}
+private fun healthColor(h: SmartInsights.Health) = when (h) { SmartInsights.Health.CLOSE -> Color(0xFF34C759); SmartInsights.Health.STEADY -> Color(0xFF0A84FF); SmartInsights.Health.DRIFTING -> Color(0xFFFF9F0A) }
 
 private fun healthLabel(h: SmartInsights.Health) = when (h) {
     SmartInsights.Health.CLOSE -> R.string.insights_close
     SmartInsights.Health.STEADY -> R.string.insights_steady
     SmartInsights.Health.DRIFTING -> R.string.insights_drifting
-}
-
-private fun tagLabel(t: SmartInsights.Tag) = when (t) {
-    SmartInsights.Tag.FAMILY -> R.string.insights_tag_family
-    SmartInsights.Tag.WORK -> R.string.insights_tag_work
-    SmartInsights.Tag.SERVICE -> R.string.insights_tag_service
-    SmartInsights.Tag.BUSINESS -> R.string.insights_tag_business
 }
 
 private fun delta(now: Long, before: Long): String = when {

@@ -153,8 +153,7 @@ fun RecentsScreen(
             item(key = "top") { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(44.dp)) }
             item(key = "title") {
                 LargeTitle(stringResource(R.string.recents_title)) {
-                    // Owner, 26 Dec 2026: Call statistics sits next to Insights; the overflow menu holds everything else.
-                    if (state.hasPermission) BareIconButton(DialerIcons.Dashboard, stringResource(R.string.stats_open), onOpenStats)
+                    // Owner, 26 Dec 2026: Insights and Call statistics are one screen (two tabs) behind this one icon.
                     if (state.hasPermission) BareIconButton(DialerIcons.Sparkle, stringResource(R.string.insights_open), onOpenInsights)
                     Box {
                         var menu by remember { mutableStateOf(false) }

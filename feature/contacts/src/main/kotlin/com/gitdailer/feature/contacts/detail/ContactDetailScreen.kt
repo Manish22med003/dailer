@@ -309,11 +309,11 @@ fun ContactDetailScreen(
                 com.gitdailer.core.designsystem.component.GroupedSection(Modifier.padding(vertical = 8.dp)) {
                     if (hasBirthday) com.gitdailer.core.designsystem.component.SettingsToggleRow(stringResource(R.string.auto_wish_birthday), w.birthday,
                         { vm.setAutoWish(c.displayName, wishTo.number, w.copy(birthday = it)) }, icon = DialerIcons.Cake,
-                        subtitle = stringResource(R.string.auto_wish_sub))
+                        info = stringResource(R.string.auto_wish_sub))
                     if (hasBirthday && hasAnniversary) com.gitdailer.core.designsystem.component.RowSeparator(inset = 60.dp)
                     if (hasAnniversary) com.gitdailer.core.designsystem.component.SettingsToggleRow(stringResource(R.string.auto_wish_anniversary), w.anniversary,
                         { vm.setAutoWish(c.displayName, wishTo.number, w.copy(anniversary = it)) }, icon = DialerIcons.Event,
-                        subtitle = stringResource(R.string.auto_wish_sub))
+                        info = stringResource(R.string.auto_wish_sub))
                 }
             }
             if (aiBrief != com.gitdailer.core.ui.AiBrief.Unavailable && (s.notes.isNotEmpty() || s.allCalls.isNotEmpty())) {
@@ -648,6 +648,12 @@ private fun NoteDialog(
 object EventDates {
     fun display(raw: String, locale: java.util.Locale = java.util.Locale.getDefault()): String {
         val noYear = Regex("""--(\d{2})-(\d{2})""").matchEntire(raw)
+        // Some apps save custom dates (Wedding, Engagement, Bday) as plain digits: 20200210.
+        val digits = Regex("""(\d{4})(\d{2})(\d{2})""").matchEntire(raw.trim())
+        if (digits != null) return try {
+            java.time.LocalDate.of(digits.groupValues[1].toInt(), digits.groupValues[2].toInt(), digits.groupValues[3].toInt())
+                .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG).withLocale(locale))
+        } catch (_: Exception) { raw }
         return try {
             if (noYear != null) {
                 val md = java.time.MonthDay.of(noYear.groupValues[1].toInt(), noYear.groupValues[2].toInt())

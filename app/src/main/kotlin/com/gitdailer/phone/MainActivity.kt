@@ -335,13 +335,14 @@ private fun AppNavigation(vm: MainViewModel, launch: LaunchRequest, onLaunchHand
             }
             composable(Routes.INSIGHTS) {
                 HistoryGate(historyLocked) {
-                    com.gitdailer.feature.calls.insights.InsightsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
+                    // Insights and Call statistics are one screen with two tabs; statistics stay a Pro part.
+                    com.gitdailer.feature.calls.insights.InsightsHubScreen(startTab = 0, statsAllowed = pro, onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
                 }
             }
             composable(Routes.STATS) {
                 ProGate(pro) {
                     HistoryGate(historyLocked) {
-                        StatsScreen(onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
+                        com.gitdailer.feature.calls.insights.InsightsHubScreen(startTab = 1, statsAllowed = true, onBack = { nav.popBackStack() }, onOpenContact = { nav.navigate(Routes.contact(it)) })
                     }
                 }
             }

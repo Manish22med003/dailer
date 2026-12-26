@@ -149,13 +149,13 @@ internal fun AssistantDetailsPage(saved: AssistantProfile, vm: CallAssistantView
         item {
             GroupedSection {
                 com.gitdailer.core.designsystem.component.SettingsToggleRow(stringResource(R.string.details_business_mode), businessMode, { businessMode = it; edited() },
-                    subtitle = stringResource(R.string.details_business_mode_sub))
+                    info = stringResource(R.string.details_business_mode_sub))
                 if (businessMode) {
                     RowSeparator(inset = 16.dp)
                     MultiLineField(faq, { faq = it.take(AssistantProfile.MAX_FAQ); edited() }, stringResource(R.string.details_faq_placeholder))
                     RowSeparator(inset = 16.dp)
                     com.gitdailer.core.designsystem.component.SettingsToggleRow(stringResource(R.string.details_booking), bookingOn, { bookingOn = it; edited() },
-                        subtitle = stringResource(R.string.details_booking_sub))
+                        info = stringResource(R.string.details_booking_sub))
                     if (bookingOn) {
                         RowSeparator(inset = 16.dp)
                         MultiLineField(bookingInfo, { bookingInfo = it.take(AssistantProfile.MAX_BOOKING); edited() }, stringResource(R.string.details_booking_placeholder))

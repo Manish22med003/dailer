@@ -69,47 +69,75 @@ object AiBriefs {
 fun AiBriefCard(brief: AiBrief, onRun: () -> Unit, modifier: Modifier = Modifier) {
     if (brief == AiBrief.Unavailable) return
     val colors = DialerTheme.colors
+    // Owner, 26 Dec 2026: the summary is always open (no tap to make it) and each fact is its own small card
+    // with a picture, not a paragraph.
+    androidx.compose.runtime.LaunchedEffect(brief == AiBrief.Idle || brief == AiBrief.IdleBasic) {
+        if (brief == AiBrief.Idle || brief == AiBrief.IdleBasic) onRun()
+    }
+    val basic = brief == AiBrief.IdleBasic || (brief is AiBrief.Ready && !brief.ai)
+    val busy = brief == AiBrief.Working || (brief is AiBrief.Ready && brief.refining)
     Column(modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        GroupedSection {
-            Column(Modifier.fillMaxWidth().clickable(enabled = brief != AiBrief.Working && !(brief is AiBrief.Ready && brief.refining), onClick = onRun).padding(16.dp)) {
-                val basic = brief == AiBrief.IdleBasic || (brief is AiBrief.Ready && !brief.ai)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (basic) DialerIcons.Dashboard else DialerIcons.Sparkle, null, tint = colors.accent)
-                    Spacer(Modifier.padding(start = 10.dp))
-                    Text(
-                        stringResource(when {
-                            brief is AiBrief.Ready -> if (brief.ai) R.string.ai_brief_title else R.string.ai_brief_title_basic
-                            basic -> R.string.ai_brief_run_basic
-                            else -> R.string.ai_brief_run
-                        }),
-                        style = DialerTheme.typography.bodyStrong, color = colors.accent,
-                    )
-                }
-                val body = when (brief) {
-                    is AiBrief.Ready -> brief.text
-                    AiBrief.Working -> stringResource(R.string.ai_brief_working)
-                    AiBrief.Failed -> stringResource(R.string.ai_brief_failed)
-                    AiBrief.IdleBasic -> stringResource(R.string.ai_brief_hint_basic)
-                    else -> stringResource(R.string.ai_brief_hint)
-                }
-                Spacer(Modifier.padding(top = 6.dp))
-                Text(body, style = DialerTheme.typography.body, color = if (brief is AiBrief.Ready) colors.textPrimary else colors.textSecondary)
-                if (brief == AiBrief.Working) {
-                    Spacer(Modifier.padding(top = 8.dp))
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.accent)
-                }
-                if (brief is AiBrief.Ready && brief.refining) {
-                    // Soft shimmer bar while the on-device AI rewrites the plain bullets.
-                    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "refine")
-                    val a by t.animateFloat(0.25f, 0.9f, androidx.compose.animation.core.infiniteRepeatable(
-                        androidx.compose.animation.core.tween(800), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
-                    Spacer(Modifier.padding(top = 8.dp))
-                    LinearProgressIndicator(Modifier.fillMaxWidth().graphicsLayer { alpha = a }, color = colors.accent, trackColor = colors.accent.copy(alpha = 0.12f))
-                    Text(stringResource(R.string.ai_brief_refining), style = DialerTheme.typography.caption, color = colors.textSecondary, modifier = Modifier.padding(top = 6.dp))
-                } else if (brief is AiBrief.Ready) {
-                    Text(stringResource(if (brief.ai) R.string.ai_brief_foot else R.string.ai_brief_foot_basic), style = DialerTheme.typography.caption, color = colors.textSecondary, modifier = Modifier.padding(top = 6.dp))
+        Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (basic) DialerIcons.Dashboard else DialerIcons.Sparkle, null, tint = colors.accent, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.padding(start = 8.dp))
+            Text(stringResource(if (basic) R.string.ai_brief_title_basic else R.string.ai_brief_title), style = DialerTheme.typography.bodyStrong, color = colors.accent, modifier = Modifier.weight(1f))
+            if (brief is AiBrief.Ready && !brief.refining) Icon(
+                DialerIcons.Resume, stringResource(R.string.ai_brief_refresh), tint = colors.textTertiary,
+                modifier = Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onRun).padding(10.dp),
+            )
+        }
+        when (brief) {
+            is AiBrief.Ready -> BriefFacts.split(brief.text).forEach { fact ->
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(colors.surface).padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val (icon, tint) = when (BriefFacts.kind(fact)) {
+                        BriefFacts.Kind.TOTAL -> DialerIcons.Call to Color(0xFF34C759)
+                        BriefFacts.Kind.LAST -> DialerIcons.Recents to Color(0xFF0A84FF)
+                        BriefFacts.Kind.HABIT -> DialerIcons.Calendar to Color(0xFFBF5AF2)
+                        BriefFacts.Kind.TREND -> DialerIcons.Dashboard to Color(0xFFFF9F0A)
+                        BriefFacts.Kind.MISSED -> DialerIcons.Missed to Color(0xFFFF453A)
+                        BriefFacts.Kind.OTHER -> DialerIcons.Sparkle to colors.accent
+                    }
+                    androidx.compose.foundation.layout.Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                        Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.padding(start = 12.dp))
+                    Text(fact, style = DialerTheme.typography.body, color = colors.textPrimary)
                 }
             }
+            AiBrief.Failed -> Text(stringResource(R.string.ai_brief_failed), style = DialerTheme.typography.body, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 8.dp).clickable(onClick = onRun))
+            else -> Unit
+        }
+        if (busy) {
+            val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "refine")
+            val a by t.animateFloat(0.25f, 0.9f, androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(800), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 8.dp).graphicsLayer { alpha = a }, color = colors.accent, trackColor = colors.accent.copy(alpha = 0.12f))
+        }
+    }
+}
+
+/** The summary text cut into single facts, each with the picture that fits it. */
+object BriefFacts {
+    enum class Kind { TOTAL, LAST, HABIT, TREND, MISSED, OTHER }
+
+    /** One fact per bullet or line; a paragraph the AI wrote is cut at its sentences. */
+    fun split(text: String): List<String> {
+        val lines = text.lines().map { it.trim().removePrefix("•").removePrefix("-").removePrefix("*").trim() }.filter { it.isNotEmpty() }
+        return if (lines.size > 1) lines else lines.flatMap { it.split(Regex("(?<=[.!?।])\\s+")) }.map { it.trim() }.filter { it.isNotEmpty() }
+    }
+
+    fun kind(fact: String): Kind {
+        val f = fact.lowercase()
+        return when {
+            "didn't connect" in f || "missed" in f || "no answer" in f -> Kind.MISSED
+            "last talked" in f || "last spoke" in f || "last call" in f -> Kind.LAST
+            "more than" in f || "less than" in f || " vs " in f -> Kind.TREND
+            "usually" in f || "most often" in f -> Kind.HABIT
+            "conversation" in f || "in total" in f || "calls" in f -> Kind.TOTAL
+            else -> Kind.OTHER
         }
     }
 }

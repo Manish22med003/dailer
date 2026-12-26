@@ -41,8 +41,8 @@ object Pii {
 }
 
 /**
- * In-memory ring buffer of recent errors (PII-scrubbed). Persisted by the diagnostics module
- * when the user chooses to export a report. Nothing is ever uploaded automatically.
+ * In-memory ring buffer of recent errors (PII-scrubbed). The user can share it from Settings; with
+ * "Diagnostics to improve services" on, a crash sends it to Git Dailer at the next start ([DiagnosticsReport]).
  */
 object CrashJournal {
     private const val CAPACITY = 200

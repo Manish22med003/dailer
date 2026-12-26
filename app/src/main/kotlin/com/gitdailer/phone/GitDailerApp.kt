@@ -8,6 +8,7 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -15,6 +16,8 @@ import kotlinx.coroutines.launch
 class GitDailerApp : Application() {
     @Inject lateinit var notifications: CallNotifications
     @Inject lateinit var modelDownloader: com.gitdailer.core.ai.ModelDownloader
+    @Inject lateinit var onDeviceAi: com.gitdailer.core.ai.OnDeviceAi
+    @Inject lateinit var accountProvider: com.gitdailer.core.common.AccountProvider
     @Inject lateinit var dailyCheck: com.gitdailer.telecom.DailyCheck
     @Inject lateinit var googleBackup: com.gitdailer.feature.settings.backup.GoogleAutoBackup
     @Inject lateinit var memoryScheduler: com.gitdailer.feature.memory.pipeline.MemoryScheduler
@@ -27,10 +30,21 @@ class GitDailerApp : Application() {
     override fun onCreate() {
         super.onCreate()
         installCrashRecorder()
+        runCatching { sendDiagnostics() }
         // Channels must exist before Telecom can bind the InCallService and post the first call.
         runCatching { notifications.ensureChannels() }.onFailure { AppLog.w("channels", it) }
         // Keeps tracking a Git Dailer AI download that was running when the app was closed.
         runCatching { modelDownloader.resume() }
+        // AI is on by default: once the user is signed in its model downloads by itself, unless they switched AI off.
+        runCatching {
+            appScope.launch {
+                kotlinx.coroutines.flow.combine(accountProvider.account, settings.isPro) { a, pro ->
+                    com.gitdailer.core.ai.AiAuto.shouldStart(a != null, accountProvider.signInRequired, pro, onDeviceAi.userChoice())
+                }.distinctUntilChanged().collect { start ->
+                    if (start) { onDeviceAi.setEnabled(true); if (!modelDownloader.installed()) modelDownloader.start() }
+                }
+            }
+        }.onFailure { AppLog.w("ai auto", it) }
         // Birthday reminders and temporary-contact cleanup, once a day.
         runCatching { dailyCheck.schedule() }
         // Imports a snapshot Android restored from the user's Google account, then refreshes ours.
@@ -56,11 +70,39 @@ class GitDailerApp : Application() {
         runCatching { com.gitdailer.feature.assistant.WishPlannerWorker.schedule(this) }.onFailure { AppLog.w("wish planner", it) }
     }
 
+    /**
+     * "Diagnostics to improve services" (on by default): sends the report a crash left behind, once. With the
+     * switch off the report is deleted and nothing is sent. No account, number or name is in it.
+     */
+    private fun sendDiagnostics() {
+        appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val lines = com.gitdailer.core.common.DiagnosticsReport.takePending(filesDir)
+            if (lines.isEmpty() || !settings.behaviour.first().shareDiagnostics) return@launch
+            runCatching {
+                val body = com.gitdailer.core.common.DiagnosticsReport.json(
+                    BuildConfig.VERSION_NAME, android.os.Build.VERSION.SDK_INT, android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, lines,
+                )
+                val c = (java.net.URL(com.gitdailer.core.common.DiagnosticsReport.URL).openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "POST"; connectTimeout = 10_000; readTimeout = 10_000; doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                c.outputStream.use { it.write(body.toByteArray()) }
+                c.responseCode
+                c.disconnect()
+            }
+        }
+    }
+
     /** Records the crash (scrubbed) into the local journal, then defers to the platform handler. */
     private fun installCrashRecorder() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching { CrashJournal.record("FATAL", "uncaught on ${thread.name}", error) }
+            // The first frames say where it broke; kept with the journal for the next start (see sendDiagnostics).
+            runCatching {
+                error.stackTrace.take(12).forEach { CrashJournal.record("AT", it.toString()) }
+                com.gitdailer.core.common.DiagnosticsReport.savePending(filesDir, CrashJournal.snapshot())
+            }
             previous?.uncaughtException(thread, error)
         }
     }

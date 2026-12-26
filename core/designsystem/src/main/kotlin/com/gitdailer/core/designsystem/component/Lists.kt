@@ -157,6 +157,7 @@ fun SettingsNavRow(
     value: String? = null,
     subtitle: String? = null,
     destructive: Boolean = false,
+    info: String? = null,
 ) {
     DialerRow(
         title = title,
@@ -165,10 +166,28 @@ fun SettingsNavRow(
         subtitle = subtitle?.let { { Text(it, style = DialerTheme.typography.footnote, color = DialerTheme.colors.textSecondary) } },
         titleMaxLines = 3,
         trailing = {
+            if (info != null) RowInfo(title, info)
             if (value != null) Text(value, style = DialerTheme.typography.callout, color = DialerTheme.colors.textSecondary, maxLines = 1)
             Icon(DialerIcons.Chevron, null, tint = DialerTheme.colors.textTertiary)
         },
         onClick = onClick,
+    )
+}
+
+/**
+ * Owner, 26 Dec 2026: no explanation lines under settings rows. A row's explanation sits behind this small
+ * info icon and opens in a dialog.
+ */
+@Composable
+private fun RowInfo(title: String, text: String) {
+    val show = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    BareIconButton(DialerIcons.InfoOutline, androidx.compose.ui.res.stringResource(com.gitdailer.core.designsystem.R.string.ds_about, title), { show.value = true }, tint = DialerTheme.colors.textTertiary)
+    if (show.value) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { show.value = false },
+        containerColor = DialerTheme.colors.surfaceElevated,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { show.value = false }) { Text(androidx.compose.ui.res.stringResource(com.gitdailer.core.designsystem.R.string.ds_done)) } },
     )
 }
 
@@ -199,6 +218,7 @@ fun SettingsToggleRow(
     iconTint: Color = DialerTheme.colors.accent,
     subtitle: String? = null,
     enabled: Boolean = true,
+    info: String? = null,
 ) {
     val colors = DialerTheme.colors
     DialerRow(
@@ -208,6 +228,7 @@ fun SettingsToggleRow(
         subtitle = subtitle?.let { { Text(it, style = DialerTheme.typography.footnote, color = colors.textSecondary) } },
         titleMaxLines = 3,
         trailing = {
+            if (info != null) RowInfo(title, info)
             Switch(
                 checked = checked,
                 onCheckedChange = null,

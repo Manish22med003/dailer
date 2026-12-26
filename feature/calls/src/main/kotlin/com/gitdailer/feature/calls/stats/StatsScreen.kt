@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,7 +98,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun StatsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: StatsViewModel = hiltViewModel()) {
+fun StatsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: StatsViewModel = hiltViewModel(), header: (@Composable () -> Unit)? = null) {
     val s by vm.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     var confirmClear by remember { mutableStateOf(false) }
@@ -107,11 +108,13 @@ fun StatsScreen(onBack: () -> Unit, onOpenContact: (String) -> Unit, vm: StatsVi
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
             item { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(44.dp)) }
             item { LargeTitle(stringResource(R.string.stats_title)) }
+            header?.let { h -> item { h() } }
             if (!s.hasPermission) {
                 item { EmptyState(DialerIcons.Dashboard, stringResource(R.string.stats_title), stringResource(R.string.stats_no_permission)) }
                 return@LazyColumn
             }
-            s.wrapped?.let { w -> item { WrappedCard(w, s.wrappedAi) } }
+            // The year card became a story bubble (see StoryBubbles); alone, this screen still shows it.
+            if (header == null) s.wrapped?.let { w -> item { WrappedCard(w, s.wrappedAi) } }
             item { AskCard(s.ask, vm::setQuestion, vm::ask, vm::clearAsk, s, onOpenContact) }
             item {
                 val periods = StatsPeriod.entries
@@ -205,15 +208,17 @@ private fun PeriodNavigator(stats: CallStats, offset: Int, step: (Int) -> Unit) 
 @Composable
 private fun SummaryTiles(stats: CallStats) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Tile(stats.total.toString(), stringResource(R.string.stats_calls), Modifier.weight(1f))
-        Tile(talkTime(stats.talkSeconds), stringResource(R.string.stats_talk_time), Modifier.weight(1f))
-        Tile(if (stats.averageSeconds > 0) DateUtils.formatElapsedTime(stats.averageSeconds) else "–", stringResource(R.string.stats_average), Modifier.weight(1f))
+        Tile(stats.total.toString(), stringResource(R.string.stats_calls), Modifier.weight(1f), DialerIcons.Call)
+        Tile(talkTime(stats.talkSeconds), stringResource(R.string.stats_talk_time), Modifier.weight(1f), DialerIcons.Recents)
+        Tile(if (stats.averageSeconds > 0) DateUtils.formatElapsedTime(stats.averageSeconds) else "–", stringResource(R.string.stats_average), Modifier.weight(1f), DialerIcons.Dashboard)
     }
 }
 
 @Composable
-private fun Tile(value: String, label: String, modifier: Modifier) {
+private fun Tile(value: String, label: String, modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(DialerTheme.colors.surface).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        // A picture for each number, for people who would rather not read the label.
+        icon?.let { Icon(it, null, tint = DialerTheme.colors.accent, modifier = Modifier.padding(bottom = 4.dp).size(22.dp)) }
         Text(value, style = DialerTheme.typography.title, color = DialerTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = DialerTheme.typography.caption, color = DialerTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -375,6 +380,12 @@ private fun AskCard(
 ) {
     val colors = DialerTheme.colors
     val focus = LocalFocusManager.current
+    val context = LocalContext.current
+    val speak = stringResource(R.string.ask_voice)
+    val hintText = stringResource(R.string.ask_hint)
+    val voice = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
+        res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { heard -> onChange(heard); onAsk(heard) }
+    }
     Column(Modifier.padding(top = 4.dp, bottom = 8.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp)
@@ -400,6 +411,17 @@ private fun AskCard(
                 ask.question.isNotEmpty() -> Icon(
                     DialerIcons.Clear, stringResource(R.string.ask_clear), tint = colors.textTertiary,
                     modifier = Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { onClear() }.padding(14.dp),
+                )
+                // Owner, 26 Dec 2026: ask by voice. The phone's own speech screen listens; what it heard is asked at once.
+                else -> Icon(
+                    DialerIcons.Mic, speak, tint = colors.accent,
+                    modifier = Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) {
+                        runCatching {
+                            voice.launch(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, hintText))
+                        }.onFailure { android.widget.Toast.makeText(context, R.string.ask_voice_none, android.widget.Toast.LENGTH_SHORT).show() }
+                    }.padding(12.dp),
                 )
             }
         }
@@ -563,7 +585,7 @@ private fun WrappedCard(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: Str
 }
 
 /** One slide: a big number that counts up, and a line under it. */
-private data class Slide(val value: Long, val unit: String, val line: String)
+internal data class Slide(val value: Long, val unit: String, val line: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null)
 
 /**
  * The year as a story: full-screen slides that advance on their own (tap right for next, left for back),
@@ -571,9 +593,9 @@ private data class Slide(val value: Long, val unit: String, val line: String)
  */
 @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
 @Composable
-private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: String?, onClose: () -> Unit) {
-    val reduced = DialerTheme.motion.reduced
+internal fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: String?, onClose: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val accentArgb = DialerTheme.colors.accent.toArgbCompat()
     val slides = buildList {
         add(Slide(w.calls.toLong(), stringResource(R.string.story_calls_unit), stringResource(R.string.story_calls, w.year)))
         add(Slide(w.talkSeconds / 3600, stringResource(R.string.story_hours_unit), stringResource(R.string.story_hours, (w.talkSeconds % 3600) / 60)))
@@ -583,7 +605,63 @@ private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: Strin
         if (w.busiestDayCalls > 0) add(Slide(w.busiestDayCalls.toLong(), stringResource(R.string.story_calls_unit), stringResource(R.string.story_busiest)))
         aiLine?.let { add(Slide(-1, "", it)) }
         add(Slide(SHARE_SLIDE, "", stringResource(R.string.story_share_title, w.year)))
+    }.mapIndexed { i, sl -> if (sl.value >= 0) sl.copy(icon = listOf(DialerIcons.Call, DialerIcons.Recents, DialerIcons.Contacts, DialerIcons.Favourites, DialerIcons.Recents, DialerIcons.Calendar).getOrNull(i)) else sl }
+    StoryPlayer(slides, stringResource(R.string.story_foot, w.year), onClose) {
+        ShareCardPreview(w)
+        Spacer(Modifier.height(24.dp))
+        PillButton(stringResource(R.string.story_share), { shareWrapped(context, w, accentArgb) }, style = com.gitdailer.core.designsystem.component.PillStyle.Glass, icon = DialerIcons.Share)
     }
+}
+
+/** The last 7 days as a story: one picture and one big number per slide. */
+@Composable
+internal fun WeekStory(w: com.gitdailer.data.calllog.stats.SmartInsights.Weekly, waiting: Int, onClose: () -> Unit) {
+    val slides = buildList {
+        add(Slide(w.calls.toLong(), stringResource(R.string.story_calls_unit), stringResource(R.string.story_week_calls), DialerIcons.Call))
+        add(Slide(w.talkSeconds / 60, stringResource(R.string.story_min_unit), stringResource(R.string.story_week_talk), DialerIcons.Recents))
+        add(Slide(w.people.toLong(), stringResource(R.string.story_people_unit), if (w.newPeople > 0) stringResource(R.string.story_people_new, w.newPeople) else stringResource(R.string.story_people), DialerIcons.Contacts))
+        if (w.missed > 0) add(Slide(w.missed.toLong(), stringResource(R.string.story_calls_unit), stringResource(R.string.story_week_missed), DialerIcons.Missed))
+        if (waiting > 0) add(Slide(waiting.toLong(), stringResource(R.string.story_people_unit), stringResource(R.string.story_week_waiting), DialerIcons.Call))
+    }
+    StoryPlayer(slides, stringResource(R.string.story_week_foot), onClose, null)
+}
+
+/**
+ * Insights: round story bubbles, as in a photo app. "This week" and the year each open full screen.
+ */
+@Composable
+internal fun StoryBubbles(weekly: com.gitdailer.data.calllog.stats.SmartInsights.Weekly?, waiting: Int, wrapped: com.gitdailer.data.calllog.stats.Wrapped?, aiLine: String?) {
+    if (weekly == null && wrapped == null) return
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        if (weekly != null && weekly.calls > 0) StoryBubble(stringResource(R.string.story_week), DialerIcons.Calendar) { open = 1 }
+        if (wrapped != null) StoryBubble(wrapped.year.toString(), DialerIcons.Sparkle) { open = 2 }
+    }
+    if (open == 1 && weekly != null) WeekStory(weekly, waiting) { open = 0 }
+    if (open == 2 && wrapped != null) YearStory(wrapped, aiLine) { open = 0 }
+}
+
+@Composable
+private fun StoryBubble(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    val ring = androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFFFF9F0A), androidx.compose.ui.graphics.Color(0xFFFF375F), androidx.compose.ui.graphics.Color(0xFFBF5AF2)))
+    Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = label, onClick = onClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(72.dp).border(3.dp, ring, CircleShape).padding(6.dp).clip(CircleShape).background(ring),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(30.dp)) }
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = DialerTheme.typography.footnote, color = DialerTheme.colors.textPrimary, maxLines = 1)
+    }
+}
+
+/**
+ * Full-screen slides that advance on their own (tap right for next, left for back), with progress bars on top,
+ * numbers that count up and a slowly shifting gradient. [share], when given, fills the last slide.
+ */
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
+@Composable
+internal fun StoryPlayer(slides: List<Slide>, foot: String, onClose: () -> Unit, share: (@Composable () -> Unit)?) {
+    val reduced = DialerTheme.motion.reduced
     var index by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     var forward by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
     fun go(to: Int) { if (to in slides.indices) { forward = to > index; index = to } else if (to > slides.lastIndex) onClose() }
@@ -591,7 +669,7 @@ private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: Strin
     val last = index == slides.lastIndex
     androidx.compose.runtime.LaunchedEffect(index) {
         progress.snapTo(0f)
-        if (last) { progress.snapTo(1f); return@LaunchedEffect } // the share card waits for the user
+        if (last && share != null) { progress.snapTo(1f); return@LaunchedEffect } // the share card waits for the user
         progress.animateTo(1f, androidx.compose.animation.core.tween(5000, easing = androidx.compose.animation.core.LinearEasing))
         go(index + 1)
     }
@@ -615,7 +693,7 @@ private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: Strin
                     }
                 }
                 .pointerInput(index) {
-                    detectTapGestures { o -> if (o.x < size.width / 3) go(index - 1) else if (!last) go(index + 1) }
+                    detectTapGestures { o -> if (o.x < size.width / 3) go(index - 1) else if (!last || share == null) go(index + 1) }
                 },
         ) {
             val white = androidx.compose.ui.graphics.Color.White
@@ -649,11 +727,10 @@ private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: Strin
                         slide.value == SHARE_SLIDE -> {
                             Text(slide.line, style = DialerTheme.typography.title, color = white, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             Spacer(Modifier.height(20.dp))
-                            ShareCardPreview(w)
-                            Spacer(Modifier.height(24.dp))
-                            PillButton(stringResource(R.string.story_share), { shareWrapped(context, w, accent.toArgbCompat()) }, style = com.gitdailer.core.designsystem.component.PillStyle.Glass, icon = DialerIcons.Share)
+                            share?.invoke()
                         }
                         slide.value >= 0 -> {
+                            slide.icon?.let { Icon(it, null, tint = white, modifier = Modifier.size(64.dp)); Spacer(Modifier.height(12.dp)) }
                             val shown = androidx.compose.runtime.remember(i) { androidx.compose.animation.core.Animatable(if (reduced) slide.value.toFloat() else 0f) }
                             androidx.compose.runtime.LaunchedEffect(i) { shown.animateTo(slide.value.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 25f)) }
                             Text(java.text.NumberFormat.getIntegerInstance().format(shown.value.toLong()), color = white, fontSize = 96.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Black, maxLines = 1)
@@ -669,7 +746,7 @@ private fun YearStory(w: com.gitdailer.data.calllog.stats.Wrapped, aiLine: Strin
                     }
                 }
             }
-            Text(stringResource(R.string.story_foot, w.year), style = DialerTheme.typography.footnote, color = white.copy(alpha = 0.75f),
+            Text(foot, style = DialerTheme.typography.footnote, color = white.copy(alpha = 0.75f),
                 modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(32.dp))
         }
     }

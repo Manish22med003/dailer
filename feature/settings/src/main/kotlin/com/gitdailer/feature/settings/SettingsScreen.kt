@@ -50,6 +50,7 @@ import com.gitdailer.core.designsystem.component.RowSeparator
 import com.gitdailer.core.designsystem.component.SettingsIcon
 import com.gitdailer.core.designsystem.component.SectionHeader
 import com.gitdailer.core.designsystem.component.SettingsNavRow
+import com.gitdailer.core.designsystem.component.SettingsToggleRow
 import com.gitdailer.core.designsystem.icon.DialerIcons
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
@@ -97,7 +98,7 @@ fun SettingsScreen(
             SettingsPage.BACKUP -> BackupPage(pop, appVersion)
             SettingsPage.PERMISSIONS -> PermissionsPage(pop)
             SettingsPage.DIAGNOSTICS -> DiagnosticsPage(pop, appVersion)
-            SettingsPage.ABOUT -> AboutPage(pop, appVersion, onLicences = { push(SettingsPage.LICENCES) })
+            SettingsPage.ABOUT -> AboutPage(pop, appVersion, onLicences = { push(SettingsPage.LICENCES) }, onDiagnostics = { push(SettingsPage.DIAGNOSTICS) })
             SettingsPage.LICENCES -> LicencesPage(pop)
             SettingsPage.SMART -> SmartPage(pop)
             SettingsPage.SUPPORT -> SupportPage(pop, push)
@@ -172,7 +173,7 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpe
                     var access by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.gitdailer.data.local.AppCallLinks.hasAccess(ctx)) }
                     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { access = com.gitdailer.data.local.AppCallLinks.hasAccess(ctx) }
                     SettingsNavRow(stringResource(R.string.app_calls_nav), { open(SettingsPage.APP_CALLS) }, DialerIcons.Recents, SettingsIndigo,
-                        subtitle = stringResource(if (access) R.string.app_calls_access_line_on else R.string.app_calls_access_line_off))
+                        value = stringResource(if (access) R.string.app_calls_access_on else R.string.app_calls_access_off_short))
                 }
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.network_title), { open(SettingsPage.NETWORK) }, DialerIcons.Sim, SettingsTeal)
@@ -221,11 +222,16 @@ private fun SupportPage(onBack: () -> Unit, open: (SettingsPage) -> Unit) {
             GroupedSection {
                 // 1.4: opens the first-run guided setup again (default app, access, other apps, sign-in, AI).
                 SettingsNavRow(stringResource(R.string.setup_guide), { vm.runSetupGuide() }, DialerIcons.Sparkle, SettingsIndigo,
-                    subtitle = stringResource(R.string.setup_guide_sub))
+                    info = stringResource(R.string.setup_guide_sub))
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.permissions), { open(SettingsPage.PERMISSIONS) }, Icons.Rounded.Key, SettingsGray)
                 RowSeparator(inset = 60.dp)
-                SettingsNavRow(stringResource(R.string.diagnostics), { open(SettingsPage.DIAGNOSTICS) }, Icons.Rounded.BugReport, SettingsGray)
+                run {
+                    // Owner, 26 Dec 2026: the switch sits here, one level up; the report itself is under About.
+                    val b by vm.behaviour.collectAsStateWithLifecycle()
+                    SettingsToggleRow(stringResource(R.string.diagnostics_share_toggle), b.shareDiagnostics, { v -> vm.behaviour { it.copy(shareDiagnostics = v) } },
+                        icon = Icons.Rounded.BugReport, iconTint = SettingsGray, info = stringResource(R.string.diagnostics_share_info))
+                }
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.about), { open(SettingsPage.ABOUT) }, DialerIcons.Info, SettingsGray)
                 RowSeparator(inset = 60.dp)

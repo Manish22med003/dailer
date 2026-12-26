@@ -8,6 +8,7 @@
 //   PLAY_SERVICE_ACCOUNT (optional: falls back to FCM_SERVICE_ACCOUNT; that account needs Play Console access).
 
 import { bearer, safeEqual, verifyFirebaseToken, verifySarvamSignature, type FirebaseUser } from "./auth";
+import { parseDiag, DIAG_MAX_BYTES, DIAG_KEEP_DAYS } from "./diag";
 import { pushNote } from "./fcm";
 import { checkPack, checkSubscription, newPeriod, PACKS, SUBSCRIPTION } from "./play";
 import { createDeployment, placeOutbound, setDeploymentStatus, switchVoice, type SarvamEnv } from "./sarvam";
@@ -889,6 +890,14 @@ export default {
       if (p === "/api/assistant/sarvam/outbound" && req.method === "POST") return await outboundWebhook(req, env);
       if (p === "/api/assistant/sarvam/on-start" && req.method === "POST") return await onStart(req, env);
       if (p === "/api/spam/list" && req.method === "GET") return await spamList(req, env);
+      if (p === "/api/diag" && req.method === "POST") {
+        // 1.7: anonymous crash reports ("Diagnostics to improve services"). No account, no token.
+        const raw = await req.text();
+        const row = raw.length <= DIAG_MAX_BYTES ? parseDiag(await Promise.resolve(raw).then(JSON.parse).catch(() => null)) : null;
+        if (!row) return nothing(400);
+        await env.DB.prepare("INSERT INTO diagnostics (app, android, device, report) VALUES (?, ?, ?, ?)").bind(row.app, row.android, row.device, row.report).run();
+        return nothing(204);
+      }
       if (p.startsWith("/api/assistant/")) return await appApi(req, env, p.slice("/api/assistant/".length));
       if (p.startsWith("/api/admin/")) return await adminApi(req, env, p.slice("/api/admin/".length));
       if (p === "/app" || p === "/app/") return appPage(env.FIREBASE_WEB_CONFIG);
@@ -907,6 +916,7 @@ export default {
     const t = new Date(ctl.scheduledTime);
     if (!(t.getUTCHours() === 21 && t.getUTCMinutes() === 30)) return;
     await daily(env);
+    await env.DB.prepare("DELETE FROM diagnostics WHERE at < datetime('now', ?)").bind(`-${DIAG_KEEP_DAYS} days`).run().catch((e) => console.error("diag cleanup", e));
     await env.DB.prepare("DELETE FROM scheduled_calls WHERE status IN ('done', 'no_answer', 'failed', 'cancelled') AND updated_at < ?")
       .bind(Date.now() - SCHEDULED_KEEP_DAYS * 86_400_000).run().catch((e) => console.error("scheduled cleanup", e));
   },

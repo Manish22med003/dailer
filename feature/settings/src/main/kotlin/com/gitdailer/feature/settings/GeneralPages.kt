@@ -6,6 +6,8 @@ import android.os.Build
 import android.telecom.TelecomManager
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -222,7 +224,7 @@ internal fun CallingPage(onBack: () -> Unit) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.slide_to_answer_setting), b.slideToAnswer, { v -> vm.behaviour { it.copy(slideToAnswer = v) } },
-                    icon = DialerIcons.Call, iconTint = SettingsGreen, subtitle = stringResource(R.string.slide_to_answer_sub))
+                    icon = DialerIcons.Call, iconTint = SettingsGreen, info = stringResource(R.string.slide_to_answer_sub))
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.full_screen_photos), b.fullScreenPhotos, { v -> vm.behaviour { it.copy(fullScreenPhotos = v) } },
                     icon = DialerIcons.Contacts, iconTint = SettingsIndigo)
@@ -274,7 +276,7 @@ internal fun CallingPage(onBack: () -> Unit) {
                     icon = DialerIcons.Cake, iconTint = SettingsRed)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.missed_digest), b.missedDigest, { v -> vm.behaviour { it.copy(missedDigest = v) } },
-                    icon = DialerIcons.Missed, iconTint = SettingsRed, subtitle = stringResource(R.string.missed_digest_sub))
+                    icon = DialerIcons.Missed, iconTint = SettingsRed, info = stringResource(R.string.missed_digest_sub))
             }
         }
         item { Spacer(Modifier.height(20.dp)) }
@@ -298,8 +300,15 @@ internal fun QuickResponsesPage(onBack: () -> Unit) {
     val responses by vm.responses.collectAsStateWithLifecycle()
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     var text by rememberSaveable { mutableStateOf("") }
-    SettingsPageFrame(stringResource(R.string.quick_responses), onBack) {
-        item { Footnote(stringResource(R.string.quick_responses_sub)) }
+    var about by rememberSaveable { mutableStateOf(false) }
+    if (about) AlertDialog(
+        onDismissRequest = { about = false }, title = { Text(stringResource(R.string.quick_responses)) },
+        text = { Text(stringResource(R.string.quick_responses_sub) + "\n\n" + stringResource(R.string.responses_max)) },
+        confirmButton = { TextButton(onClick = { about = false }) { Text(stringResource(R.string.done)) } },
+    )
+    SettingsPageFrame(stringResource(R.string.quick_responses), onBack, actions = {
+        com.gitdailer.core.designsystem.component.BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.quick_responses_about), { about = true })
+    }) {
         item {
             GroupedSection {
                 if (responses.isEmpty()) {
@@ -307,7 +316,7 @@ internal fun QuickResponsesPage(onBack: () -> Unit) {
                 }
                 responses.forEachIndexed { i, r: QuickResponse ->
                     DialerRow(
-                        title = r.text,
+                        title = r.text, titleMaxLines = 2,
                         onClick = { editing = r.id; text = r.text },
                         onClickLabel = stringResource(R.string.edit_response),
                         trailing = {
@@ -326,26 +335,74 @@ internal fun QuickResponsesPage(onBack: () -> Unit) {
             GroupedSection {
                 SettingsNavRow(stringResource(R.string.add_response), { editing = 0L; text = "" }, DialerIcons.Add, SettingsBlue)
             }
-        } else item { Footnote(stringResource(R.string.responses_max)) }
+        }
     }
     val id = editing
     if (id != null) {
-        AlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(stringResource(if (id == 0L) R.string.add_response else R.string.edit_response)) },
-            text = {
-                OutlinedTextField(
-                    value = text, onValueChange = { text = it.take(SettingsViewModel.MAX_RESPONSE) },
-                    label = { Text(stringResource(R.string.response_hint)) },
-                    supportingText = { Text("${text.length}/${SettingsViewModel.MAX_RESPONSE}") },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                )
-            },
-            confirmButton = {
-                TextButton(enabled = text.isNotBlank(), onClick = { vm.saveResponse(id, text); editing = null }) { Text(stringResource(R.string.save)) }
-            },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text(stringResource(R.string.cancel)) } },
+        val suggestions by vm.responseSuggestions.collectAsStateWithLifecycle()
+        ResponseEditorSheet(
+            isNew = id == 0L, text = text, onText = { text = it.take(SettingsViewModel.MAX_RESPONSE) },
+            suggestions = suggestions.filter { it != text },
+            onSave = { vm.saveResponse(id, text); editing = null }, onDismiss = { editing = null },
         )
+    }
+}
+
+/**
+ * Owner, 26 Dec 2026: the editor is a sheet, not a plain dialog. It shows the message as the caller will get it
+ * (a chat bubble, as in Kove), the text box, and ready-made messages in the user's reply language to tap.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ResponseEditorSheet(isNew: Boolean, text: String, onText: (String) -> Unit, suggestions: List<String>, onSave: () -> Unit, onDismiss: () -> Unit) {
+    val colors = DialerTheme.colors
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surfaceElevated,
+    ) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 20.dp),
+        ) {
+            Text(stringResource(if (isNew) R.string.add_response else R.string.edit_response), style = DialerTheme.typography.title, color = colors.textPrimary)
+            Spacer(Modifier.height(16.dp))
+            // The message as it arrives: a sent bubble on the right.
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.CenterEnd) {
+                Text(
+                    text.ifBlank { stringResource(R.string.response_preview_empty) },
+                    style = DialerTheme.typography.body, color = if (text.isBlank()) Color.White.copy(alpha = 0.7f) else Color.White,
+                    modifier = Modifier.padding(start = 48.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp))
+                        .background(colors.accent).padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            OutlinedTextField(
+                value = text, onValueChange = onText, modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(stringResource(R.string.response_hint)) },
+                supportingText = { Text("${text.length}/${SettingsViewModel.MAX_RESPONSE}", Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End) },
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), minLines = 2, maxLines = 4,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            )
+            if (suggestions.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Icon(DialerIcons.Sparkle, null, tint = colors.accent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.response_suggestions), style = DialerTheme.typography.footnote, color = colors.accent)
+                }
+                Spacer(Modifier.height(8.dp))
+                suggestions.forEach { s ->
+                    Text(
+                        s, style = DialerTheme.typography.callout, color = colors.textPrimary,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                            .background(colors.accentSoft).clickable(role = Role.Button) { onText(s) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            com.gitdailer.core.designsystem.component.PillButton(stringResource(R.string.save), onSave, Modifier.fillMaxWidth(), enabled = text.isNotBlank())
+        }
     }
 }
 

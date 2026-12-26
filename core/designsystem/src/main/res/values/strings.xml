@@ -4,4 +4,6 @@
     <string name="ds_call">Call</string>
     <string name="ds_on">On</string>
     <string name="ds_off">Off</string>
+    <string name="ds_done">Done</string>
+    <string name="ds_about">About %1$s</string>
 </resources>

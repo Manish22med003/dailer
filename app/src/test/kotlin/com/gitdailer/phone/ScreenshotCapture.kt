@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -109,6 +110,27 @@ open class ScreenshotCapture {
         }
     }
 
+    /** 26 Dec 2026 improvements: Recents menu, quick response editor, scam shield page, calls from other apps. */
+    @Test fun captureImprovements() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_CALL_LOG, android.Manifest.permission.READ_CONTACTS)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            skipOnboarding()
+            compose.onNodeWithContentDescription("Recents").performClick(); compose.waitForIdle()
+            compose.dismissAppCallsAsk(); compose.onNodeWithContentDescription("More options").performClick(); compose.waitForIdle(); save("20-recents-menu")
+            compose.onNodeWithText("Settings").performClick(); compose.waitForIdle()
+            compose.onNodeWithText("Quick responses").performScrollTo().performClick(); compose.waitForIdle(); save("21-quick-responses")
+            compose.onAllNodesWithContentDescription("Edit response")[0].performClick(); compose.waitForIdle(); save("22-response-editor")
+            it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
+            it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
+            compose.onNodeWithText("Scam shield & family").performScrollTo().performClick(); compose.waitForIdle(); save("23-safety")
+            it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
+            compose.onNodeWithText("Recents: calls from other apps").performScrollTo().performClick(); compose.waitForIdle(); save("24-app-calls")
+            it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
+            compose.onNodeWithText("Account").performScrollTo().performClick(); compose.waitForIdle(); save("25-account")
+        }
+    }
+
     /** Seeds the private statistics archive with sample calls and renders the dashboard. */
     @Test fun captureStats() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
@@ -131,7 +153,7 @@ open class ScreenshotCapture {
         ActivityScenario.launch(MainActivity::class.java).use {
             skipOnboarding()
             compose.onNodeWithContentDescription("Recents").performClick(); compose.waitForIdle()
-            run { compose.dismissAppCallsAsk(); compose.onNodeWithContentDescription("More options").performClick(); compose.waitForIdle(); compose.onNodeWithText("Call statistics").performClick() }
+            run { compose.dismissAppCallsAsk(); compose.onNodeWithContentDescription("Insights").performClick(); compose.waitForIdle(); compose.onNodeWithText("Statistics").performClick() }
             compose.waitUntil(5_000) { compose.onAllNodesWithText("Talk time").fetchSemanticsNodes().isNotEmpty() }
             compose.waitForIdle(); save("7-stats-week")
             compose.onNodeWithText("Month").performClick(); compose.waitForIdle(); save("8-stats-month")

@@ -39,6 +39,8 @@ data class InsightsUiState(
     val people: List<Triple<InsightPerson, SmartInsights.Person, SmartInsights.Tag?>> = emptyList(),
     val weekly: SmartInsights.Weekly? = null,
     val quiet: SmartInsights.QuietSuggestion? = null,
+    /** Name → next birthday or anniversary from PocketCal / Daysie (empty when it is not installed). */
+    val occasions: Map<String, com.gitdailer.data.local.PocketCalContract.Occasion> = emptyMap(),
 )
 
 @HiltViewModel
@@ -50,6 +52,7 @@ class InsightsViewModel @Inject constructor(
     private val ai: OnDeviceAi,
     reminders: RemindersRepository,
     private val settings: com.gitdailer.data.preferences.SettingsRepository,
+    private val pocketCal: com.gitdailer.data.local.PocketCalReader,
 ) : ViewModel() {
     private val _state = MutableStateFlow(InsightsUiState())
     val state: StateFlow<InsightsUiState> = _state
@@ -57,6 +60,14 @@ class InsightsViewModel @Inject constructor(
     /** Promises you made: open call-back reminders, soonest first. */
     val promises: StateFlow<List<Reminder>> = reminders.pending.map { l -> l.filter { !it.done }.sortedBy { it.dueAt }.take(5) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Quiet hours as they are set now: the suggestion card shows "On" once they match. */
+    val quietOn: StateFlow<Boolean> = settings.protection.map { it.quietHoursEnabled }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** The card's button: switches quiet hours on for the suggested hours. */
+    fun turnOnQuiet(q: SmartInsights.QuietSuggestion) = viewModelScope.launch {
+        settings.updateProtection { it.copy(quietHoursEnabled = true, quietHoursStart = q.startHour * 60, quietHoursEnd = q.endHour * 60) }
+    }
 
     init { refresh() }
 
@@ -87,6 +98,13 @@ class InsightsViewModel @Inject constructor(
             )
         }
         _state.value = s
+        // Daysie / PocketCal: birthdays and anniversaries of the people listed, when that app is installed.
+        launch {
+            val found = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { com.gitdailer.data.local.PocketCalContract.matchOccasions(s.people.map { it.first.name }, pocketCal.occasions(31)) }.getOrDefault(emptyMap())
+            }
+            if (found.isNotEmpty()) _state.update { it.copy(occasions = found) }
+        }
         // The optional AI rewords the headline; the plain one stays if it is off, slow or odd.
         if (runCatching { ai.refresh().active != null }.getOrDefault(false)) {
             _state.update { it.copy(aiWorking = true) }

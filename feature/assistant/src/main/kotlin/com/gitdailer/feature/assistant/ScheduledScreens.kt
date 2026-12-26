@@ -168,7 +168,7 @@ fun ScheduledCallsScreen(onBack: () -> Unit, onNew: () -> Unit, onEdit: (Long) -
                 PillButton(stringResource(R.string.sched_refresh), { vm.refresh() }, style = PillStyle.Soft)
             }
         }
-        item { GroupedSection { SettingsNavRow(stringResource(R.string.wish_title), onWishes, DialerIcons.Cake, Color(0xFFFF2D55), subtitle = stringResource(R.string.wish_nav_sub)) } }
+        item { GroupedSection { SettingsNavRow(stringResource(R.string.wish_title), onWishes, DialerIcons.Cake, Color(0xFFFF2D55), info = stringResource(R.string.wish_nav_sub)) } }
         if (all.isEmpty()) item {
             Text(stringResource(R.string.sched_empty), style = DialerTheme.typography.body, color = DialerTheme.colors.textSecondary,
                 modifier = Modifier.fillMaxWidth().padding(24.dp), textAlign = TextAlign.Center)
@@ -369,7 +369,7 @@ fun ScheduleCallScreen(onBack: () -> Unit, vm: ScheduleCallViewModel = hiltViewM
             GroupedSection {
                 SettingsNavRow(formatWhen(at), {
                     pickDateTime(context, at) { picked -> if (picked <= System.currentTimeMillis() || !ScheduleLogic.inHours(picked)) problem = R.string.sched_bad_time else at = picked }
-                }, DialerIcons.Calendar, Color(0xFFFF9500), subtitle = stringResource(R.string.sched_hours_note))
+                }, DialerIcons.Calendar, Color(0xFFFF9500), info = stringResource(R.string.sched_hours_note))
             }
         }
         item { SectionHeader(stringResource(R.string.assistant_purpose)) }
@@ -469,7 +469,7 @@ fun WishesScreen(onBack: () -> Unit, vm: WishesViewModel = hiltViewModel()) {
         }
         item {
             GroupedSection {
-                SettingsToggleRow(stringResource(R.string.wish_suggest), s.suggest, { vm.save(s.copy(suggest = it)) }, subtitle = stringResource(R.string.wish_suggest_sub))
+                SettingsToggleRow(stringResource(R.string.wish_suggest), s.suggest, { vm.save(s.copy(suggest = it)) }, info = stringResource(R.string.wish_suggest_sub))
                 RowSeparator(inset = 16.dp)
                 SettingsToggleRow(stringResource(R.string.wish_birthdays), s.birthdays, { vm.save(s.copy(birthdays = it)) })
                 RowSeparator(inset = 16.dp)

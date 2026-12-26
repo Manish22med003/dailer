@@ -68,6 +68,9 @@ class OnDeviceAi @Inject constructor(
         }
     }
 
+    /** What the user chose with the AI switch; null while they have never touched it. */
+    fun userChoice(): Boolean? = if (prefs.contains(KEY_ENABLED)) prefs.getBoolean(KEY_ENABLED, false) else null
+
     suspend fun setEnabled(on: Boolean) {
         prefs.edit().putBoolean(KEY_ENABLED, on).apply()
         if (!on) local.release()

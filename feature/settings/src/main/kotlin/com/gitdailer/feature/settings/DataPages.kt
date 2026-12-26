@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Spacer
@@ -70,16 +74,33 @@ internal fun DuplicatesPage(onBack: () -> Unit) {
             else -> true
         }
     }
-    val sure = open.filter { vm.isSure(it) }
     val toast: (Boolean) -> Unit = { ok -> Toast.makeText(context, if (ok) R.string.link_done else R.string.link_failed, Toast.LENGTH_SHORT).show() }
 
-    SettingsPageFrame(stringResource(R.string.duplicates), onBack) {
+    // Owner, 26 Dec 2026: no paragraphs. One coloured reason per card, everything at once from the top,
+    // and the explanation behind the info icon.
+    var about by rememberSaveable { mutableStateOf(false) }
+    var confirmAll by rememberSaveable { mutableStateOf(false) }
+    if (about) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { about = false }, title = { Text(stringResource(R.string.duplicates)) },
+        text = { Text(stringResource(R.string.duplicates_sub)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { about = false }) { Text(stringResource(R.string.done)) } },
+    )
+    if (confirmAll) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmAll = false },
+        title = { Text(pluralStringResource(R.plurals.dup_link_everything, visible.size, visible.size)) },
+        text = { Text(stringResource(R.string.duplicates_sub)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmAll = false; vm.mergeAll(visible, toast) }) { Text(stringResource(R.string.dup_link_all_yes)) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmAll = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+    SettingsPageFrame(stringResource(R.string.duplicates), onBack, actions = {
+        com.gitdailer.core.designsystem.component.BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.dup_about), { about = true })
+    }) {
         when {
             !s.hasPermission -> item {
                 PermissionPrompt(DialerIcons.Contacts, stringResource(R.string.duplicates), stringResource(R.string.duplicates_permission), stringResource(R.string.allow), askContacts)
             }
             s.loading -> item { CircularProgressIndicator(Modifier.padding(32.dp)) }
-            open.isEmpty() -> item { EmptyState(DialerIcons.Contacts, stringResource(R.string.duplicates_none), stringResource(R.string.duplicates_sub)) }
+            open.isEmpty() -> item { EmptyState(DialerIcons.Contacts, stringResource(R.string.duplicates_none), "") }
             else -> {
                 item {
                     SegmentedControl(
@@ -87,41 +108,44 @@ internal fun DuplicatesPage(onBack: () -> Unit) {
                         filter, { filter = it }, Modifier.padding(top = 4.dp, bottom = 8.dp),
                     )
                 }
-                if (sure.size > 1) item {
-                    PillButton(
-                        pluralStringResource(R.plurals.dup_link_all, sure.size, sure.size),
-                        { vm.mergeAll(sure, toast) },
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
+                if (visible.isNotEmpty()) item {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton(stringResource(R.string.dup_ignore_all), { vm.dismissAll(visible) }, Modifier.weight(1f), style = PillStyle.Soft)
+                        PillButton(stringResource(R.string.dup_link_all_count, visible.size), { confirmAll = true }, Modifier.weight(1f))
+                    }
                 }
                 if (visible.isEmpty()) item { EmptyState(DialerIcons.Contacts, stringResource(R.string.duplicates_none), stringResource(R.string.dup_filter_empty)) }
                 items(visible, key = { vm.keyOf(it) }) { g ->
-                    SectionHeader(stringResource(when (g.reason) {
-                        DuplicateGroup.Reason.NAME_AND_NUMBER -> R.string.reason_name_and_number
-                        DuplicateGroup.Reason.SAME_NUMBER -> R.string.reason_same_number
-                        DuplicateGroup.Reason.SAME_NAME -> R.string.reason_same_name
-                        DuplicateGroup.Reason.SIMILAR_NAME -> R.string.reason_similar_name
-                    }))
-                    // The reason in plain words, so the choice is easy: who, what they share, how sure.
-                    val names = g.contacts.map { it.displayName }.distinct()
-                    val who = if (names.size == 1) stringResource(R.string.dup_plain_copies, g.contacts.size, names[0]) else names.take(3).joinToString(" · ")
-                    Text(
-                        when (g.reason) {
-                            DuplicateGroup.Reason.NAME_AND_NUMBER -> stringResource(R.string.dup_plain_name_number, who, g.sharedNumber.orEmpty())
-                            DuplicateGroup.Reason.SAME_NUMBER -> stringResource(R.string.dup_plain_number, who, g.sharedNumber.orEmpty())
-                            DuplicateGroup.Reason.SAME_NAME -> stringResource(R.string.dup_plain_name, who)
-                            DuplicateGroup.Reason.SIMILAR_NAME -> stringResource(R.string.dup_plain_similar, who)
-                        } + " " + stringResource(R.string.dup_plain_sure, (g.confidence * 100).toInt()),
-                        style = DialerTheme.typography.footnote, color = DialerTheme.colors.textSecondary,
-                        modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 6.dp),
-                    )
+                    val byNumber = g.reason == DuplicateGroup.Reason.NAME_AND_NUMBER || g.reason == DuplicateGroup.Reason.SAME_NUMBER
+                    // "Same name" only when the names really read the same; "Rajat" and "Rajat New" are similar.
+                    val sameWords = g.contacts.map { it.displayName.trim().lowercase() }.distinct().size == 1
+                    val label = when {
+                        g.reason == DuplicateGroup.Reason.NAME_AND_NUMBER -> R.string.reason_name_and_number
+                        g.reason == DuplicateGroup.Reason.SAME_NUMBER -> R.string.reason_same_number
+                        g.reason == DuplicateGroup.Reason.SAME_NAME && sameWords -> R.string.reason_same_name
+                        else -> R.string.reason_similar_name
+                    }
+                    val tint = if (byNumber) SettingsGreen else if (label == R.string.reason_same_name) SettingsOrange else SettingsGray
+                    Spacer(Modifier.height(12.dp))
                     GroupedSection {
+                        Row(Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(tint.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.compose.material3.Icon(if (byNumber) DialerIcons.Call else DialerIcons.Contacts, null, tint = tint, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(label), style = DialerTheme.typography.footnote, color = tint)
+                            }
+                        }
                         g.contacts.forEachIndexed { i, c ->
-                            val phone = c.phones.firstOrNull { it.number == g.sharedNumber } ?: c.primaryPhone
+                            val shared = c.phones.firstOrNull { it.number == g.sharedNumber }
+                            val shown = (listOfNotNull(shared) + c.phones).distinctBy { it.number }.take(2)
+                                .joinToString(" · ") { android.telephony.PhoneNumberUtils.formatNumber(it.number, java.util.Locale.getDefault().country) ?: it.number }
                             DialerRow(
                                 title = c.displayName,
                                 leading = { ContactAvatar(c.displayName, c.thumbnailUri, c.lookupKey, DialerTheme.dimens.avatarRow) },
-                                subtitle = phone?.let { ph -> { SubtitleText(ph.number) } },
+                                subtitle = shown.takeIf { it.isNotEmpty() }?.let { t -> { SubtitleText(t) } },
                             )
                             if (i < g.contacts.lastIndex) RowSeparator()
                         }
@@ -131,7 +155,7 @@ internal fun DuplicatesPage(onBack: () -> Unit) {
                         }
                     }
                 }
-                item { Footnote(stringResource(R.string.duplicates_sub)) }
+                item { Spacer(Modifier.height(20.dp)) }
             }
         }
     }
@@ -201,26 +225,32 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
     LaunchedEffect(consent) {
         consent?.let { runCatching { consentLauncher.launch(androidx.activity.result.IntentSenderRequest.Builder(it).build()) } }
     }
+    // Drive connects by itself while "Back up with Google" is on: silently when already allowed.
+    var triedConnect by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(googleOn) {
+        if (googleOn && !cloudConnected && !triedConnect && vm.cloud != null) { triedConnect = true; (context as? android.app.Activity)?.let { vm.connectCloud(it) } }
+    }
     fun ago(t: Long?) = t?.let { DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString() }
 
     SettingsPageFrame(stringResource(R.string.backup), onBack) {
         item { SectionHeader(stringResource(R.string.backup_google_header)) }
         item {
             GroupedSection {
-                SettingsToggleRow(stringResource(R.string.backup_google), googleOn, { vm.setGoogle(it, appVersion) },
-                    icon = Icons.Rounded.CloudUpload, iconTint = SettingsBlue,
-                    subtitle = if (googleOn) ago(vm.googleLastAt())?.let { stringResource(R.string.backup_google_ready, it) } else null)
+                SettingsToggleRow(stringResource(R.string.backup_google), googleOn, { on ->
+                    vm.setGoogle(on, appVersion)
+                    if (on && !cloudConnected) (context as? android.app.Activity)?.let { vm.connectCloud(it) }
+                }, icon = Icons.Rounded.CloudUpload, iconTint = SettingsBlue,
+                    info = listOfNotNull(stringResource(R.string.backup_google_foot),
+                        if (googleOn) ago(vm.googleLastAt())?.let { stringResource(R.string.backup_google_ready, it) } else null).joinToString("\n\n"))
                 val cloud = vm.cloud
-                if (cloud != null) {
+                // Owner, 26 Dec 2026: no "Connect Google Drive" row. Drive connects by itself with the switch
+                // (Google may ask once for permission); its rows appear when it is connected.
+                if (cloud != null && googleOn && cloudConnected) {
                     RowSeparator(inset = 60.dp)
-                    if (!cloudConnected) {
-                        SettingsNavRow(stringResource(R.string.backup_drive_connect, cloud.displayName), {
-                            (context as? android.app.Activity)?.let { vm.connectCloud(it) }
-                        }, Icons.Rounded.CloudUpload, SettingsGreen)
-                    } else {
+                    run {
                         SettingsNavRow(stringResource(R.string.backup_drive_now, cloud.displayName), { if (!busy) vm.cloudBackup(appVersion) },
                             Icons.Rounded.CloudUpload, SettingsGreen,
-                            subtitle = ago(cloudLast)?.let { stringResource(R.string.backup_drive_last, it) } ?: stringResource(R.string.backup_drive_none))
+                            value = ago(cloudLast))
                         RowSeparator(inset = 60.dp)
                         SettingsNavRow(stringResource(R.string.backup_drive_restore, cloud.displayName), { if (!busy) vm.cloudRestore() }, DialerIcons.Resume, SettingsGreen)
                         RowSeparator(inset = 60.dp)
@@ -229,7 +259,6 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
                 }
             }
         }
-        item { Footnote(stringResource(R.string.backup_google_foot)) }
         item { SectionHeader(stringResource(R.string.backup_file_header)) }
         item {
             GroupedSection {
@@ -238,21 +267,21 @@ internal fun BackupPage(onBack: () -> Unit, appVersion: String) {
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.backup_export), {
                     if (!busy) safeLaunch(context) { exportLauncher.launch("git-dailer-backup-${LocalDate.now()}.json") }
-                }, DialerIcons.Share, SettingsBlue)
+                }, DialerIcons.Share, SettingsBlue, info = stringResource(R.string.backup_intro))
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.backup_restore), {
                     if (!busy) safeLaunch(context) { restoreLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
                 }, DialerIcons.Resume, SettingsGreen)
             }
         }
-        item { Footnote(stringResource(R.string.backup_intro)) }
+        item { Spacer(Modifier.height(20.dp)) }
         item {
             GroupedSection {
                 SettingsNavRow(stringResource(R.string.vcard_export), {
                     if (busy) return@SettingsNavRow
                     if (vm.canReadContacts()) safeLaunch(context) { vcardLauncher.launch("contacts.vcf") } else askContacts()
                 }, DialerIcons.Contacts, SettingsTeal,
-                    subtitle = vm.vcfLastAt()?.let { stringResource(R.string.vcard_export_last, ago(it).orEmpty()) })
+                    value = vm.vcfLastAt()?.let { ago(it) })
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.move_google), { moveDialog = true }, DialerIcons.Contacts, SettingsBlue)
             }

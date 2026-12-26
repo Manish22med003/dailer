@@ -1,3 +1,40 @@
+# ▶▶ FOR THE PC SESSION: one Reminders list across Git Dailer, Kove and PocketCal/Daysie (proposal, 2026-12-26)
+
+**Owner asked (26 Dec):** "Talk to Kove and PocketCal/Daysie to integrate for reminders." The cloud session cannot
+message those sessions and has no PocketCal repository (Kove's `gccera/safetext` is attached read-only), so this is a
+proposal for the PC to relay. **Nothing is built yet on any side.** Git Dailer will build its part once the columns
+are agreed.
+
+**Goal for the user:** Git Dailer's Reminders page (today: only call-back reminders, usually empty) also shows what
+the other two apps know, and a call-back reminder made in Git Dailer shows on the PocketCal/Daysie day.
+
+**What each app has today**
+- Git Dailer: table `reminder` (`kind` CALLBACK | FOLLOW_UP, `number`, `lookupKey`, `displayName`, `note`, `dueAt` ms, `done`). Alarm and notification are ours.
+- Kove: bill reminders (`bills/BillReminders.kt`) and dates found in messages (`core.common.reminder.ReminderCandidate`, handed to the calendar by intent). No provider exposes them.
+- PocketCal: `TogetherContract` v1 (`status`, `occasions`), read-only, PocketCal → us. No reminders path.
+
+**Proposed contract (read-only providers, same trust rule as today: caller's signing certificate is checked on every call, fail closed)**
+
+1. Git Dailer adds path `reminders` to its existing provider (contract v4). Rows that are not done and due within 30 days:
+   `id`, `kind` (`callback` | `follow_up`), `due_at` (ms), `name` (nullable), `number` (nullable), `note` (nullable), `updated_at`. `notifyChange` on every insert, done or delete.
+   Readers: PocketCal/Daysie (shows them on the day) and Kove (may show "you promised to call back" in the chat with that number).
+2. Kove adds path `reminders`: bills and message dates the user accepted.
+   `id`, `kind` (`bill` | `message_date`), `due_at` (ms), `title`, `number` (nullable, the sender), `amount` (nullable, text), `updated_at`.
+3. PocketCal adds path `reminders?days=n` to `TogetherContract` (VERSION 2): the user's own reminders and tasks with a time.
+   `id`, `kind` (`reminder` | `task`), `due_at` (ms), `title`, `updated_at`.
+4. Each app only reads. Each keeps its own alarm; a reminder is never rung twice: the app that owns the row rings, the others only list it with the owner's name ("from Kove"). Tapping a foreign row opens the owning app (`deep_link` column, optional).
+
+**Questions the PC should put to the Kove and PocketCal sessions**
+- Are these columns right for you? Anything you cannot give (Kove: are bill amounts allowed to leave the app, even on the phone)?
+- Which settings switch gates it on your side? Git Dailer will reuse "Share with Kove" for Kove and add one switch for PocketCal.
+- PocketCal: is "Daysie" the same package (`com.pocketcal.app`) and the same signing certificate, or a new one to pin?
+- Data safety: everything stays on the phone (provider to provider), so no Play form change is expected. Confirm.
+
+**Git Dailer work once agreed (cloud):** provider path + tests, a reader for each app (like `PocketCalReader`), the
+Reminders page listing all three sources, HANDOFF READY note. No new permission is needed.
+
+---
+
 # ✅ READY: 1.6.0 (13), all 9 items + common_words.txt (cloud session, rebuilt 2026-12-24)
 
 Files in `release/1.6.0-13/` (unsigned). Permissions identical to 1.5.1 (12); the only manifest change is `<queries>` com.pocketcal.app. 625 tests, 0 failures; lintDebug clean. Not tried on a phone, and the ONNX file itself is not run in the JVM tests (the Python reference ran it; the Kotlin is checked against those scores).

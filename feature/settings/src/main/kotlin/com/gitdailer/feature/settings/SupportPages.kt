@@ -135,7 +135,6 @@ internal fun DiagnosticsPage(onBack: () -> Unit, appVersion: String) {
     var report by remember { mutableStateOf(vm.diagnostics()) }
     val device = "Git Dailer $appVersion · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}"
     SettingsPageFrame(stringResource(R.string.diagnostics), onBack) {
-        item { Footnote(stringResource(R.string.diagnostics_intro)) }
         item { SectionHeader(stringResource(R.string.diagnostics_device)) }
         item { Footnote(device) }
         item {
@@ -166,8 +165,17 @@ internal fun DiagnosticsPage(onBack: () -> Unit, appVersion: String) {
 }
 
 @Composable
-internal fun AboutPage(onBack: () -> Unit, appVersion: String, onLicences: () -> Unit) {
-    SettingsPageFrame(stringResource(R.string.about), onBack) {
+internal fun AboutPage(onBack: () -> Unit, appVersion: String, onLicences: () -> Unit, onDiagnostics: () -> Unit = {}) {
+    // Owner, 26 Dec 2026: no paragraphs on the page; they open from the info icon.
+    var info by rememberSaveable { mutableStateOf(false) }
+    if (info) AlertDialog(
+        onDismissRequest = { info = false }, title = { Text(stringResource(R.string.about_privacy)) },
+        text = { Text(stringResource(R.string.about_privacy_body) + "\n\n" + stringResource(R.string.about_free_forever)) },
+        confirmButton = { TextButton(onClick = { info = false }) { Text(stringResource(R.string.done)) } },
+    )
+    SettingsPageFrame(stringResource(R.string.about), onBack, actions = {
+        com.gitdailer.core.designsystem.component.BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.about_privacy), { info = true })
+    }) {
         item {
             GroupedSection {
                 DialerRow(stringResource(R.string.version), trailing = { Text(appVersion, color = DialerTheme.colors.textSecondary, style = DialerTheme.typography.callout) })
@@ -178,12 +186,10 @@ internal fun AboutPage(onBack: () -> Unit, appVersion: String, onLicences: () ->
                 SettingsNavRow(stringResource(R.string.privacy_policy), { com.gitdailer.core.common.Links.open(context, com.gitdailer.core.common.Links.PRIVACY) })
                 RowSeparator(inset = 16.dp)
                 SettingsNavRow(stringResource(R.string.delete_account_data), { com.gitdailer.core.common.Links.open(context, com.gitdailer.core.common.Links.DELETE_ACCOUNT) })
+                RowSeparator(inset = 16.dp)
+                SettingsNavRow(stringResource(R.string.diagnostics), onDiagnostics)
             }
         }
-        item { Spacer(Modifier.height(12.dp)) }
-        item { Banner(DialerIcons.ShieldOk, stringResource(R.string.about_privacy) + " — " + stringResource(R.string.about_privacy_body)) }
-        item { Spacer(Modifier.height(12.dp)) }
-        item { Banner(DialerIcons.Sparkle, stringResource(R.string.about_free_forever)) }
     }
 }
 
@@ -209,13 +215,11 @@ internal fun LicencesPage(onBack: () -> Unit) {
     val resources = LocalResources.current
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
     SettingsPageFrame(stringResource(R.string.licences), onBack) {
-        item { Footnote(stringResource(R.string.licences_intro)) }
         item {
             GroupedSection {
                 LIBRARIES.forEachIndexed { i, lib ->
                     DialerRow(
                         title = lib.name,
-                        subtitle = { SubtitleText(listOfNotNull(lib.owner, lib.licence, if (lib.adapted) stringResource(R.string.licence_modified) else null).joinToString(" · ")) },
                         onClick = { open = i },
                         onClickLabel = stringResource(R.string.licence_view),
                     )
@@ -231,7 +235,8 @@ internal fun LicencesPage(onBack: () -> Unit) {
             onDismissRequest = { open = null },
             title = { Text(lib.name) },
             text = {
-                Text(text, Modifier.verticalScroll(rememberScrollState()), style = DialerTheme.typography.caption.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp))
+                // The author, the licence and "adapted" moved here from the list (the page shows names only).
+                Text(listOfNotNull(lib.owner, lib.licence, if (lib.adapted) stringResource(R.string.licence_modified) else null).joinToString(" · ") + "\n\n" + text, Modifier.verticalScroll(rememberScrollState()), style = DialerTheme.typography.caption.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp))
             },
             confirmButton = { TextButton(onClick = { open = null }) { Text(stringResource(R.string.done)) } },
         )

@@ -26,7 +26,23 @@ class ReplyBank(val entries: List<Entry>) {
             ?: candidates.firstOrNull { it.gender == "neutral" || it.gender == "any" })?.text
     }
 
+    /**
+     * Ready-made messages offered while editing a quick response: one per everyday situation (busy, text me,
+     * driving, …) in the user's reply language and wording, leaving out what is [saved] already and anything
+     * that needs a time filled in or is about a call already missed.
+     */
+    fun editorSuggestions(lang: ReplyLanguage, gender: ReplyGender, saved: Collection<String>): List<String> {
+        val have = saved.map { it.trim().lowercase() }.toSet()
+        return EDITOR_KINDS.flatMap { kind -> listOf(1, 2).mapNotNull { v -> text(kind, v, lang, gender) }.filter { it.trim().lowercase() !in have }.take(1) }
+            .ifEmpty { if (lang == ReplyLanguage.ENGLISH) emptyList() else editorSuggestions(ReplyLanguage.ENGLISH, gender, saved) }
+    }
+
     companion object {
+        /** Situations a decline message is for, most used first. */
+        val EDITOR_KINDS = listOf(
+            SmartReply.Kind.GENERIC, SmartReply.Kind.TEXT_ME, SmartReply.Kind.DRIVING, SmartReply.Kind.WARM,
+            SmartReply.Kind.LATE, SmartReply.Kind.TRAVEL, SmartReply.Kind.CLASS, SmartReply.Kind.PRAYER,
+        )
         val EMPTY = ReplyBank(emptyList())
         const val ASSET = "reply_bank.json"
 

@@ -1,0 +1,10 @@
+declare const process: any;
+import { parseDiag } from "../src/diag";
+const assert = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } };
+assert(parseDiag(null) === null && parseDiag({}) === null && parseDiag({ app: "1.7.0", lines: [] }) === null, "not a report");
+const r = parseDiag({ app: "1.7.0", android: 34, device: "OnePlus MT2111", lines: ["1 FATAL boom", "2 E call +91 98765 43210", 7] })!;
+assert(r.app === "1.7.0" && r.android === 34 && r.device === "OnePlus MT2111", "fields");
+assert(r.report.split("\n").length === 2 && !r.report.includes("98765"), "numbers removed, non-text dropped");
+const big = parseDiag({ app: "x".repeat(99), lines: Array.from({ length: 500 }, () => "y".repeat(2000)) })!;
+assert(big.app.length === 20 && big.report.split("\n").length === 60 && big.report.length <= 60 * 401, "capped");
+console.log("diag tests OK");

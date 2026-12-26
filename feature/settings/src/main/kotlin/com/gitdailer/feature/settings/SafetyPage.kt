@@ -75,13 +75,13 @@ internal fun SafetyPage(onBack: () -> Unit) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.safety_scam_shield), s.scamShield, { on -> if (on) gated { vm.update { it.copy(scamShield = true) } } else vm.update { it.copy(scamShield = false) } },
-                    icon = DialerIcons.Shield, iconTint = SettingsRed, subtitle = stringResource(R.string.safety_scam_shield_sub) + " " + proLine)
+                    icon = DialerIcons.Shield, iconTint = SettingsRed, info = stringResource(R.string.safety_scam_shield_sub) + " " + proLine)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.safety_shared_download), s.sharedSpamDownload, { on -> vm.update { it.copy(sharedSpamDownload = on) } },
-                    icon = DialerIcons.Warning, iconTint = SettingsOrange, subtitle = stringResource(R.string.safety_shared_download_sub))
+                    icon = DialerIcons.Warning, iconTint = SettingsOrange, info = stringResource(R.string.safety_shared_download_sub))
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.safety_share_spam), s.shareSpam, { on -> if (on) consent = "spam" else vm.update { it.copy(shareSpam = false) } },
-                    icon = DialerIcons.Shield, iconTint = SettingsBlue, subtitle = stringResource(R.string.safety_share_spam_sub))
+                    icon = DialerIcons.Shield, iconTint = SettingsBlue, info = stringResource(R.string.safety_share_spam_sub))
                 RowSeparator(inset = 60.dp)
                 // Kove contract v3. No line under the row: what it does is explained in the dialog when switching it off.
                 SettingsToggleRow(stringResource(R.string.safety_kove_share), s.shareWithKove, { on -> if (on) vm.update { it.copy(shareWithKove = true) } else koveOff = true },
@@ -92,10 +92,10 @@ internal fun SafetyPage(onBack: () -> Unit) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.safety_why_card), s.whyCard, { on -> if (on) gated { vm.update { it.copy(whyCard = true) } } else vm.update { it.copy(whyCard = false) } },
-                    icon = DialerIcons.Info, iconTint = SettingsIndigo, subtitle = stringResource(R.string.safety_why_card_sub) + " " + proLine)
+                    icon = DialerIcons.Info, iconTint = SettingsIndigo, info = stringResource(R.string.safety_why_card_sub) + " " + proLine)
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.safety_busy_replies), s.busyReplies, { on -> if (on) gated { vm.update { it.copy(busyReplies = true) } } else vm.update { it.copy(busyReplies = false) } },
-                    icon = DialerIcons.Message, iconTint = SettingsBlue, subtitle = stringResource(R.string.safety_busy_replies_sub) + " " + proLine)
+                    icon = DialerIcons.Message, iconTint = SettingsBlue, info = stringResource(R.string.safety_busy_replies_sub) + " " + proLine)
             }
         }
         // Smart replies: the user picks the language and how they sound in Hindi; never guessed. Not Pro-gated.
@@ -118,10 +118,10 @@ internal fun SafetyPage(onBack: () -> Unit) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.safety_auto_driving), s.autoDriving, { on -> vm.update { it.copy(autoDriving = on) } },
-                    icon = DialerIcons.Location, iconTint = SettingsBlue, subtitle = stringResource(R.string.safety_auto_driving_sub))
+                    icon = DialerIcons.Location, iconTint = SettingsBlue, info = stringResource(R.string.safety_auto_driving_sub))
                 RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.safety_auto_sleeping), s.autoSleeping, { on -> vm.update { it.copy(autoSleeping = on) } },
-                    icon = DialerIcons.Bell, iconTint = SettingsPurple, subtitle = stringResource(R.string.safety_auto_sleeping_sub))
+                    icon = DialerIcons.Bell, iconTint = SettingsPurple, info = stringResource(R.string.safety_auto_sleeping_sub))
                 if (s.autoSleeping) {
                     RowSeparator(inset = 16.dp)
                     SettingsNavRow(stringResource(R.string.safety_sleep_from), { timeFor = 0 }, value = minuteLabel(s.sleepStart))
@@ -134,18 +134,18 @@ internal fun SafetyPage(onBack: () -> Unit) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.safety_family_mode), s.familyMode, { on -> if (on) gated { vm.setFamilyMode(true) } else vm.setFamilyMode(false) },
-                    icon = DialerIcons.Contacts, iconTint = SettingsGreen, subtitle = stringResource(R.string.safety_family_mode_sub) + " " + proLine)
+                    icon = DialerIcons.Contacts, iconTint = SettingsGreen, info = stringResource(R.string.safety_family_mode_sub) + " " + proLine)
                 if (s.familyMode) {
                     RowSeparator(inset = 16.dp)
                     SettingsToggleRow(stringResource(R.string.safety_family_to_assistant), s.familyUnknown == FamilyUnknown.ASSISTANT,
                         { on -> vm.update { it.copy(familyUnknown = if (on) FamilyUnknown.ASSISTANT else FamilyUnknown.SILENCE) } },
-                        subtitle = stringResource(R.string.safety_family_to_assistant_sub))
+                        info = stringResource(R.string.safety_family_to_assistant_sub))
                     RowSeparator(inset = 16.dp)
                     SettingsNavRow(stringResource(R.string.safety_family_contact), { familyEdit = true },
                         value = s.familyContactName.ifBlank { s.familyContactNumber }.ifBlank { stringResource(R.string.safety_family_contact_none) })
                     RowSeparator(inset = 16.dp)
                     SettingsToggleRow(stringResource(R.string.safety_family_alert), s.familyScamAlert, { on -> vm.update { it.copy(familyScamAlert = on) } },
-                        subtitle = stringResource(R.string.safety_family_alert_sub))
+                        info = stringResource(R.string.safety_family_alert_sub))
                 }
             }
         }
@@ -153,7 +153,7 @@ internal fun SafetyPage(onBack: () -> Unit) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.safety_web_sync), s.webSync, { on -> if (on) consent = "web" else vm.update { it.copy(webSync = false) } },
-                    icon = DialerIcons.Globe, iconTint = SettingsTeal, subtitle = stringResource(R.string.safety_web_sync_sub))
+                    icon = DialerIcons.Globe, iconTint = SettingsTeal, info = stringResource(R.string.safety_web_sync_sub))
             }
         }
         item { Spacer(Modifier.height(12.dp)) }

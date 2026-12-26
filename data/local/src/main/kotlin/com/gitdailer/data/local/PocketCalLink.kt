@@ -63,6 +63,16 @@ object PocketCalContract {
 
     fun days(n: Int): Int = n.coerceIn(1, MAX_DAYS)
 
+    /**
+     * Insights → Relationships: the next birthday or anniversary PocketCal / Daysie knows for each of [names].
+     * A match is the same name, ignoring case and extra spaces; nothing is guessed from a first name alone.
+     */
+    fun matchOccasions(names: Collection<String>, occasions: List<Occasion>): Map<String, Occasion> {
+        fun norm(s: String) = s.trim().lowercase().split(Regex("\\s+")).joinToString(" ")
+        val soonest = occasions.sortedBy { it.date }.groupBy { norm(it.name) }.mapValues { it.value.first() }
+        return names.mapNotNull { n -> soonest[norm(n)]?.let { n to it } }.toMap()
+    }
+
     fun version(values: Map<String, Any?>): Int? = int(values[COL_VERSION])
 
     /** The `status` row; null when the state is missing or unknown to this contract version. */

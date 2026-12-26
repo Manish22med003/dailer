@@ -50,6 +50,7 @@ class SettingsViewModel @Inject constructor(
     private val quickResponses: QuickResponsesRepository,
     private val notes: NotesRepository,
     private val speedDialRepo: com.gitdailer.data.local.SpeedDialRepository,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
 ) : ViewModel() {
     val speedDial = speedDialRepo.entries
     /** Settings → Support → Setup guide: the app shows the first-run guided setup again. */
@@ -59,6 +60,10 @@ class SettingsViewModel @Inject constructor(
     val behaviour = settings.behaviour.stateIn(this, BehaviourSettings())
     val protection = settings.protection.stateIn(this, ProtectionSettings())
     val responses = quickResponses.responses.stateIn(this, emptyList<QuickResponse>())
+    /** Ready-made messages for the quick response editor, in the user's reply language, minus the saved ones. */
+    val responseSuggestions = kotlinx.coroutines.flow.combine(settings.smart, quickResponses.responses) { s, saved ->
+        com.gitdailer.data.local.replies.ReplyBank.load(appContext.assets).editorSuggestions(s.replyLanguage, s.replyGender, saved.map { it.text })
+    }.flowOn(kotlinx.coroutines.Dispatchers.IO).stateIn(this, emptyList<String>())
     val noteCount = notes.count.stateIn(this, 0)
 
     private val _roleHeld = MutableStateFlow(role.isHeld())
@@ -136,6 +141,7 @@ class DuplicatesViewModel @Inject constructor(private val contacts: ContactsRepo
 
     fun keyOf(g: DuplicateGroup) = g.contacts.map { it.id }.sorted().joinToString(",")
     fun dismiss(g: DuplicateGroup) { _dismissed.value = _dismissed.value + keyOf(g) }
+    fun dismissAll(groups: List<DuplicateGroup>) { _dismissed.value = _dismissed.value + groups.map(::keyOf) }
 
     /** Links all raw contacts in the group into one aggregate (the platform's "join"). Reversible via split. */
     fun merge(g: DuplicateGroup, onResult: (Boolean) -> Unit) = viewModelScope.launch {
