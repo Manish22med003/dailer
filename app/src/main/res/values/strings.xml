@@ -54,7 +54,7 @@
     <string name="ob_perm_calllog">Call history: Recents and statistics</string>
     <string name="ob_perm_notifications">Notifications: missed calls and reminders</string>
     <string name="ob_appcalls_title">Calls from other apps</string>
-    <string name="ob_appcalls_body">See WhatsApp, Teams, Meet, Signal and Telegram calls in Recents too. Git Dailer looks only at those apps\' call notifications; nothing leaves your phone. On the next screen, turn on Git Dailer, then come back.</string>
+    <string name="ob_appcalls_body">See WhatsApp, Teams, Meet, Signal, Telegram and Zoom calls in Recents too. Git Dailer looks only at those apps\' call notifications; nothing leaves your phone. On the next screen, turn on Git Dailer, then come back.</string>
     <string name="ob_appcalls_done">On. Calls from WhatsApp, Teams and the others will show in Recents.</string>
     <string name="ob_appcalls_action">Turn on</string>
     <string name="ob_signin_title">Sign in with Google</string>
@@ -83,7 +83,7 @@
     <string name="widget_next_overdue">Haven’t talked in %1$d days</string>
     <string name="widget_next_best">Usually free around now</string>
     <string name="app_calls_ask_title">See WhatsApp and Teams calls in Recents?</string>
-    <string name="app_calls_ask_body">One list for every call: WhatsApp, WhatsApp Business, Teams, Google Meet, Signal and Telegram calls can show up next to your phone calls.</string>
+    <string name="app_calls_ask_body">One list for every call: WhatsApp, WhatsApp Business, Teams, Google Meet, Signal, Telegram and Zoom calls can show up next to your phone calls.</string>
     <string name="app_calls_ask_point1">Reads only those apps\' call notifications: who called and when.</string>
     <string name="app_calls_ask_point2">Message text is never read or kept. Nothing leaves your phone.</string>
     <string name="app_calls_ask_point3">Android asks you to turn on Notification access for Git Dailer. You can turn it off any time.</string>

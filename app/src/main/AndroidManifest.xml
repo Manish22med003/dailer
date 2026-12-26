@@ -26,6 +26,7 @@
         <package android:name="com.google.android.apps.tachyon" />
         <package android:name="org.thoughtcrime.securesms" />
         <package android:name="org.telegram.messenger" />
+        <package android:name="us.zoom.videomeetings" />
         <!-- WhatsApp / WhatsApp Business: "Message on WhatsApp" for numbers that aren't contacts. -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />

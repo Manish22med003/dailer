@@ -21,6 +21,7 @@ object AppCallDetector {
         "com.google.android.apps.tachyon" to "Google Meet",
         "org.thoughtcrime.securesms" to "Signal",
         "org.telegram.messenger" to "Telegram",
+        "us.zoom.videomeetings" to "Zoom", // owner, 26 Dec 2026
     )
 
     private val MISSED = Regex("""missed\s+(voice\s+|video\s+|audio\s+|group\s+)?call|मिस्ड\s*कॉल|छूटी\s*हुई\s*कॉल""", RegexOption.IGNORE_CASE)

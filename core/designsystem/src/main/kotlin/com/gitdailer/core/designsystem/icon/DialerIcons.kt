@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 /** All icons are centralised here so the visual language stays consistent. */
 object DialerIcons {
     val Back: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack
+    val SignOut: ImageVector = Icons.AutoMirrored.Rounded.Logout
     val Chevron: ImageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight
     val Call: ImageVector = Icons.Rounded.Call
     val CallEnd: ImageVector = Icons.Rounded.CallEnd

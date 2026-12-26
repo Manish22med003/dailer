@@ -81,7 +81,13 @@ data class RecentsUiState(
     val canShowMore: Boolean = false,
     val canBlock: Boolean = false,
     val blockedNumbers: Set<String> = emptySet(),
+    /** Saved contacts show their number under the name too (Settings, or the Recents menu). */
+    val showNumbers: Boolean = false,
 )
+
+/** A saved contact's second line: "Mobile", or "98765 43210 · Mobile" when numbers are shown. */
+internal fun contactSubtitle(label: String, number: String, showNumber: Boolean): String =
+    if (showNumber && number.isNotBlank()) "$number · $label" else label
 
 @HiltViewModel
 class RecentsViewModel @Inject constructor(
@@ -120,7 +126,7 @@ class RecentsViewModel @Inject constructor(
         contactList.forEach { c -> c.phones.forEach { p -> byKey.putIfAbsent(key(p.normalizedNumber ?: p.number), c) } }
         val groups = if (behaviour.groupCallLog) CallLogGrouper.group(log, ZoneId.systemDefault()) else log.map { CallGroup(listOf(it)) }
         val multiSim = accounts.size > 1
-        val phoneRows = groups.map { g -> row(g, byKey, accounts, multiSim, region) }
+        val phoneRows = groups.map { g -> row(g, byKey, accounts, multiSim, region, behaviour.recentsShowNumbers) }
         // Calls from other apps join the list by time (only those not switched off, and within the loaded window).
         val oldest = if (log.size >= limit.value) log.minOfOrNull { it.date } ?: 0L else 0L
         val byName = contactList.associateBy { it.displayName.lowercase() }
@@ -151,6 +157,7 @@ class RecentsViewModel @Inject constructor(
             canShowMore = log.size >= limit.value,
             canBlock = blocked.canBlock(),
             blockedNumbers = blockedList.map { key(it.e164 ?: it.number) }.toSet(),
+            showNumbers = behaviour.recentsShowNumbers,
         )
     }.flowOn(default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecentsUiState())
 
@@ -169,7 +176,7 @@ class RecentsViewModel @Inject constructor(
         return result
     }
 
-    private fun row(g: CallGroup, byKey: Map<String, ContactSummary>, accounts: List<SimAccount>, multiSim: Boolean, region: String): RecentRow {
+    private fun row(g: CallGroup, byKey: Map<String, ContactSummary>, accounts: List<SimAccount>, multiSim: Boolean, region: String, showNumbers: Boolean): RecentRow {
         val e = g.latest
         val contact = if (e.isPrivate) null else byKey[key(e.normalizedNumber ?: e.number)]
         val title = Formatters.entryTitle(context, e, contact?.displayName) { numbers.format(it, region) }
@@ -178,14 +185,14 @@ class RecentsViewModel @Inject constructor(
         }
         val subtitle = when {
             e.isPrivate -> Formatters.typeLabel(context, e.type)
-            label != null -> label
+            label != null -> contactSubtitle(label, numbers.format(e.number, region), showNumbers)
             contact == null && com.gitdailer.core.phonenumber.IndiaCallerSeries.classify(e.number) != null ->
                 context.getString(
                     if (com.gitdailer.core.phonenumber.IndiaCallerSeries.classify(e.number) == com.gitdailer.core.phonenumber.IndiaCallerSeries.Kind.TELEMARKETING) R.string.series_telemarketing_short
                     else R.string.series_service_short,
                 )
             contact == null -> e.geocodedLocation?.takeIf { it.isNotBlank() } ?: numbers.describeLocation(e.number, region) ?: Formatters.typeLabel(context, e.type)
-            else -> Formatters.typeLabel(context, e.type)
+            else -> contactSubtitle(Formatters.typeLabel(context, e.type), numbers.format(e.number, region), showNumbers)
         }
         val sim = if (multiSim) accounts.firstOrNull { it.key == e.simKey } else null
         return RecentRow(
@@ -251,6 +258,7 @@ class RecentsViewModel @Inject constructor(
 
     fun refreshPermission() { permission.value = callLog.hasReadPermission() }
     fun setFilter(f: RecentFilter) { filter.value = f }
+    fun setShowNumbers(show: Boolean) = viewModelScope.launch { settings.updateBehaviour { it.copy(recentsShowNumbers = show) } }
     /**
      * What the search box shows. Held as Compose state and updated on the main thread right away: feeding
      * the box from [state] (filtered on a background thread) made keyboards lose typed letters.

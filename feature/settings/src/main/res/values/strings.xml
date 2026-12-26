@@ -253,6 +253,7 @@
     <string name="ai_heads_remove_yes">Remove</string>
     <string name="full_screen_photos">Full-screen contact photos</string>
     <string name="show_saved_numbers">Show number for saved contacts</string>
+    <string name="recents_show_numbers">Show numbers in Recents</string>
     <string name="repeat_callers">Repeated calls ring</string>
     <string name="speed_dial">Speed dial</string>
     <string name="speed_dial_empty">Hold 2–9 on the keypad to set one up.</string>
@@ -401,7 +402,7 @@
     <string name="app_calls_nav">Recents: calls from other apps</string>
     <string name="app_calls_title">Calls from other apps</string>
     <string name="app_calls_master">Show calls from other apps</string>
-    <string name="app_calls_master_sub">WhatsApp, Teams, Meet, Signal and Telegram calls in Recents</string>
+    <string name="app_calls_about">About calls from other apps</string>
     <string name="app_calls_access">Notification access</string>
     <string name="app_calls_access_on">On</string>
     <string name="app_calls_access_off">Off · tap to turn on</string>

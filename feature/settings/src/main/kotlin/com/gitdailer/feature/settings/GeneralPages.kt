@@ -230,6 +230,9 @@ internal fun CallingPage(onBack: () -> Unit) {
                 SettingsToggleRow(stringResource(R.string.show_saved_numbers), b.showSavedNumbers, { v -> vm.behaviour { it.copy(showSavedNumbers = v) } },
                     icon = DialerIcons.Keypad, iconTint = SettingsBlue)
                 RowSeparator(inset = 60.dp)
+                SettingsToggleRow(stringResource(R.string.recents_show_numbers), b.recentsShowNumbers, { v -> vm.behaviour { it.copy(recentsShowNumbers = v) } },
+                    icon = DialerIcons.Recents, iconTint = SettingsGreen)
+                RowSeparator(inset = 60.dp)
                 SettingsToggleRow(stringResource(R.string.remember_last_sim), b.rememberLastSim, { v -> vm.behaviour { it.copy(rememberLastSim = v) } },
                     icon = DialerIcons.Sim, iconTint = SettingsGreen)
                 RowSeparator(inset = 60.dp)

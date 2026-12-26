@@ -57,6 +57,8 @@ data class BehaviourSettings(
     val afterCallNotes: Boolean = true,
     /** Show the phone number under a saved contact's name on the calling screen (a contact's calling card can override). */
     val showSavedNumbers: Boolean = true,
+    /** Recents: show the phone number under a saved contact's name too (off: the name and "Mobile" only). */
+    val recentsShowNumbers: Boolean = false,
     /** Fill the calling screen with a contact's photo when it is sharp enough. */
     val fullScreenPhotos: Boolean = true,
     /** Include settings, rules, notes and reminders in the phone's Google (Android) backup, end-to-end encrypted. */

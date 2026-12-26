@@ -69,11 +69,21 @@ internal fun AppCallsPage(onBack: () -> Unit) {
         owner.lifecycle.addObserver(o)
         onDispose { owner.lifecycle.removeObserver(o) }
     }
-    SettingsPageFrame(stringResource(R.string.app_calls_title), onBack) {
+    // Owner: no explanations on the page. They open from the info icon at the top right.
+    var info by remember { mutableStateOf(false) }
+    if (info) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { info = false },
+        title = { androidx.compose.material3.Text(stringResource(R.string.app_calls_title)) },
+        text = { androidx.compose.material3.Text(stringResource(R.string.app_calls_limits) + "\n\n" + stringResource(R.string.app_calls_privacy)) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { info = false }) { androidx.compose.material3.Text(stringResource(R.string.done)) } },
+    )
+    SettingsPageFrame(stringResource(R.string.app_calls_title), onBack, actions = {
+        com.gitdailer.core.designsystem.component.BareIconButton(DialerIcons.InfoOutline, stringResource(R.string.app_calls_about), { info = true })
+    }) {
         item {
             GroupedSection {
                 SettingsToggleRow(stringResource(R.string.app_calls_master), b.appCalls, vm::setMaster,
-                    icon = DialerIcons.Recents, iconTint = SettingsIndigo, subtitle = stringResource(R.string.app_calls_master_sub))
+                    icon = DialerIcons.Recents, iconTint = SettingsIndigo)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.app_calls_access), {
                     runCatching { context.startActivity(AppCallLinks.accessSettings(context).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -81,7 +91,6 @@ internal fun AppCallsPage(onBack: () -> Unit) {
                     value = stringResource(if (access) R.string.app_calls_access_on else R.string.app_calls_access_off))
             }
         }
-        item { Footnote(stringResource(R.string.app_calls_limits)) }
         item { SectionHeader(stringResource(R.string.app_calls_apps)) }
         item {
             GroupedSection {
@@ -91,7 +100,6 @@ internal fun AppCallsPage(onBack: () -> Unit) {
                 }
             }
         }
-        item { Footnote(stringResource(R.string.app_calls_privacy)) }
         item { Spacer(Modifier.height(20.dp)) }
     }
 }

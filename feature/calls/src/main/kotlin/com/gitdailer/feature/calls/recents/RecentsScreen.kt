@@ -153,7 +153,8 @@ fun RecentsScreen(
             item(key = "top") { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(44.dp)) }
             item(key = "title") {
                 LargeTitle(stringResource(R.string.recents_title)) {
-                    // At most two icons (owner, 1.2.1): Insights and an overflow menu holding everything else.
+                    // Owner, 26 Dec 2026: Call statistics sits next to Insights; the overflow menu holds everything else.
+                    if (state.hasPermission) BareIconButton(DialerIcons.Dashboard, stringResource(R.string.stats_open), onOpenStats)
                     if (state.hasPermission) BareIconButton(DialerIcons.Sparkle, stringResource(R.string.insights_open), onOpenInsights)
                     Box {
                         var menu by remember { mutableStateOf(false) }
@@ -163,7 +164,11 @@ fun RecentsScreen(
                             @Composable fun item(label: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) =
                                 androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(label)) }, leadingIcon = { Icon(icon, null) },
                                     onClick = { menu = false; onClick() })
-                            if (state.hasPermission) item(R.string.stats_open, DialerIcons.Dashboard, onOpenStats)
+                            // A switch, so the menu stays open while it is flipped.
+                            if (state.hasPermission) androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.recents_numbers_toggle)) }, leadingIcon = { Icon(DialerIcons.Keypad, null) },
+                                trailingIcon = { androidx.compose.material3.Switch(state.showNumbers, { vm.setShowNumbers(it) }) },
+                                onClick = { vm.setShowNumbers(!state.showNumbers) })
                             onOpenConversations?.let { item(R.string.conversations_open, DialerIcons.Mic, it) }
                             if (state.hasPermission && state.rows.isNotEmpty()) item(R.string.clear_history, DialerIcons.Delete) { confirmClear = true }
                             item(R.string.settings, DialerIcons.Settings, onOpenSettings)

@@ -9,6 +9,12 @@ class AppCallDetectorTest {
     private fun k(pkg: String = "com.whatsapp", cat: String? = "call", title: String? = "Asha", text: String? = null, full: Boolean = false, summary: Boolean = false, type: Int = 0) =
         AppCallDetector.classify(pkg, cat, title, text, full, summary, type)
 
+    @Test fun zoomCallsAreSeen() {
+        assertEquals("Zoom", AppCallDetector.APPS["us.zoom.videomeetings"])
+        assertEquals(Kind.INCOMING, k(pkg = "us.zoom.videomeetings", full = true))
+        assertEquals(Kind.MISSED, k(pkg = "us.zoom.videomeetings", cat = "missed_call", text = "Missed call"))
+    }
+
     @Test fun outgoingCalls() {
         assertEquals(Kind.OUTGOING, k(text = "Calling…"))
         assertEquals(Kind.OUTGOING, k(text = "Ringing…"))

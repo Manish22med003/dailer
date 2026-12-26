@@ -163,6 +163,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.preferBt] = n.preferBluetooth
         p[K.afterCallNotes] = n.afterCallNotes
         p[K.showSavedNumbers] = n.showSavedNumbers
+        p[K.recentsShowNumbers] = n.recentsShowNumbers
         p[K.fullScreenPhotos] = n.fullScreenPhotos
         p[K.googleBackup] = n.googleBackup
         p[K.floatingCall] = n.floatingCall
@@ -242,6 +243,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val preferBt = booleanPreferencesKey("prefer_bt")
         val afterCallNotes = booleanPreferencesKey("after_call_notes")
         val showSavedNumbers = booleanPreferencesKey("show_saved_numbers")
+        val recentsShowNumbers = booleanPreferencesKey("recents_show_numbers")
         val fullScreenPhotos = booleanPreferencesKey("full_screen_photos")
         val googleBackup = booleanPreferencesKey("google_backup")
         val protEnabled = booleanPreferencesKey("prot_enabled")
@@ -279,7 +281,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val assistantSub = booleanPreferencesKey("assistant_subscribed")
 
         val booleans = listOf(dtmf, highContrast, reducedMotion, senior, glass, rememberLastSim, roamingWarn, intlWarn,
-            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, voiceAnswer, protEnabled,
+            confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, recentsShowNumbers, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, voiceAnswer, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone,
             scamShield, whyCard, busyReplies, autoDriving, autoSleeping, familyMode, familyScamAlert, sharedSpamDownload,
             missedDigest, appCalls, slideToAnswer, appCallsAsked, shareWithKove)
@@ -328,6 +330,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             preferBluetooth = this[K.preferBt] ?: d.preferBluetooth,
             afterCallNotes = this[K.afterCallNotes] ?: d.afterCallNotes,
             showSavedNumbers = this[K.showSavedNumbers] ?: d.showSavedNumbers,
+            recentsShowNumbers = this[K.recentsShowNumbers] ?: d.recentsShowNumbers,
             fullScreenPhotos = this[K.fullScreenPhotos] ?: d.fullScreenPhotos,
             googleBackup = this[K.googleBackup] ?: d.googleBackup,
             floatingCall = this[K.floatingCall] ?: d.floatingCall,

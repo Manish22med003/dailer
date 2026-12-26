@@ -85,6 +85,7 @@
     <string name="not_answered_short">No answer</string>
     <string name="stats_title">Call statistics</string>
     <string name="stats_open">Call statistics</string>
+    <string name="recents_numbers_toggle">Show numbers</string>
     <string name="stats_no_permission">Allow call history access to see your statistics.</string>
     <string name="stats_day">Day</string>
     <string name="stats_week">Week</string>

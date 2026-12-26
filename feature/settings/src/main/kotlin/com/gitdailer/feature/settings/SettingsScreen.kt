@@ -111,12 +111,12 @@ fun SettingsScreen(
 
 /** Shared page frame: large title that collapses into a glass bar with a back button. */
 @Composable
-internal fun SettingsPageFrame(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+internal fun SettingsPageFrame(title: String, onBack: () -> Unit, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}, content: LazyListScope.() -> Unit) {
     val listState = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
             item { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(52.dp)) }
-            item { LargeTitle(title) }
+            item { LargeTitle(title, actions = actions) }
             content()
             item { Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
         }
@@ -305,7 +305,10 @@ private fun AccountPage(onBack: () -> Unit, onPro: () -> Unit) {
             dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { androidx.compose.material3.Text(stringResource(R.string.cancel)) } },
         )
     }
-    SettingsPageFrame(stringResource(R.string.account_title), onBack) {
+    SettingsPageFrame(stringResource(R.string.account_title), onBack, actions = {
+        // Owner, 26 Dec 2026: sign out is an icon at the top right, not a row.
+        if (account != null) BareIconButton(DialerIcons.SignOut, stringResource(R.string.account_sign_out), { confirmOut = true })
+    }) {
         val a = account
         item {
             Column {
@@ -313,11 +316,9 @@ private fun AccountPage(onBack: () -> Unit, onPro: () -> Unit) {
                 GroupedSection {
                     if (a == null) {
                         SettingsNavRow(stringResource(R.string.account_continue), { (context as? android.app.Activity)?.let(vm::signIn) },
-                            DialerIcons.Contacts, SettingsBlue, subtitle = stringResource(R.string.account_not_signed))
+                            DialerIcons.Contacts, SettingsBlue)
                     } else {
                         com.gitdailer.core.designsystem.component.SettingsInfoRow(a.name ?: a.email, DialerIcons.Contacts, SettingsBlue, subtitle = a.email)
-                        RowSeparator(inset = 16.dp)
-                        SettingsNavRow(stringResource(R.string.account_sign_out), { confirmOut = true }, DialerIcons.Back, SettingsGray)
                     }
                 }
             }
@@ -331,8 +332,7 @@ private fun AccountPage(onBack: () -> Unit, onPro: () -> Unit) {
                             java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(until))
                         }
                     }
-                    SettingsNavRow(stringResource(R.string.account_pro_features), onPro, DialerIcons.Sparkle, SettingsIndigo,
-                        subtitle = date?.let { stringResource(R.string.pro_free_until, it) })
+                    SettingsNavRow(stringResource(R.string.account_pro_features), onPro, DialerIcons.Sparkle, SettingsIndigo, value = date)
                 }
             }
         }
@@ -342,11 +342,11 @@ private fun AccountPage(onBack: () -> Unit, onPro: () -> Unit) {
                 GroupedSection {
                     SettingsNavRow(stringResource(if (deleting) R.string.account_deleting else R.string.account_delete),
                         { if (deleting) Unit else if (a == null) android.widget.Toast.makeText(context, R.string.account_delete_need_signin, android.widget.Toast.LENGTH_LONG).show() else confirmDelete = true },
-                        DialerIcons.Delete, DialerTheme.colors.danger, subtitle = stringResource(R.string.account_delete_sub))
+                        DialerIcons.Delete, DialerTheme.colors.danger)
                     RowSeparator(inset = 16.dp)
                     SettingsNavRow(stringResource(R.string.account_delete_giantrock), {
                         com.gitdailer.core.common.Links.open(context, com.gitdailer.core.common.Links.DELETE_ACCOUNT)
-                    }, DialerIcons.Info, SettingsBlue, subtitle = stringResource(R.string.account_delete_giantrock_sub))
+                    }, DialerIcons.Info, SettingsBlue)
                 }
             }
         }
