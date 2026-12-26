@@ -12,7 +12,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import androidx.core.content.ContextCompat
-import com.gitdailer.data.local.PocketCalContract
+import com.gitdailer.data.local.DaysieContract
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * The status the phone puts on by itself: driving, away (PocketCal leave / holiday / travel), busy (calendar) or
+ * The status the phone puts on by itself: driving, away (Daysie leave / holiday / travel), busy (calendar) or
  * sleeping, in that order. The calendar only
  * shows that a time is busy, not why, so it says "Busy", never "In a meeting" (owner decision, 17 Dec 2026).
  * Pure, so the rules are tested. Nothing is put on unless the user switched that signal on.
@@ -36,16 +36,16 @@ object AutoStatus {
         inHours(minute, start, end) || (dndOn && inHours(minute, 21 * 60, 9 * 60))
 
     /**
-     * PocketCal's "today" (leave / holiday / travel) as an away status: "On leave, back on Monday". Only the state
+     * Daysie's "today" (leave / holiday / travel) as an away status: "On leave, back on Monday". Only the state
      * and the back-on date are used, never a holiday name or any event title. Null when working, on a weekend or
-     * when PocketCal had nothing to say.
+     * when Daysie had nothing to say.
      */
-    fun away(status: PocketCalContract.Status?, today: LocalDate): Pick? {
+    fun away(status: DaysieContract.Status?, today: LocalDate): Pick? {
         if (status == null || !status.away) return null
         val availability = when (status.state) {
-            PocketCalContract.LEAVE -> Availability.OUT_OF_OFFICE
-            PocketCalContract.HOLIDAY -> Availability.ON_HOLIDAY
-            PocketCalContract.TRAVEL -> Availability.TRAVELLING
+            DaysieContract.LEAVE -> Availability.OUT_OF_OFFICE
+            DaysieContract.HOLIDAY -> Availability.ON_HOLIDAY
+            DaysieContract.TRAVEL -> Availability.TRAVELLING
             else -> return null
         }
         return Pick(availability, status.backOn?.let { backOnDay(it, today) }.orEmpty())
@@ -62,7 +62,7 @@ object AutoStatus {
         }
     }
 
-    /** Driving, then away (PocketCal leave / holiday / travel), then busy (calendar), then sleeping. */
+    /** Driving, then away (Daysie leave / holiday / travel), then busy (calendar), then sleeping. */
     fun pick(
         driving: Boolean, meetingUntil: Long?, sleeping: Boolean, sleepEnd: Int, now: Long,
         zone: ZoneId = ZoneId.systemDefault(), away: Pick? = null,

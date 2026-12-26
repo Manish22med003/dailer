@@ -39,9 +39,9 @@ class AutoStatusTest {
     private val today = java.time.LocalDate.of(2026, 12, 21) // a Monday
 
     private fun pc(state: String, backOn: java.time.LocalDate?, label: String? = null) =
-        com.gitdailer.data.local.PocketCalContract.Status(state, label, backOn?.minusDays(1), backOn, "pocketcal")
+        com.gitdailer.data.local.DaysieContract.Status(state, label, backOn?.minusDays(1), backOn, "pocketcal")
 
-    @Test fun pocketCalAwayStates() {
+    @Test fun daysieAwayStates() {
         assertEquals(AutoStatus.Pick(Availability.OUT_OF_OFFICE, "on Friday"), AutoStatus.away(pc("leave", today.plusDays(4)), today))
         assertEquals(AutoStatus.Pick(Availability.TRAVELLING, "tomorrow"), AutoStatus.away(pc("travel", today.plusDays(1)), today))
         // The holiday's name is never used: only the state and the date.

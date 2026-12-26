@@ -97,6 +97,8 @@ class RecentsViewModel @Inject constructor(
     private val notifications: CallNotifications,
     private val sources: com.gitdailer.data.sim.CallSourceResolver,
     private val appCalls: com.gitdailer.data.local.AppCallsRepository,
+    private val daysie: com.gitdailer.data.local.DaysieReader,
+    @com.gitdailer.core.common.di.IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
     private val limit = MutableStateFlow(CallLogRepository.DEFAULT_LIMIT)
     private val filter = MutableStateFlow<RecentFilter>(RecentFilter.All)
@@ -220,6 +222,7 @@ class RecentsViewModel @Inject constructor(
 
     fun onVisible() {
         permission.value = callLog.hasReadPermission()
+        loadOccasion()
         notifications.cancelMissed()
         viewModelScope.launch {
             callLog.markMissedRead()
@@ -247,6 +250,27 @@ class RecentsViewModel @Inject constructor(
                 }
             }.distinctBy { it.lookupKey }.take(3)
         }.getOrDefault(emptyList())
+        loadOccasion()
+    }
+
+    /**
+     * Daysie (the GIANT ROCK calendar, if installed and genuine) says someone has a birthday or anniversary today or
+     * tomorrow, and exactly one phone contact has that name: one row under the birthday card whose tap calls them.
+     * No Daysie, no such contact or no number: null, nothing is shown. Read again each time Recents is shown.
+     * PRIVACY: held in memory for this screen only; never stored, logged or sent.
+     */
+    private val _occasion = MutableStateFlow<com.gitdailer.data.local.DaysieContract.Suggestion?>(null)
+    val occasion: StateFlow<com.gitdailer.data.local.DaysieContract.Suggestion?> = _occasion
+
+    fun loadOccasion() = viewModelScope.launch(io) {
+        _occasion.value = runCatching {
+            val occasions = daysie.occasions(days = 2)
+            if (occasions.isEmpty()) return@runCatching null
+            val callable = contacts.contacts.first().mapNotNull { c ->
+                c.primaryPhone?.number?.let { com.gitdailer.data.local.DaysieContract.Callable(c.displayName, it, c.lookupKey) }
+            }
+            com.gitdailer.data.local.DaysieContract.suggestion(occasions, callable, java.time.LocalDate.now(), _birthdays.value.map { it.lookupKey }.toSet())
+        }.getOrNull()
     }
 
     fun refreshPermission() { permission.value = callLog.hasReadPermission() }

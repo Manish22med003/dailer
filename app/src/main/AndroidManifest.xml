@@ -51,7 +51,7 @@
         </intent>
         <!-- Kove (GIANT ROCK SMS app): read its recent_scam_contacts rows when both apps are installed. -->
         <package android:name="org.giantrock.kove" />
-        <!-- PocketCal (GIANT ROCK calendar): read its "together" status and occasions when both apps are installed. -->
+        <!-- Daysie (GIANT ROCK calendar): read its "together" status and occasions when both apps are installed. -->
         <package android:name="com.pocketcal.app" />
     </queries>
 
