@@ -120,7 +120,7 @@ open class ScreenshotCapture {
             compose.dismissAppCallsAsk(); compose.onNodeWithContentDescription("More options").performClick(); compose.waitForIdle(); save("20-recents-menu")
             compose.onNodeWithText("Settings").performClick(); compose.waitForIdle()
             compose.onNodeWithText("Quick responses").performScrollTo().performClick(); compose.waitForIdle(); save("21-quick-responses")
-            compose.onAllNodesWithContentDescription("Edit response")[0].performClick(); compose.waitForIdle(); save("22-response-editor")
+            compose.onNodeWithText("Add response").performScrollTo().performClick(); compose.waitForIdle(); save("22-response-editor")
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
             compose.onNodeWithText("Scam shield & family").performScrollTo().performClick(); compose.waitForIdle(); save("23-safety")

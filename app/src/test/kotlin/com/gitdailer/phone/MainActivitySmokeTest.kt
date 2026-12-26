@@ -76,8 +76,12 @@ class MainActivitySmokeTest {
         // The settings list is lazy: scroll it until the row is composed.
         compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText("Support"))
         compose.onAllNodesWithText("Support")[0].performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Diagnostics").fetchSemanticsNodes().isNotEmpty() }
-        listOf("Permissions", "Diagnostics", "About", "Open-source licences").forEach { visit(it, home = "Diagnostics") }
+        // 1.7: the error report moved into About; Support shows the "Diagnostics to improve services" switch instead.
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Permissions").fetchSemanticsNodes().isNotEmpty() }
+        listOf("Permissions", "About", "Open-source licences").forEach { visit(it, home = "Permissions") }
+        compose.onAllNodesWithText("Diagnostics to improve services")[0].assertExists()
+        compose.onAllNodesWithText("About")[0].performScrollTo().performClick(); compose.waitForIdle()
+        visit("Error report", home = "Error report")
     }
 
 }
