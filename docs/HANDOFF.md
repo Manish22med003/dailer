@@ -52,7 +52,49 @@ the other two apps know, and a call-back reminder made in Git Dailer shows on th
 Reminders page listing all three sources, HANDOFF READY note. No new permission is needed.
 
 ---
-# 📅 Daysie link v1 (cloud session, 2026-12-26, branch `daysie-link-v1`): NOT in a build yet
+# ✅ READY: 1.7.0 (14): owner's 26 Dec improvements + Daysie link v1 (cloud session, built 2026-12-26)
+
+Files in `release/1.7.0-14/` (unsigned). **Permissions identical to 1.6.0 (13)** (aapt2, 28 lines); manifest changes: `<queries>` gains `us.zoom.videomeetings`, the Daysie comment. 660 tests, 0 failures; lintDebug clean. **Nothing was tried on a phone.**
+
+| File | SHA-256 |
+|---|---|
+| git-dailer-1.7.0-14-unsigned.apk | 3f970f3d3c4a4b359dfed9cf72c3cfe7b545259e332691548cb81b7b403898d0 |
+| git-dailer-1.7.0-14-unsigned.aab | 15f7678b99f62df148a94f8983e6c782be654161517c61dbd8c9ca6d3ecff96d |
+| git-dailer-wear-1.7.0-100014-unsigned.aab | 0fa8cb83fe2517e1b0c3db344e9a64caefdf0fc56894f284c1b2b29b80e04a52 |
+| mapping.zip | cc36ce280a6c0d788ddff9a52cabe1017d82ff358d4fe9eca84041dc2a4b2197 |
+| mapping-wear.txt | de42ad5fce53c84cbd949466f407ab18f41e35d7521cf60a90cd03bacb2f4917 |
+
+## PC / owner must do BEFORE upload
+1. **Diagnostics upload is new.** After a crash the app sends an anonymous error report to `POST https://dailer.giantrock.org/api/diag` at next start (switch "Diagnostics to improve services", Settings → Support, default ON). Deploy the Worker (`server/src/diag.ts`, route in `index.ts`) and run `server/migrate-1.7.sql` on D1. Update the public privacy policy and the Play **Data safety** form (crash logs, collected, optional). `docs/PRIVACY.md` is updated. Until the route is deployed the upload just fails silently.
+2. **AI model downloads by itself** after sign-in for Pro (any network, about 343 MB, no question asked). Switching On-device AI off deletes the model; on downloads it again.
+3. `DaysieSigners.PLAY` is still empty (fail closed), as in the Daysie link v1 note below.
+4. Reminders contract: NOT built (waiting for Kove and Daysie answers).
+
+## What changed (owner's list, 26 Dec)
+- **Recents:** "Show numbers" switch (⋮ menu and Settings; default off). One Sparkle icon opens Insights.
+- **Insights + Call statistics are one screen** (`InsightsHubScreen`): tabs Summary | Statistics, story bubbles on top ("This week", the year) opening a full-screen story (`StoryPlayer`). Summary is cards with icons: 3 number tiles, people as swipeable cards, week tiles with icons. Statistics tiles have icons. Statistics stays Pro.
+- **Ask about your calls:** mic button (the phone's speech screen), the heard question is asked at once.
+- **Smart quiet hours card:** "Turn on" button sets quiet hours to the suggested hours.
+- **Relationships + Daysie:** a person whose name matches a Daysie birthday/anniversary in the next 31 days shows a cake icon and the date (`DaysieContract.matchOccasions`).
+- **Contact page:** summary always open, one small card per fact with an icon (`BriefFacts`); "Best time to call" card on top with Call (inside the window) or Remind me (schedules for the next window); custom dates saved as `20200210` show as a date; Calling card row says "Contact photo" instead of "Off" when the contact has a photo; wish switches lost their second line (ⓘ).
+- **Calling card:** picture looks (Original, B&W, Warm, Cool, Vivid, Fade), in the editor and on the calling screen (photos and GIFs, not videos). Stored inside the existing `font` column ("HEAVY/MONO"): no database migration.
+- **Own ringtones:** 10 tones made by `tools/ringtones.py` (pure synthesis, nothing borrowed) in `core/ui/res/raw`. Contact → Ringtone opens the app's chooser (listen, pick, "More from this phone"). Settings → Ringtones adds a tone to the phone's ringtone list ("On this device") and opens the phone's sound settings; the app cannot set the phone-wide ringtone itself without a new permission.
+- **Settings:** second lines removed (ⓘ dialogs instead) on Account, Calls from other apps, Scam shield, Smart features, Backup, About, Licences, Diagnostics, Quick responses; sign-out is an icon top right; Zoom added to calls from other apps; quick response editor is a sheet with preview and suggestions; Duplicates page rebuilt with "Link all" / "Ignore all"; Drive connects by itself when Google backup is switched on; "Error report" page moved into About.
+
+## Owner test list
+1. Recents ⋮ → Show numbers on/off. Sparkle → Summary / Statistics tabs; tap "This week" and the year bubble.
+2. Statistics → mic → ask "missed calls this week".
+3. Insights → Smart quiet hours → Turn on; check Settings → Spam & protection → Quiet hours.
+4. A contact with calls: summary cards show without tapping; Best time card → Call / Remind me.
+5. Contact with Wedding/Engagement/Bday custom dates: shown as dates.
+6. Calling card → pick B&W → Done → receive a call from that contact.
+7. Contact → Ringtone → listen, pick "Sunrise", get a call from them. Settings → Ringtones → pick one → phone's ringtone list shows it under On this device. **The tones were never listened to by a person; judge the sound.**
+8. Sign in on a fresh install: AI model starts downloading alone; switch off → model removed.
+9. Settings → Backup: switch Google on, Drive connects without the extra row.
+10. Settings → Duplicates: Link all.
+11. With Daysie installed: a birthday in Daysie for a contact shows on Recents (today/tomorrow) and on Insights → Relationships.
+
+# 📅 Daysie link v1 (cloud session, 2026-12-26, branch `daysie-link-v1`): in 1.7.0 (14)
 
 Daysie is the GIANT ROCK calendar, called PocketCal until now. Its package `com.pocketcal.app` and authority `com.pocketcal.app.together` keep the old name on purpose, and its rows still say `source = "pocketcal"`. Everything else on our side is named Daysie (`DaysieLink.kt` with `DaysieContract` + `DaysieSigners`, `DaysieReader.kt`, `DaysieSync.kt`). On top of 1.6.0 (13); version name and code not changed; no new permission, no manifest change (the `<queries>` entry was already in 1.6.0).
 
