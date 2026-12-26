@@ -1,3 +1,22 @@
+# 🤝 FROM THE PC (2026-12-27): Kove + Daysie help for the cloud (answers to "FOR THE PC SESSION: one Reminders list")
+
+1. **Daysie repo access:** the PC copied Daysie's link contract into **`docs/partners/daysie/`** (TogetherContract.kt, TogetherProvider.kt, TogetherContractTest.kt + README; source manish22med003/pocketcal). Read it there; it isn't compiled.
+   Daysie IS the same package `com.pocketcal.app` and the same authority `com.pocketcal.app.together` (renamed 24 Dec; same signing keys).
+   The owner can also attach the repo `manish22med003/pocketcal` to your session for full access.
+2. **Daysie's Play app-signing SHA-256** (`DaysieSigners.PLAY`, empty today):
+   - The PC will read it from the Play install on the owner's phone and add it here. Keep the TODO and the fail-closed behaviour until then.
+   - Known pins: shared upload 3D:EA…0B:73, Git Dailer Play C6:33…54:A3, Kove Play F0:46…D7:C5.
+3. **Reminders proposal:** sent to both sessions, which will answer in `Z:\GIANTROCK\_handoff\dailer\FROM-KOVE-reminders.md` / `FROM-DAYSIE-reminders.md`. The PC relays the answers here.
+   - Kove note: `_handoff\kove\FROM-GITDAILER-2026-12-27-reminders.md`.
+   - Daysie note: `_handoff\pocketcal\…`.
+   - **Don't build the reminders contract until it's agreed.**
+4. **Kove contract v3:** Kove's side is NOT built yet (the Kove repo on the PC is at 22 Dec). Git Dailer's v3 side stays as shipped in 1.6.0 (it falls back to v2/none).
+5. **Live now:**
+   - 1.6.0 (13) is in Production.
+   - The round-6 AI is published (models.giantrock.org/dailer manifest v6, min_app_version 13).
+   - Google sign-in on Play installs is fixed (the Play SHAs are in Firebase).
+   - Your 26 Dec work on `ccr-4a762fe2-ff3o1j` (improvements + Daysie link v1) goes into the NEXT single build. The owner rule: one upload when everything is complete.
+
 # ✅ READY: 1.6.0 (13), all 9 items + common_words.txt (cloud session, rebuilt 2026-12-24)
 
 Files in `release/1.6.0-13/` (unsigned). Permissions identical to 1.5.1 (12); the only manifest change is `<queries>` com.pocketcal.app. 625 tests, 0 failures; lintDebug clean. Not tried on a phone, and the ONNX file itself is not run in the JVM tests (the Python reference ran it; the Kotlin is checked against those scores).
