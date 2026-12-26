@@ -123,11 +123,11 @@ open class ScreenshotCapture {
             compose.onNodeWithText("Add response").performScrollTo().performClick(); compose.waitForIdle(); save("22-response-editor")
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
-            compose.onNodeWithText("Scam shield & family").performScrollTo().performClick(); compose.waitForIdle(); save("23-safety")
+            runCatching { compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText("Scam shield & family")) }; compose.onAllNodesWithText("Scam shield & family")[0].performClick(); compose.waitForIdle(); save("23-safety")
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
-            compose.onNodeWithText("Recents: calls from other apps").performScrollTo().performClick(); compose.waitForIdle(); save("24-app-calls")
+            runCatching { compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText("Recents: calls from other apps")) }; compose.onAllNodesWithText("Recents: calls from other apps")[0].performClick(); compose.waitForIdle(); save("24-app-calls")
             it.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
-            compose.onNodeWithText("Account").performScrollTo().performClick(); compose.waitForIdle(); save("25-account")
+            runCatching { compose.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText("Account")) }; compose.onAllNodesWithText("Account")[0].performClick(); compose.waitForIdle(); save("25-account")
         }
     }
 
