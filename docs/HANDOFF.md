@@ -1,3 +1,27 @@
+# 📅 Daysie link v1 (cloud session, 2026-12-26, branch `daysie-link-v1`): NOT in a build yet
+
+Daysie is the GIANT ROCK calendar, called PocketCal until now. Its package `com.pocketcal.app` and authority `com.pocketcal.app.together` keep the old name on purpose, and its rows still say `source = "pocketcal"`. Everything else on our side is named Daysie (`DaysieLink.kt` with `DaysieContract` + `DaysieSigners`, `DaysieReader.kt`, `DaysieSync.kt`). On top of 1.6.0 (13); version name and code not changed; no new permission, no manifest change (the `<queries>` entry was already in 1.6.0).
+
+**Contract:** Daysie's `TogetherContract` VERSION 1, read-only, one way Daysie → us: `version`, `status`, `occasions?days=n` (details in the "PocketCal link v1" section at the end of this file).
+
+**Trust (fail closed).** We read Daysie only when it is installed AND `hasSigningCertificate` says yes for one pin in `DaysieSigners.PINS` (checked before every read). No match, no signature, a malformed pin or any exception = treated as not installed.
+| Pin | SHA-256 |
+|---|---|
+| `DaysieSigners.RELEASE` (the first release key, from the PocketCal days) | `E1:8E:33:4F:47:F1:5E:A6:5D:3E:45:A7:59:13:1D:AA:31:57:98:9A:22:10:01:2E:43:90:D7:53:0E:3A:64:7B` |
+| `TrustedSigners.SHARED_UPLOAD` (shared GIANT ROCK upload key, test builds; the same constant the Kove link uses) | `3D:EA:A3:46:9E:B1:8A:3E:4C:B1:1A:6B:FD:AF:A9:E1:4F:5B:03:10:58:DA:CF:D0:E0:E6:AE:78:73:E7:0B:73` |
+| `DaysieSigners.PLAY` (Daysie's Play app-signing key) | **EMPTY, ignored while empty** |
+
+**Owner: fill `DaysieSigners.PLAY`** in `data/local/.../DaysieLink.kt` with the SHA-256 from Play Console → Test and release → App integrity → App signing (Daysie). Until then a Daysie installed from Google Play is not trusted and the link is off for it. Daysie's side already allows us with the Dailer Play key or the shared upload key.
+
+**What landed:**
+- Away status, unchanged rule: `leave` → Out of office, `holiday` → On holiday, `travel` → Travelling, with "back tomorrow / on Monday / on 5 January", under **Follow my calendar** (assistant on). Order: driving, Daysie away, calendar busy, sleeping.
+- New, `app/.../DaysieSync.kt` (started in `GitDailerApp`, same shape as `KoveFamilySync`): a ContentObserver on Daysie's `status` URI while the assistant and Follow my calendar are on and a trusted Daysie is installed. A change runs `AssistantRepository.applyCalendar()` 2 s later. The 30-minute sync and the assistant page still run it as before. Only while our process is alive; a Daysie installed after the app started is noticed at the next app start or switch change (until then: the 30-minute sync).
+- New, Recents: one row under the phone-contact birthday card (same GroupedSection row, Cake / Star icon, soft "Call" pill) when Daysie has a birthday or anniversary **today or tomorrow** and **exactly one** phone contact has exactly that name (letter case and extra spaces aside) and a number. "🎂 Rahul turns 30 today", "🎂 Rahul's birthday is tomorrow", "🎉 Asha's anniversary is today". Tap the row or the pill = call through the normal call path (`CallLauncher`, so SIM choice and confirmations apply). No contact, two contacts with that name, or the contact's birthday is already in the birthday card: nothing is shown. Hidden while searching or filtering, like the birthday card. Read each time Recents is shown. Pure rule: `DaysieContract.suggestion()`.
+- Privacy: nothing read from Daysie is stored, logged or sent. The occasion lives in the Recents view model's memory only. The one thing that goes on is what Follow my calendar already did: the assistant status itself (state + back-on day), saved in the profile and sent to the assistant server like any status; never a holiday name, title or person's name.
+
+**Tested:** JVM unit tests only. `DaysieContractTest` (15: parsing, allow-list match / no match / empty placeholder ignored / case and colons, suggestion rules), `AutoStatusTest` (the 3 away tests, renamed). `./gradlew testDebugUnitTest test :app:lintDebug :app:assembleDebug` on 2026-12-26: **633 tests, 0 failures** (625 + 8 new); lint 0 errors (163 warnings, of which 4 are in new lines and of kinds the project already carries: 2 PluralsCandidate on "turns %d today / tomorrow", 2 UseKtx on `Uri.parse`); debug APKs assemble. No release build was made.
+**NOT tested:** nothing ran on a phone or against a real Daysie. Not checked: that the pins match a real Daysie install; that the observer fires across the two apps; the Recents row on a screen; whether Daysie's occasion `name` is the bare person's name (if Daysie sends "Rahul's birthday" as the title, no contact matches and nothing shows).
+
 # ✅ READY: 1.6.0 (13), all 9 items + common_words.txt (cloud session, rebuilt 2026-12-24)
 
 Files in `release/1.6.0-13/` (unsigned). Permissions identical to 1.5.1 (12); the only manifest change is `<queries>` com.pocketcal.app. 625 tests, 0 failures; lintDebug clean. Not tried on a phone, and the ONNX file itself is not run in the JVM tests (the Python reference ran it; the Kotlin is checked against those scores).
@@ -71,7 +95,7 @@ Files in `release/1.6.0-13/` (unsigned). Permissions identical to 1.5.1 (12); th
 - **Share with Kove** switch (Scam shield & family, on by default; turning off explains in a dialog). Off = `ask`/`family` serve nothing and we don't read Kove.
 - Open: `notifyChange` fires for family/share changes only (not for each new call or scam signal); the merge is in the contact ask only, not Stats → Ask; the switch shows even without Kove; family mode turned on from Kove does not switch on big buttons.
 
-## Item 9: PocketCal link v1
+## Item 9: Daysie link v1 (PocketCal at the time)
 Merged `pocketcal-link-v1` as it was; its tests pass. Read at the 30-minute sync and when the assistant page opens (no observer yet).
 
 ## Owner test list
@@ -81,7 +105,7 @@ Merged `pocketcal-link-v1` as it was; its tests pass. Read at the 30-minute sync
 4. A phone still on 1.5.1 keeps round 2 after the manifest bump.
 5. Kove (once its v3 side is built): contact → Ask "When did Rohan last contact me?" after an SMS from Rohan newer than his last call. Turn family mode on in Kove → it is on in Git Dailer; turn it off here → off in Kove. Share with Kove off → neither happens.
 6. Without Kove installed: nothing changes, no errors.
-7. PocketCal on leave today + Call assistant on + Follow my calendar on → assistant status "Out of office, back on …". PocketCal not installed → no change.
+7. Daysie on leave today + Call assistant on + Follow my calendar on → assistant status "Out of office, back on …". Daysie not installed → no change. (1.6.0 (13) trusts only Daysie's first release key; the wider list is on `daysie-link-v1`.)
 8. 1.5.1 fixes still hold: custom decline message opens; keypad keeps the number when the SIM sheet is dismissed.
 
 # ▶▶ NOW: BUILD 1.6.0 (versionCode 13, wear 100013): AI round 6 reader, layout as DATA (owner, 2026-12-23)
@@ -1576,6 +1600,8 @@ Spec: `docs/tasks/hindi-reply-settings.md`; texts: `docs/tasks/reply_bank.json`.
 
 
 # 📅 PocketCal link v1: Git Dailer side landed (cloud session, 2026-12-21, branch `pocketcal-link-v1`)
+
+> PocketCal is now called **Daysie**. Newer state (names, trust list, observer, Recents row): "Daysie link v1" at the top of this file. Kept below as written.
 
 **Contract (PocketCal's `TogetherContract` VERSION 1, read-only, one way PocketCal → us):**
 - Authority `com.pocketcal.app.together`, exported with no manifest permission. PocketCal checks OUR signing cert on every call (Dailer Play key or the shared GIANT ROCK upload key) and throws SecurityException otherwise.

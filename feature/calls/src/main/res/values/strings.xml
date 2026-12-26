@@ -238,6 +238,11 @@
     <string name="bday_tomorrow">🎂 %1$s\'s birthday is tomorrow</string>
     <string name="bday_in_days">🎂 %1$s\'s birthday is in %2$d days</string>
     <string name="bday_send">Wish</string>
+    <!-- Daysie (GIANT ROCK calendar) occasion row on Recents: tap calls the contact. -->
+    <string name="occasion_turns_today">🎂 %1$s turns %2$d today</string>
+    <string name="occasion_turns_tomorrow">🎂 %1$s turns %2$d tomorrow</string>
+    <string name="occasion_anniversary_today">🎉 %1$s\'s anniversary is today</string>
+    <string name="occasion_anniversary_tomorrow">🎉 %1$s\'s anniversary is tomorrow</string>
     <string name="app_call_open">Open %1$s</string>
     <string name="app_call_open_in">Open in %1$s</string>
     <string name="app_call_back_on">Call back on %1$s</string>

@@ -22,6 +22,7 @@ class GitDailerApp : Application() {
     @Inject lateinit var callRecorder: CallAutoRecorder
     @Inject lateinit var settings: com.gitdailer.data.preferences.SettingsRepository
     @Inject lateinit var koveFamily: KoveFamilySync
+    @Inject lateinit var daysieSync: DaysieSync
     @Inject @com.gitdailer.core.common.di.ApplicationScope lateinit var appScope: kotlinx.coroutines.CoroutineScope
 
     override fun onCreate() {
@@ -52,6 +53,8 @@ class GitDailerApp : Application() {
         }.onFailure { AppLog.w("cloud sync", it) }
         // 1.6: family mode set up once for Git Dailer and Kove (contract v3); reads Kove's row now and when it changes.
         runCatching { koveFamily.start() }.onFailure { AppLog.w("kove family", it) }
+        // Daysie link v1: re-check the assistant's automatic status when Daysie (the calendar) says today's status changed.
+        runCatching { daysieSync.start() }.onFailure { AppLog.w("daysie", it) }
         // 1.4: the birthday / anniversary wish look-ahead (does nothing unless the call assistant is on).
         runCatching { com.gitdailer.feature.assistant.WishPlannerWorker.schedule(this) }.onFailure { AppLog.w("wish planner", it) }
     }

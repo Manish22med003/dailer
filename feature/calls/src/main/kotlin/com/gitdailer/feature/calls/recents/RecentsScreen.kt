@@ -135,6 +135,7 @@ fun RecentsScreen(
     }
 
     val birthdays by vm.birthdays.collectAsStateWithLifecycle()
+    val occasion by vm.occasion.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.loadBirthdays() }
     fun call(r: RecentRow) {
         when {
@@ -223,6 +224,29 @@ fun RecentsScreen(
                                     }, style = PillStyle.Soft, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
                                 }
                             }
+                        }
+                    }
+                }
+            }
+            // Daysie: a birthday or anniversary today / tomorrow of someone in the phone's contacts. Tap = call.
+            occasion?.takeIf { state.filter == RecentFilter.All && state.query.isBlank() }?.let { o ->
+                item(key = "occasion") {
+                    val birthday = o.kind == com.gitdailer.data.local.DaysieContract.BIRTHDAY
+                    val today = o.inDays == 0
+                    val years = o.years
+                    val text = when {
+                        birthday && years != null -> stringResource(if (today) R.string.occasion_turns_today else R.string.occasion_turns_tomorrow, o.name, years)
+                        birthday -> stringResource(if (today) R.string.bday_today else R.string.bday_tomorrow, o.name)
+                        else -> stringResource(if (today) R.string.occasion_anniversary_today else R.string.occasion_anniversary_tomorrow, o.name)
+                    }
+                    val callThem = { launcher.call(CallRequest(o.number, o.lookupKey)) }
+                    com.gitdailer.core.designsystem.component.GroupedSection(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        Row(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.call), onClick = callThem).padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (birthday) DialerIcons.Cake else DialerIcons.Star, null, tint = DialerTheme.colors.accent)
+                            Spacer(Modifier.width(12.dp))
+                            Text(text, style = DialerTheme.typography.bodyStrong, color = DialerTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+                            PillButton(stringResource(R.string.call), callThem, style = PillStyle.Soft, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
                         }
                     }
                 }
