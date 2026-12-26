@@ -48,6 +48,7 @@ class CallingCardViewModel @Inject constructor(
     }
 
     fun setFont(f: PosterFont) = _draft.update { it.copy(font = f) }
+    fun setFilter(f: com.gitdailer.data.local.PosterFilter) = _draft.update { it.copy(filter = f) }
     fun setColor(c: Long) = _draft.update { it.copy(color = c) }
     fun setShowNumber(show: Boolean) = _draft.update { it.copy(showNumber = show) }
 

@@ -9,8 +9,15 @@ Git Dailer is designed so that privacy is verifiable, not promised.
   contacts, call history and analytics are never uploaded; notes leave the phone only inside a Drive
   backup the user starts. ML Kit's
   telemetry upload backend is removed from the build, and cleartext (http) traffic is disabled.
-- **No analytics, ads or crash-reporting SDKs.** Errors go to an in-memory, PII-scrubbed journal
-  (Settings → Diagnostics) that the user may choose to share.
+- **No analytics or ads SDKs. Error reports are the one thing sent to us (from 1.7).** When the app
+  crashes, a short error report (app version, Android version, phone model and the last lines of the
+  PII-scrubbed error journal: no names, numbers, contacts or account) is sent to
+  `dailer.giantrock.org/api/diag` the next time the app opens, and deleted from the server after 90 days.
+  The switch is Settings → "Diagnostics to improve services"; it is on by default and off stops it.
+  The AI model now also downloads by itself after sign-in (no Download tap).
+  **Owner to do before release:** update the public privacy policy and the Play Data safety form
+  ("Diagnostics: crash logs, collected, not shared, optional"), and deploy the server route with
+  `server/migrate-1.7.sql`.
 - **Data stays where it already lives.** Contacts and call history are read from the system
   providers. Git Dailer's own data (settings, rules, reported numbers, SIM choices, favourites order,
   quick responses, reminders, private notes) is stored locally in Room and DataStore.

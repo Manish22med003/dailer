@@ -132,6 +132,16 @@
     <string name="card_change_picture">Change picture</string>
     <string name="card_tap_to_change">Tap the card to change the picture</string>
     <string name="card_preview_calling">mobile · calling…</string>
+    <string name="card_filter">Picture look</string>
+    <string name="card_filter_none">Original</string>
+    <string name="card_filter_mono">B&amp;W</string>
+    <string name="card_filter_warm">Warm</string>
+    <string name="card_filter_cool">Cool</string>
+    <string name="card_filter_vivid">Vivid</string>
+    <string name="card_filter_fade">Fade</string>
+    <string name="best_time_title">Best time to call</string>
+    <string name="best_time_now">Good time now</string>
+    <string name="best_time_remind">Remind me</string>
     <string name="card_font">Name style</string>
     <string name="card_color">Name colour</string>
     <string name="card_picture">Picture</string>

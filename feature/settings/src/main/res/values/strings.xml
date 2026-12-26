@@ -469,4 +469,6 @@
     <string name="consent_web_body">Git Dailer will copy your call history (number, name, time, duration, type) for the last 90 days and your contacts (names and numbers) to your private page on dailer.giantrock.org, signed in with your account. Only you can see it. Call history older than 90 days is deleted from the server. Turning this off stops copying; you can delete everything from the web page.</string>
     <string name="consent_agree">I agree</string>
     <string name="consent_not_now">Not now</string>
+    <string name="settings_ringtones">Ringtones</string>
+    <string name="settings_ringtone_added">Added to your phone\'s ringtones. Choose it under "On this device".</string>
 </resources>

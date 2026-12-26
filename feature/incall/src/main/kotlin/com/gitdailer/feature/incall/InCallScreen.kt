@@ -122,7 +122,10 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
 
     GlassScaffold(
         Modifier.fillMaxSize(),
-        background = { CallBackground(primary, media, { mediaFailed = true }, photoSharp && behaviour.fullScreenPhotos, { photoSharp = it }) },
+        background = {
+            val look by remember(primary.lookupKey) { vm.poster(primary.lookupKey) }.collectAsStateWithLifecycle(null)
+            CallBackground(primary, media, { mediaFailed = true }, photoSharp && behaviour.fullScreenPhotos, { photoSharp = it }, look?.filter?.name)
+        },
         foreground = {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
                 s.secondary?.let { sec ->
@@ -229,19 +232,19 @@ fun InCallScreen(onFinished: () -> Unit, onAddCall: () -> Unit, vm: InCallViewMo
 @Composable
 private fun CallBackground(
     c: CallSnapshot, media: com.gitdailer.data.local.CallerMedia?, onMediaError: () -> Unit,
-    photoSharp: Boolean = false, onPhotoSharp: (Boolean) -> Unit = {},
+    photoSharp: Boolean = false, onPhotoSharp: (Boolean) -> Unit = {}, filter: String? = null,
 ) {
     val (top, bottom) = remember(c.lookupKey, c.number) { AvatarPalette.forKey(c.lookupKey ?: c.number) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top.copy(alpha = 0.9f), Color(0xFF050507), Color.Black)))) {
         if (media != null) {
-            CallerMediaView(media, onError = onMediaError)
+            CallerMediaView(media, onError = onMediaError, filter = filter)
             // Keep name, timer and controls legible over any footage.
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.1f), Color.Black.copy(alpha = 0.75f)))))
             return@Box
         }
         if (c.photoUri != null) {
             // A real contact photo fills the screen; a tiny thumbnail falls back to a soft blurred backdrop.
-            FullBleedPhoto(c.photoUri.orEmpty(), Modifier.fillMaxSize().alpha(if (photoSharp) 1f else 0f), onSharp = onPhotoSharp)
+            FullBleedPhoto(c.photoUri.orEmpty(), Modifier.fillMaxSize().alpha(if (photoSharp) 1f else 0f), filter = filter, onSharp = onPhotoSharp)
             if (photoSharp) {
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent, Color.Black.copy(alpha = 0.2f), Color.Black.copy(alpha = 0.8f)))))
                 return@Box

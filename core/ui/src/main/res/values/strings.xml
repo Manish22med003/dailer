@@ -47,4 +47,19 @@
     <string name="ai_brief_refresh">Refresh summary</string>
     <string name="ai_brief_foot_basic">From your calls and notes · tap to refresh</string>
     <string name="ai_brief_foot">Written by on-device AI · tap to refresh</string>
+    <string name="tone_sunrise" translatable="false">Sunrise</string>
+    <string name="tone_dewdrop" translatable="false">Dewdrop</string>
+    <string name="tone_lantern" translatable="false">Lantern</string>
+    <string name="tone_monsoon" translatable="false">Monsoon</string>
+    <string name="tone_pebble" translatable="false">Pebble</string>
+    <string name="tone_aurora" translatable="false">Aurora</string>
+    <string name="tone_velvet" translatable="false">Velvet</string>
+    <string name="tone_kite" translatable="false">Kite</string>
+    <string name="tone_chime" translatable="false">Chime</string>
+    <string name="tone_pulse" translatable="false">Pulse</string>
+    <string name="tone_title">Ringtone</string>
+    <string name="tone_default">Phone default</string>
+    <string name="tone_more">More from this phone</string>
+    <string name="tone_listen">Listen to %1$s</string>
+    <string name="tone_stop">Stop %1$s</string>
 </resources>

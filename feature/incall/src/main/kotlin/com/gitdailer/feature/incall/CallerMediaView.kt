@@ -28,15 +28,15 @@ import com.gitdailer.data.local.CallerMediaKind
  * silently to the normal background.
  */
 @Composable
-fun CallerMediaView(media: CallerMedia, modifier: Modifier = Modifier.fillMaxSize(), onError: () -> Unit = {}) {
+fun CallerMediaView(media: CallerMedia, modifier: Modifier = Modifier.fillMaxSize(), onError: () -> Unit = {}, filter: String? = null) {
     when (media.kind) {
         CallerMediaKind.VIDEO -> LoopingVideo(media, modifier, onError)
-        CallerMediaKind.ANIMATED, CallerMediaKind.IMAGE -> MediaImage(media, modifier, onError)
+        CallerMediaKind.ANIMATED, CallerMediaKind.IMAGE -> MediaImage(media, modifier, onError, filter)
     }
 }
 
 @Composable
-private fun MediaImage(media: CallerMedia, modifier: Modifier, onError: () -> Unit) {
+private fun MediaImage(media: CallerMedia, modifier: Modifier, onError: () -> Unit, filter: String? = null) {
     val context = LocalContext.current
     val drawable = remember(media.file.path) {
         runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(media.file)) }
@@ -49,7 +49,11 @@ private fun MediaImage(media: CallerMedia, modifier: Modifier, onError: () -> Un
     }
     AndroidView(
         factory = { ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO } },
-        update = { it.setImageDrawable(drawable) },
+        update = {
+            it.setImageDrawable(drawable)
+            // The calling card's picture filter (black and white, warm…); videos play as they are.
+            it.colorFilter = com.gitdailer.core.designsystem.component.posterFilterMatrix(filter)?.let { m -> android.graphics.ColorMatrixColorFilter(m) }
+        },
         modifier = modifier,
     )
 }

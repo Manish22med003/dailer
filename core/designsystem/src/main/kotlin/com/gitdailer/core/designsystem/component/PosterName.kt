@@ -45,3 +45,31 @@ fun PosterName(name: String, font: String, color: Color, modifier: Modifier = Mo
         parts.forEach { Text(it, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) }
     }
 }
+
+/**
+ * The colour recipe for a calling-card picture filter ([filter] is a PosterFilter name), as the 20 numbers of
+ * a colour matrix; null for no filter. Used by the editor preview and the calling screen so both match.
+ */
+fun posterFilterMatrix(filter: String?): FloatArray? {
+    fun sat(s: Float, r: Float = 1f, g: Float = 1f, b: Float = 1f, lift: Float = 0f, gain: Float = 1f): FloatArray {
+        val lr = 0.213f * (1 - s); val lg = 0.715f * (1 - s); val lb = 0.072f * (1 - s)
+        return floatArrayOf(
+            (lr + s) * r * gain, lg * r * gain, lb * r * gain, 0f, lift,
+            lr * g * gain, (lg + s) * g * gain, lb * g * gain, 0f, lift,
+            lr * b * gain, lg * b * gain, (lb + s) * b * gain, 0f, lift,
+            0f, 0f, 0f, 1f, 0f,
+        )
+    }
+    return when (filter) {
+        "MONO" -> sat(0f, gain = 1.08f, lift = -6f)
+        "WARM" -> sat(0.9f, r = 1.1f, g = 1.0f, b = 0.82f, lift = 4f)
+        "COOL" -> sat(0.9f, r = 0.86f, g = 0.98f, b = 1.12f)
+        "VIVID" -> sat(1.45f, gain = 1.04f, lift = -6f)
+        "FADE" -> sat(0.7f, gain = 0.82f, lift = 34f)
+        else -> null
+    }
+}
+
+/** [posterFilterMatrix] for Compose images. */
+fun posterColorFilter(filter: String?): androidx.compose.ui.graphics.ColorFilter? =
+    posterFilterMatrix(filter)?.let { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(it)) }

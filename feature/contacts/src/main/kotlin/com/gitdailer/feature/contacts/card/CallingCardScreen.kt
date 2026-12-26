@@ -112,7 +112,7 @@ fun CallingCardScreen(onClose: () -> Unit, vm: CallingCardViewModel = hiltViewMo
                 Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally).widthIn(max = 260.dp).fillMaxWidth(0.62f).aspectRatio(9f / 17f)
                     .clip(RoundedCornerShape(28.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.card_change_picture)) { sheet = true },
             ) {
-                CardBackground(media, contact?.photoUri ?: contact?.thumbnailUri, vm.lookupKey)
+                CardBackground(media, contact?.photoUri ?: contact?.thumbnailUri, vm.lookupKey, draft.filter.name)
                 Column(Modifier.fillMaxWidth().padding(top = 36.dp, start = 10.dp, end = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     PosterName(name.ifBlank { "Name" }, draft.font.name, Color(draft.color), size = 30.sp)
                     if (showNumber && number.isNotBlank()) Text(number, style = DialerTheme.typography.footnote, color = Color.White.copy(alpha = 0.8f))
@@ -129,6 +129,29 @@ fun CallingCardScreen(onClose: () -> Unit, vm: CallingCardViewModel = hiltViewMo
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
 
+            // Owner, 26 Dec 2026: picture filters as on a photo app. Each tile shows the real picture with that look.
+            SectionHeader(stringResource(R.string.card_filter))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.gitdailer.data.local.PosterFilter.entries.forEach { f ->
+                    val on = f == draft.filter
+                    val label = stringResource(when (f) {
+                        com.gitdailer.data.local.PosterFilter.NONE -> R.string.card_filter_none
+                        com.gitdailer.data.local.PosterFilter.MONO -> R.string.card_filter_mono
+                        com.gitdailer.data.local.PosterFilter.WARM -> R.string.card_filter_warm
+                        com.gitdailer.data.local.PosterFilter.COOL -> R.string.card_filter_cool
+                        com.gitdailer.data.local.PosterFilter.VIVID -> R.string.card_filter_vivid
+                        com.gitdailer.data.local.PosterFilter.FADE -> R.string.card_filter_fade
+                    })
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.size(64.dp, 84.dp).clip(RoundedCornerShape(14.dp))
+                                .border(if (on) 3.dp else 0.dp, if (on) colors.accent else Color.Transparent, RoundedCornerShape(14.dp))
+                                .clickable(role = Role.RadioButton) { vm.setFilter(f) }.semantics { selected = on; contentDescription = label },
+                        ) { CardBackground(media, contact?.photoUri ?: contact?.thumbnailUri, vm.lookupKey, f.name, shade = false) }
+                        Text(label, style = DialerTheme.typography.caption, color = if (on) colors.accent else colors.textSecondary, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
             SectionHeader(stringResource(R.string.card_font))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PosterFont.entries.forEach { f ->
@@ -180,19 +203,20 @@ fun CallingCardScreen(onClose: () -> Unit, vm: CallingCardViewModel = hiltViewMo
 }
 
 @Composable
-private fun CardBackground(media: com.gitdailer.data.local.CallerMedia?, photoUri: String?, key: String) {
+private fun CardBackground(media: com.gitdailer.data.local.CallerMedia?, photoUri: String?, key: String, filter: String? = null, shade: Boolean = true) {
+    val look = com.gitdailer.core.designsystem.component.posterColorFilter(filter)
     val (top, _) = remember(key) { AvatarPalette.forKey(key) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top, Color(0xFF0B0B0F))))) {
         when {
             media != null && media.kind != CallerMediaKind.VIDEO ->
-                AsyncImage(media.file, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                AsyncImage(media.file, null, contentScale = ContentScale.Crop, colorFilter = look, modifier = Modifier.fillMaxSize())
             media?.kind == CallerMediaKind.VIDEO -> {
                 if (photoUri != null) AsyncImage(photoUri, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 Icon(DialerIcons.Video, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(36.dp))
             }
-            photoUri != null -> AsyncImage(photoUri, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            photoUri != null -> AsyncImage(photoUri, null, contentScale = ContentScale.Crop, colorFilter = look, modifier = Modifier.fillMaxSize())
             else -> ContactAvatar(null, null, key, 96.dp, Modifier.align(Alignment.Center))
         }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
+        if (shade) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
     }
 }

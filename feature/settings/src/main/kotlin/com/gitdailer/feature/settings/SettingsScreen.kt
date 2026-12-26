@@ -167,6 +167,21 @@ private fun SettingsHome(onBack: () -> Unit, open: (SettingsPage) -> Unit, onOpe
                 SettingsNavRow(stringResource(R.string.appearance), { open(SettingsPage.APPEARANCE) }, DialerIcons.Palette, SettingsIndigo)
                 RowSeparator(inset = 60.dp)
                 SettingsNavRow(stringResource(R.string.settings_calling), { open(SettingsPage.CALLING) }, DialerIcons.Call, SettingsGreen)
+                com.gitdailer.core.designsystem.component.RowSeparator(inset = 64.dp)
+                // Owner, 26 Dec 2026: the app's own ringtones. Picking one adds it to the phone's ringtones and opens
+                // the phone's ringtone list, where it is under "On this device" (the phone itself decides its ringtone).
+                var tones by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                val toneContext = androidx.compose.ui.platform.LocalContext.current
+                SettingsNavRow(stringResource(R.string.settings_ringtones), { tones = true }, DialerIcons.Bell, SettingsOrange)
+                if (tones) com.gitdailer.core.ui.RingtoneSheet(
+                    current = null,
+                    onPick = { uri ->
+                        if (uri != null) android.widget.Toast.makeText(toneContext, R.string.settings_ringtone_added, android.widget.Toast.LENGTH_LONG).show()
+                        runCatching { toneContext.startActivity(android.content.Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) }
+                    },
+                    onMore = { runCatching { toneContext.startActivity(android.content.Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) } },
+                    onDismiss = { tones = false },
+                )
                 RowSeparator(inset = 60.dp)
                 run {
                     val ctx = androidx.compose.ui.platform.LocalContext.current

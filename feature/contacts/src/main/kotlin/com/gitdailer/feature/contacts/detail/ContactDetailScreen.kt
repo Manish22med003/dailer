@@ -100,6 +100,7 @@ fun ContactDetailScreen(
     val colors = DialerTheme.colors
     var simSheet by remember { mutableStateOf(false) }
     var scheduleSheet by remember { mutableStateOf(false) }
+    var toneSheet by remember { mutableStateOf(false) }
     var keepSheet by remember { mutableStateOf(false) }
     val expiresAt by vm.expiresAt.collectAsStateWithLifecycle()
     val aiBrief by vm.aiBrief.collectAsStateWithLifecycle()
@@ -316,6 +317,48 @@ fun ContactDetailScreen(
                         info = stringResource(R.string.auto_wish_sub))
                 }
             }
+            // Owner, 26 Dec 2026: the best time to call sits on top, by the summary, with something to do about it.
+            s.bestTime?.let { b ->
+                item(key = "best_time") {
+                    val fmt = java.time.format.DateTimeFormatter.ofPattern(if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h a")
+                    val from = fmt.format(java.time.LocalTime.of(b.startHour, 0)).replace('\u202F', ' ')
+                    val to = fmt.format(java.time.LocalTime.of(b.endHour % 24, 0)).replace('\u202F', ' ')
+                    val hourNow = java.time.LocalTime.now().hour
+                    val now = if (b.startHour <= b.endHour) hourNow in b.startHour until b.endHour else hourNow >= b.startHour || hourNow < b.endHour
+                    val green = androidx.compose.ui.graphics.Color(0xFF34C759)
+                    Row(
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF0A84FF), androidx.compose.ui.graphics.Color(0xFF5E5CE6))))
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(DialerIcons.Recents, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(34.dp))
+                        Spacer(Modifier.padding(start = 12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.best_time_title), style = DialerTheme.typography.footnote, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f))
+                            Text("$from – $to", style = DialerTheme.typography.title, color = androidx.compose.ui.graphics.Color.White)
+                            if (now) Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(green))
+                                Text(stringResource(R.string.best_time_now), style = DialerTheme.typography.caption, color = androidx.compose.ui.graphics.Color.White, modifier = Modifier.padding(start = 6.dp))
+                            }
+                        }
+                        // In the window: call now. Outside it: a reminder for when the window next opens.
+                        val number = c.phones.firstOrNull()?.number
+                        if (number != null) com.gitdailer.core.designsystem.component.PillButton(
+                            stringResource(if (now) R.string.call else R.string.best_time_remind),
+                            {
+                                if (now) launcher.call(CallRequest(number, c.lookupKey)) else {
+                                    val z = java.time.ZonedDateTime.now()
+                                    val next = z.withHour(b.startHour).withMinute(0).withSecond(0).let { if (it.isAfter(z)) it else it.plusDays(1) }
+                                    vm.scheduleCall(next.toInstant().toEpochMilli()) { android.widget.Toast.makeText(context, R.string.schedule_done, android.widget.Toast.LENGTH_SHORT).show() }
+                                }
+                            },
+                            style = com.gitdailer.core.designsystem.component.PillStyle.Glass,
+                            icon = if (now) DialerIcons.Call else DialerIcons.Bell,
+                        )
+                    }
+                }
+            }
             if (aiBrief != com.gitdailer.core.ui.AiBrief.Unavailable && (s.notes.isNotEmpty() || s.allCalls.isNotEmpty())) {
                 item(key = "ai_brief") { com.gitdailer.core.ui.AiBriefCard(aiBrief, vm::summarise) }
                 item(key = "ask") { AskCard(s.contact?.displayName.orEmpty(), vm::ask) }
@@ -357,20 +400,6 @@ fun ContactDetailScreen(
                 item { SectionHeader(stringResource(R.string.recent_calls)) }
                 item {
                     GroupedSection {
-                        s.bestTime?.let { b ->
-                            val fmt = java.time.format.DateTimeFormatter.ofPattern(if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h a")
-                            val from = fmt.format(java.time.LocalTime.of(b.startHour, 0)).replace('\u202F', ' ')
-                            val to = fmt.format(java.time.LocalTime.of(b.endHour, 0)).replace('\u202F', ' ')
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(DialerIcons.Sparkle, null, tint = colors.accent)
-                                Spacer(Modifier.padding(start = 12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.best_time, from, to), style = DialerTheme.typography.callout, color = colors.textPrimary)
-                                    Text(stringResource(if (b.weekendsOnly) R.string.best_time_sub_weekend else R.string.best_time_sub), style = DialerTheme.typography.caption, color = colors.textSecondary)
-                                }
-                            }
-                            RowSeparator(inset = 52.dp)
-                        }
                         s.recentCalls.forEach { e ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Formatters.typeIcon(e.type), null, tint = Formatters.typeTint(e.type))
@@ -415,18 +444,13 @@ fun ContactDetailScreen(
                             com.gitdailer.data.local.CallerMediaKind.VIDEO -> R.string.caller_media_video
                             com.gitdailer.data.local.CallerMediaKind.ANIMATED -> R.string.caller_media_gif
                             com.gitdailer.data.local.CallerMediaKind.IMAGE -> R.string.caller_media_photo
-                            null -> R.string.caller_media_off
+                            // No own video or picture: the card still shows the contact's photo, so it is not "Off".
+                            null -> if (c.photoUri != null || c.thumbnailUri != null) R.string.card_contact_photo else R.string.caller_media_off
                         }),
                     )
                     RowSeparator(inset = 64.dp)
                     if (!c.isReadOnly) {
-                        SettingsNavRow(stringResource(R.string.ringtone), {
-                            ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
-                                .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, c.customRingtone?.let(Uri::parse)))
-                        }, icon = DialerIcons.Bell, value = if (c.customRingtone == null) stringResource(R.string.ringtone_default) else null)
+                        SettingsNavRow(stringResource(R.string.ringtone), { toneSheet = true}, icon = DialerIcons.Bell, value = if (c.customRingtone == null) stringResource(R.string.ringtone_default) else com.gitdailer.core.ui.AppTones.forUri(context, c.customRingtone)?.let { stringResource(it.name) })
                         RowSeparator(inset = 64.dp)
                         SettingsToggleRow(stringResource(R.string.send_to_voicemail), c.sendToVoicemail, { vm.setSendToVoicemail(it) }, icon = DialerIcons.Voicemail)
                         RowSeparator(inset = 64.dp)
@@ -484,6 +508,20 @@ fun ContactDetailScreen(
             })
             if (callerMedia != null) add(SheetAction(stringResource(R.string.caller_media_remove), DialerIcons.Delete, destructive = true) { vm.removeCallerMedia() })
         }) { mediaSheet = false }
+    }
+    if (toneSheet) {
+        // The app's own ringtones first; the phone's list is one tap further.
+        com.gitdailer.core.ui.RingtoneSheet(
+            current = s.contact?.customRingtone, onPick = { vm.setRingtone(it) },
+            onMore = {
+                ringtonePicker.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+                    .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, s.contact?.customRingtone?.let(Uri::parse)))
+            },
+            onDismiss = { toneSheet = false },
+        )
     }
     if (scheduleSheet) {
         val now = java.time.ZonedDateTime.now()

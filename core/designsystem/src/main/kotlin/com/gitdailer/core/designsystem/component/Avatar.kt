@@ -82,13 +82,14 @@ fun ContactAvatar(
  * picture is large enough to show full screen; small thumbnails would look blurry when stretched.
  */
 @Composable
-fun FullBleedPhoto(photoUri: String, modifier: Modifier = Modifier, minPixels: Int = 320, onSharp: (Boolean) -> Unit) {
+fun FullBleedPhoto(photoUri: String, modifier: Modifier = Modifier, minPixels: Int = 320, filter: String? = null, onSharp: (Boolean) -> Unit) {
     AsyncImage(
         model = photoUri,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         onSuccess = { s -> val img = s.result.image; onSharp(minOf(img.width, img.height) >= minPixels) },
         onError = { onSharp(false) },
+        colorFilter = posterColorFilter(filter),
         modifier = modifier,
     )
 }
