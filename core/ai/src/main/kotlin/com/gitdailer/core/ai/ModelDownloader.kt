@@ -82,24 +82,32 @@ class ModelDownloader @Inject constructor(
         val now = System.currentTimeMillis()
         if (heads.installed() && now - prefs.getLong(KEY_LAST_CHECK, 0) > DAY_MS) {
             prefs.edit().putLong(KEY_LAST_CHECK, now).apply()
-            if (beginJob?.isActive != true) beginJob = scope.launch { begin(background = true) }
+            if (beginJob?.isActive != true) beginJob = scope.launch { begin(ModelDownloadNetwork.UPDATE) }
         }
     }
 
     /**
-     * The download nobody tapped for (after sign-in): Wi-Fi only (owner, 27 Dec 2026). On mobile data it waits
-     * quietly, with no question and no error; a tap on the switch or the retry row still goes through [start].
+     * The download nobody tapped for (after sign-in). It looks and acts exactly like the one the user starts
+     * (progress in Settings, Done, AI switched on when installed); the one difference is the network: Wi-Fi only
+     * (owner, 27 Dec 2026). On mobile data it shows as waiting, with no question and no error.
      */
     fun startAuto() {
-        if (heads.installed() || pendingIds().isNotEmpty() || beginJob?.isActive == true) return
-        beginJob = scope.launch { begin(background = ModelDownloadNetwork.AUTOMATIC) }
+        if (pendingIds().isNotEmpty()) { startPolling(); return }
+        if (heads.installed()) { _state.value = ModelDownloadState.Done; scope.launch { ai.setEnabled(true) }; return }
+        if (beginJob?.isActive == true) return
+        _state.value = ModelDownloadState.Downloading(0, -1, 0)
+        beginJob = scope.launch { begin(ModelDownloadNetwork.AUTOMATIC) }
     }
 
     /** User said yes: download, verify, install, switch on. Safe to call twice. */
     fun start() {
         if (pendingIds().isNotEmpty()) {
             // A quiet Wi-Fi-only update is running: the user asked now, so start again on any network.
-            if (prefs.getBoolean(KEY_BACKGROUND, false) && !heads.installed()) cancel() else { startPolling(); return }
+            if (prefs.getBoolean(KEY_BACKGROUND, false) && !heads.installed()) cancel()
+            // The automatic download is held back for Wi-Fi and the user asks now: start it on any network. One
+            // that is already running (on Wi-Fi) is left alone, so nothing downloaded is thrown away.
+            else if (ModelDownloadNetwork.restartOnTap(prefs.getBoolean(KEY_WIFI_ONLY, false), pausedForWifi())) cancel()
+            else { startPolling(); return }
         }
         if (heads.installed()) { _state.value = ModelDownloadState.Done; scope.launch { ai.setEnabled(true) }; return }
         if (beginJob?.isActive == true) {
@@ -107,7 +115,7 @@ class ModelDownloader @Inject constructor(
             beginJob?.cancel() // a quiet update check: the user asked now
         }
         _state.value = ModelDownloadState.Downloading(0, -1, 0)
-        beginJob = scope.launch { begin(background = false) }
+        beginJob = scope.launch { begin(ModelDownloadNetwork.USER) }
     }
 
     fun cancel() {
@@ -126,7 +134,8 @@ class ModelDownloader @Inject constructor(
         scope.launch { heads.remove() }
     }
 
-    private suspend fun begin(background: Boolean) = lock.withLock {
+    private suspend fun begin(mode: ModelDownloadNetwork.Mode) = lock.withLock {
+        val background = mode.quiet
         val started = generation
         val manifest = withContext(io) { fetchManifest() }
         kotlin.coroutines.coroutineContext.ensureActive() // cancelled while the manifest was on its way
@@ -139,7 +148,7 @@ class ModelDownloader @Inject constructor(
             !manifest.isNewerThan(heads.activeVersion()) -> if (!background) _state.value = ModelDownloadState.Done
             // A version that already failed to install is not fetched again by itself; the user can still ask for it.
             background && prefs.getString(KEY_REJECTED, null) == manifest.version -> Unit
-            else -> enqueue(manifest, background, started)
+            else -> enqueue(manifest, mode, started)
         }
     }
 
@@ -164,7 +173,20 @@ class ModelDownloader @Inject constructor(
         PackageInfoCompat.getLongVersionCode(info) to (info.versionName ?: "0")
     }.getOrDefault(0L to "0")
 
-    private fun enqueue(manifest: HeadsManifest, background: Boolean, started: Int) {
+    /** True when a queued file is held back because the phone is not on Wi-Fi. */
+    private fun pausedForWifi(): Boolean = runCatching {
+        dm?.query(DownloadManager.Query().setFilterById(*pendingIds().toLongArray()))?.use { c ->
+            var held = false
+            while (c.moveToNext()) {
+                if (c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_PAUSED &&
+                    c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)) == DownloadManager.PAUSED_QUEUED_FOR_WIFI) held = true
+            }
+            held
+        }
+    }.getOrNull() == true
+
+    private fun enqueue(manifest: HeadsManifest, mode: ModelDownloadNetwork.Mode, started: Int) {
+        val background = mode.quiet
         val manager = dm ?: run { if (!background) _state.value = ModelDownloadState.Failed; return }
         pendingIds().forEach { runCatching { manager.remove(it) } }
         downloadDir?.deleteRecursively()
@@ -177,8 +199,8 @@ class ModelDownloader @Inject constructor(
                         .setDescription(context.getString(R.string.ai_download_desc))
                         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                         .setDestinationInExternalFilesDir(context, DIR, "${manifest.version}/${f.name}")
-                        // Updates nobody asked for wait for Wi-Fi; the first download goes when the user says so.
-                        .setAllowedOverMetered(ModelDownloadNetwork.allowedOverMetered(automatic = background))
+                        // Downloads nobody tapped for wait for Wi-Fi; one the user asks for goes on any network.
+                        .setAllowedOverMetered(ModelDownloadNetwork.allowedOverMetered(mode))
                         .setAllowedOverRoaming(false),
                 )
             }.onFailure { AppLog.w("model download enqueue", it) }.getOrNull()
@@ -189,7 +211,7 @@ class ModelDownloader @Inject constructor(
             }
             ids += id
         }
-        prefs.edit().putString(KEY_IDS, ids.joinToString(",")).putString(KEY_MANIFEST, manifest.toJson()).putBoolean(KEY_BACKGROUND, background).apply()
+        prefs.edit().putString(KEY_IDS, ids.joinToString(",")).putString(KEY_MANIFEST, manifest.toJson()).putBoolean(KEY_BACKGROUND, background).putBoolean(KEY_WIFI_ONLY, mode.wifiOnly).apply()
         if (started != generation) { // cancelled while the downloads were being queued
             ids.forEach { runCatching { manager.remove(it) } }
             clear()
@@ -285,7 +307,7 @@ class ModelDownloader @Inject constructor(
         if (!background) _state.value = ModelDownloadState.Failed
     }
 
-    private fun clear() { prefs.edit().remove(KEY_IDS).remove(KEY_MANIFEST).remove(KEY_BACKGROUND).apply() }
+    private fun clear() { prefs.edit().remove(KEY_IDS).remove(KEY_MANIFEST).remove(KEY_BACKGROUND).remove(KEY_WIFI_ONLY).apply() }
 
     private fun HeadsManifest.toJson(): String = org.json.JSONObject().apply {
         put("version", version)
@@ -300,6 +322,7 @@ class ModelDownloader @Inject constructor(
         const val KEY_IDS = "ids"
         const val KEY_MANIFEST = "manifest"
         const val KEY_BACKGROUND = "background"
+        const val KEY_WIFI_ONLY = "wifi_only"
         const val KEY_LAST_CHECK = "last_check"
         const val KEY_REJECTED = "rejected"
         const val DAY_MS = 24 * 60 * 60 * 1000L
@@ -323,11 +346,23 @@ class ModelDownloadReceiver : BroadcastReceiver() {
     }
 }
 
-/** Which model downloads may use mobile data: only the ones the user tapped for. */
+/** The three kinds of model download: who started it decides what is shown and which network it may use. */
 object ModelDownloadNetwork {
-    /** The download that starts by itself after sign-in, and quiet updates, run as "background" downloads. */
-    const val AUTOMATIC = true
+    /** [quiet]: nothing is shown and the AI switch is left alone. [wifiOnly]: never on mobile data. */
+    data class Mode(val quiet: Boolean, val wifiOnly: Boolean)
 
-    /** Automatic downloads wait for Wi-Fi (an unmetered network); a download the user asked for goes on any network. */
-    fun allowedOverMetered(automatic: Boolean): Boolean = !automatic
+    /** The user tapped: shown, any network. */
+    val USER = Mode(quiet = false, wifiOnly = false)
+    /** Starts by itself after sign-in: shown and finished exactly like [USER], but waits for Wi-Fi. */
+    val AUTOMATIC = Mode(quiet = false, wifiOnly = true)
+    /** A newer model for a phone that already has one: unseen, Wi-Fi only. */
+    val UPDATE = Mode(quiet = true, wifiOnly = true)
+
+    fun allowedOverMetered(mode: Mode): Boolean = !mode.wifiOnly
+
+    /**
+     * The user taps Download while a download is queued: start again on any network only when the queued one is
+     * Wi-Fi-only AND held back for Wi-Fi right now. Otherwise it keeps running and keeps what it has downloaded.
+     */
+    fun restartOnTap(wifiOnly: Boolean, pausedForWifi: Boolean): Boolean = wifiOnly && pausedForWifi
 }
