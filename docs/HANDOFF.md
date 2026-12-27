@@ -63,23 +63,29 @@ the other two apps know, and a call-back reminder made in Git Dailer shows on th
 Reminders page listing all three sources, HANDOFF READY note. No new permission is needed.
 
 ---
-# ✅ READY: 1.7.0 (14): owner's 26 Dec improvements + Daysie link v1 (cloud session, built 2026-12-26)
+# ✅ READY: 1.7.0 (14), REBUILT 2026-12-27 with the PC's two items (cloud session)
 
-Files in `release/1.7.0-14/` (unsigned). **Permissions identical to 1.6.0 (13)** (aapt2, 28 lines); manifest changes: `<queries>` gains `us.zoom.videomeetings`, the Daysie comment. 660 tests, 0 failures; lintDebug clean. **Nothing was tried on a phone.**
+Files in `release/1.7.0-14/` (unsigned), replacing the 26 Dec build of the same version. **Permissions identical to 1.6.0 (13)** (aapt2); manifest changes: `<queries>` gains `us.zoom.videomeetings`, the Daysie comment. 663 tests, 0 failures; lintDebug clean. **Nothing was tried on a phone.**
 
 | File | SHA-256 |
 |---|---|
-| git-dailer-1.7.0-14-unsigned.apk | 3f970f3d3c4a4b359dfed9cf72c3cfe7b545259e332691548cb81b7b403898d0 |
-| git-dailer-1.7.0-14-unsigned.aab | 15f7678b99f62df148a94f8983e6c782be654161517c61dbd8c9ca6d3ecff96d |
-| git-dailer-wear-1.7.0-100014-unsigned.aab | 0fa8cb83fe2517e1b0c3db344e9a64caefdf0fc56894f284c1b2b29b80e04a52 |
-| mapping.zip | cc36ce280a6c0d788ddff9a52cabe1017d82ff358d4fe9eca84041dc2a4b2197 |
+| git-dailer-1.7.0-14-unsigned.apk | 765b6f3d3daa58a6348ae0584088a83e6c62509a12d625f52a1147f6c5d09496 |
+| git-dailer-1.7.0-14-unsigned.aab | bade5d384a254944b5008d0ad2bfaa914bfff21f91bb8eef53c15d5968ed2497 |
+| git-dailer-wear-1.7.0-100014-unsigned.aab | 9a88066406c34c3d1f644f032533016f792b19325799fc33ed2ca711491b4caa |
+| mapping.zip | c2122fe66a7abf68bea8635beb4b12acf604fd22167b58c736564f886bb6cb8d |
 | mapping-wear.txt | de42ad5fce53c84cbd949466f407ab18f41e35d7521cf60a90cd03bacb2f4917 |
 
-## PC / owner must do BEFORE upload
-1. **Diagnostics upload is new.** After a crash the app sends an anonymous error report to `POST https://dailer.giantrock.org/api/diag` at next start (switch "Diagnostics to improve services", Settings → Support, default ON). Deploy the Worker (`server/src/diag.ts`, route in `index.ts`) and run `server/migrate-1.7.sql` on D1. Update the public privacy policy and the Play **Data safety** form (crash logs, collected, optional). `docs/PRIVACY.md` is updated. Until the route is deployed the upload just fails silently.
-2. **AI model downloads by itself** after sign-in for Pro (any network, about 343 MB, no question asked). Switching On-device AI off deletes the model; on downloads it again.
-3. `DaysieSigners.PLAY` is still empty (fail closed), as in the Daysie link v1 note below.
-4. Reminders contract: NOT built (waiting for Kove and Daysie answers).
+## Rebuild of 27 Dec ("🔑 FROM THE PC"), nothing else changed
+1. **`DaysieSigners.PLAY`** = `D6:85:39…D0:61` is in the trust list (`data/local/.../DaysieLink.kt`). Test `DaysieContractTest.daysieFromGooglePlayIsTrusted`.
+2. **Automatic AI download is Wi-Fi only.** The model download uses Android's `DownloadManager` (there is no WorkManager job), so the rule is `setAllowedOverMetered(false)` for the automatic start: `ModelDownloader.startAuto()` (called from `GitDailerApp` after sign-in) runs as a quiet background download that waits for an unmetered network, with no prompt and no error. The user's own actions (On-device AI switch on, the retry row) still call `start()` and download on any network, unchanged. Test `ModelDownloadNetworkTest` (2).
+
+## Diagnostics upload: NOT switched off in this build (owner has not approved the server/privacy part)
+The code is kept as it was. The switch "Diagnostics to improve services" is ON by default, so after a crash the app tries `POST https://dailer.giantrock.org/api/diag` at the next start. Until the Worker route is deployed the server answers not-found, nothing is stored, and the report is dropped (not retried). The app makes that request whether or not the server is ready. If the owner wants the app silent until approval, it needs one small change (default the switch to off, or skip the send); say so and it is a rebuild.
+Before 1.7.0 ships with it on: deploy `server/src/diag.ts` + the route in `index.ts`, run `server/migrate-1.7.sql`, update the public privacy policy and the Play Data safety form. `docs/PRIVACY.md` is updated.
+
+## Still open
+- Reminders contract: NOT built (waiting for Kove and Daysie).
+- Switching On-device AI off deletes the model; on downloads it again (any network, because the user asked).
 
 ## What changed (owner's list, 26 Dec)
 - **Recents:** "Show numbers" switch (⋮ menu and Settings; default off). One Sparkle icon opens Insights.
