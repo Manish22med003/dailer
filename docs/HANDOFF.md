@@ -63,21 +63,25 @@ the other two apps know, and a call-back reminder made in Git Dailer shows on th
 Reminders page listing all three sources, HANDOFF READY note. No new permission is needed.
 
 ---
-# ✅ READY: 1.7.0 (14), REBUILT 2026-12-27 with the PC's two items (cloud session)
+# ✅ READY: 1.7.0 (15), built 2026-12-27 (cloud session). This is the one to sign.
 
-Files in `release/1.7.0-14/` (unsigned), replacing the 26 Dec build of the same version. **Permissions identical to 1.6.0 (13)** (aapt2); manifest changes: `<queries>` gains `us.zoom.videomeetings`, the Daysie comment. 663 tests, 0 failures; lintDebug clean. **Nothing was tried on a phone.**
+Files in `release/1.7.0-15/` (unsigned). versionCode 15 because 14 is used by the internal test. **Permissions identical to 1.6.0 (13)** (aapt2); manifest changes: `<queries>` gains `us.zoom.videomeetings`, the Daysie comment. 665 tests, 0 failures; lintDebug clean. **Nothing was tried on a phone.**
 
 | File | SHA-256 |
 |---|---|
-| git-dailer-1.7.0-14-unsigned.apk | 765b6f3d3daa58a6348ae0584088a83e6c62509a12d625f52a1147f6c5d09496 |
-| git-dailer-1.7.0-14-unsigned.aab | bade5d384a254944b5008d0ad2bfaa914bfff21f91bb8eef53c15d5968ed2497 |
-| git-dailer-wear-1.7.0-100014-unsigned.aab | 9a88066406c34c3d1f644f032533016f792b19325799fc33ed2ca711491b4caa |
-| mapping.zip | c2122fe66a7abf68bea8635beb4b12acf604fd22167b58c736564f886bb6cb8d |
+| git-dailer-1.7.0-15-unsigned.apk | d8e3e17277ba9d825d78cad71e8f20b6361aee1919a36000a791054943bb80ab |
+| git-dailer-1.7.0-15-unsigned.aab | e597bb0ad839a6aad9f7ec1fb33bf40e9f6709c20334760182c400c302d57ad9 |
+| git-dailer-wear-1.7.0-100015-unsigned.aab | 393e997ed7cb041e5ee11a0db65bfd493f1aa5466b103876fc6e33bfb9205441 |
+| mapping.zip | 16841bba9b49b8fcac135e97de2d551acc1b91da718ac84907e65539b2c287d5 |
 | mapping-wear.txt | de42ad5fce53c84cbd949466f407ab18f41e35d7521cf60a90cd03bacb2f4917 |
 
-## Rebuild of 27 Dec ("🔑 FROM THE PC"), nothing else changed
+`release/1.7.0-14/` holds the 27 Dec morning rebuild (4d3debe), which had the silent-download side effect below; don't ship it. The internal-test build is adf634a.
+
+## On top of the 26 Dec work (asked by the PC, 27 Dec), nothing else changed
 1. **`DaysieSigners.PLAY`** = `D6:85:39…D0:61` is in the trust list (`data/local/.../DaysieLink.kt`). Test `DaysieContractTest.daysieFromGooglePlayIsTrusted`.
-2. **Automatic AI download is Wi-Fi only.** The model download uses Android's `DownloadManager` (there is no WorkManager job), so the rule is `setAllowedOverMetered(false)` for the automatic start: `ModelDownloader.startAuto()` (called from `GitDailerApp` after sign-in) runs as a quiet background download that waits for an unmetered network, with no prompt and no error. The user's own actions (On-device AI switch on, the retry row) still call `start()` and download on any network, unchanged. Test `ModelDownloadNetworkTest` (2).
+2. **Automatic AI download: Wi-Fi only, otherwise exactly like the user's own.** The download uses Android's `DownloadManager` (no WorkManager job), so the rule is `setAllowedOverMetered(false)`. Three modes in `ModelDownloadNetwork`: `USER` (shown, any network), `AUTOMATIC` (shown, Wi-Fi only; `ModelDownloader.startAuto()`, called from `GitDailerApp` after sign-in), `UPDATE` (unseen, Wi-Fi only; as before). The automatic one shows progress in Settings ("waiting" while on mobile data), reaches Done and switches the AI on when installed.
+   - **Tap on Download / the switch while the automatic one is queued:** held back for Wi-Fi → it is cancelled and started again on any network (the user asked). Already running on Wi-Fi → left alone, progress kept. Progress cannot be carried across the restart: DownloadManager cannot change a queued request's network rule. In practice a download held back for Wi-Fi has usually not started.
+   - Tests: `ModelDownloadNetworkTest` (4: Wi-Fi only, user on any network, shown like the user's own, tap restarts only a download waiting for Wi-Fi). The DownloadManager calls themselves are not run in a test.
 
 ## Diagnostics upload: NOT switched off in this build (owner has not approved the server/privacy part)
 The code is kept as it was. The switch "Diagnostics to improve services" is ON by default, so after a crash the app tries `POST https://dailer.giantrock.org/api/diag` at the next start. Until the Worker route is deployed the server answers not-found, nothing is stored, and the report is dropped (not retried). The app makes that request whether or not the server is ready. If the owner wants the app silent until approval, it needs one small change (default the switch to off, or skip the send); say so and it is a rebuild.
