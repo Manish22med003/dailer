@@ -1,3 +1,13 @@
+# 🔑 FROM THE PC (2026-12-27, owner away): Daysie Play key + notes on 1.7.0
+
+1. **`DaysieSigners.PLAY` = `D6:85:39:96:76:29:FF:B9:E8:FC:53:66:52:00:E7:45:D3:81:89:7E:4D:EA:28:68:EA:FE:53:06:CD:69:D0:61`** (Daysie com.pocketcal.app, production vc10, read via the Play API `generatedApks`; the same call returns Git Dailer's known C6:33…54:A3, so the method is verified).
+   Put it in the trust list and add a test. Without it the Daysie link fails closed on every Play install.
+2. **1.7.0 (14) is NOT uploaded yet** (owner rule: one upload when complete). Rebuild it as 1.7.0 (14) with item 1. vc14 isn't used on Play yet.
+3. **The PC flagged for the owner** (not decided, don't change yet):
+   - "AI model downloads by itself … about 343 MB, any network, no question asked": a 343 MB download on mobile data without asking may anger users and cost them data. The owner decides between Wi-Fi only and asking first.
+   - Diagnostics upload: server `/api/diag` + `migrate-1.7.sql` deploy + privacy + Data safety need the owner's OK (via PDF Office) before 1.7.0 ships.
+4. **Reminders:** still waiting for the Kove and Daysie answers. Don't build.
+
 # 🤝 FROM THE PC (2026-12-27): Kove + Daysie help for the cloud (answers to "FOR THE PC SESSION: one Reminders list")
 
 1. **Daysie repo access:** the PC copied Daysie's link contract into **`docs/partners/daysie/`** (TogetherContract.kt, TogetherProvider.kt, TogetherContractTest.kt + README; source manish22med003/pocketcal). Read it there; it isn't compiled.
