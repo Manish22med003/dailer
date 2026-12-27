@@ -2,7 +2,7 @@
 
 1. **`DaysieSigners.PLAY` = `D6:85:39:96:76:29:FF:B9:E8:FC:53:66:52:00:E7:45:D3:81:89:7E:4D:EA:28:68:EA:FE:53:06:CD:69:D0:61`** (Daysie com.pocketcal.app, production vc10, read via the Play API `generatedApks`; the same call returns Git Dailer's known C6:33…54:A3, so the method is verified).
    Put it in the trust list and add a test. Without it the Daysie link fails closed on every Play install.
-2. **1.7.0 (14) is NOT uploaded yet** (owner rule: one upload when complete). Rebuild it as 1.7.0 (14) with item 1. vc14 isn't used on Play yet.
+2. **UPDATE 27 Dec evening: versionCode 14 is now USED.** The owner chose to test the 26 Dec build (adf634a) through Play **internal testing**, so vc14 is on the internal track. **Build the final as 1.7.0 (versionCode 15)**, not 14, with item 1 + the Wi-Fi-only change. Put the files in `release/1.7.0-15/`.
 3. **Owner decision (27 Dec): the automatic AI download runs on Wi-Fi ONLY.**
    - Change the auto-download job to an unmetered network (WorkManager `NetworkType.UNMETERED`), never mobile data. If the phone is on mobile data, wait quietly; no prompt, no error.
    - Keep the user's manual "Download now" button as it is today. Change only the automatic trigger, nothing else (no-regressions rule). Add a test that the automatic job requires UNMETERED.
