@@ -155,12 +155,10 @@ object DaysieSigners {
     const val RELEASE = "E1:8E:33:4F:47:F1:5E:A6:5D:3E:45:A7:59:13:1D:AA:31:57:98:9A:22:10:01:2E:43:90:D7:53:0E:3A:64:7B"
 
     /**
-     * Daysie's Google Play app-signing certificate. EMPTY TODAY, and ignored while empty.
-     * TODO(owner): paste the "SHA-256 certificate fingerprint" from Play Console → Test and release → App integrity →
-     * App signing → "App signing key certificate" (Daysie, com.pocketcal.app). Until then a Daysie installed from
-     * Google Play is NOT trusted and the link stays off for it.
+     * Daysie's Google Play app-signing certificate (com.pocketcal.app, production; read by the PC through the Play
+     * API on 27 Dec 2026). With it a Daysie installed from Google Play is trusted.
      */
-    const val PLAY = ""
+    const val PLAY = "D6:85:39:96:76:29:FF:B9:E8:FC:53:66:52:00:E7:45:D3:81:89:7E:4D:EA:28:68:EA:FE:53:06:CD:69:D0:61"
 
     /** [RELEASE], the shared GIANT ROCK upload key that test builds carry ([TrustedSigners.SHARED_UPLOAD]), and [PLAY]. */
     val PINS = listOf(RELEASE, TrustedSigners.SHARED_UPLOAD, PLAY)

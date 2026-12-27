@@ -86,6 +86,15 @@ class ModelDownloader @Inject constructor(
         }
     }
 
+    /**
+     * The download nobody tapped for (after sign-in): Wi-Fi only (owner, 27 Dec 2026). On mobile data it waits
+     * quietly, with no question and no error; a tap on the switch or the retry row still goes through [start].
+     */
+    fun startAuto() {
+        if (heads.installed() || pendingIds().isNotEmpty() || beginJob?.isActive == true) return
+        beginJob = scope.launch { begin(background = ModelDownloadNetwork.AUTOMATIC) }
+    }
+
     /** User said yes: download, verify, install, switch on. Safe to call twice. */
     fun start() {
         if (pendingIds().isNotEmpty()) {
@@ -169,7 +178,7 @@ class ModelDownloader @Inject constructor(
                         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                         .setDestinationInExternalFilesDir(context, DIR, "${manifest.version}/${f.name}")
                         // Updates nobody asked for wait for Wi-Fi; the first download goes when the user says so.
-                        .setAllowedOverMetered(!background)
+                        .setAllowedOverMetered(ModelDownloadNetwork.allowedOverMetered(automatic = background))
                         .setAllowedOverRoaming(false),
                 )
             }.onFailure { AppLog.w("model download enqueue", it) }.getOrNull()
@@ -312,4 +321,13 @@ class ModelDownloadReceiver : BroadcastReceiver() {
             try { deps.downloader().check() } finally { pending.finish() }
         }
     }
+}
+
+/** Which model downloads may use mobile data: only the ones the user tapped for. */
+object ModelDownloadNetwork {
+    /** The download that starts by itself after sign-in, and quiet updates, run as "background" downloads. */
+    const val AUTOMATIC = true
+
+    /** Automatic downloads wait for Wi-Fi (an unmetered network); a download the user asked for goes on any network. */
+    fun allowedOverMetered(automatic: Boolean): Boolean = !automatic
 }

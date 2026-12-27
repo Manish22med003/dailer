@@ -72,6 +72,16 @@ class DaysieContractTest {
         DaysieSigners.PINS.filter { it.isNotBlank() }.forEach { assertThat(TrustedSigners.bytes(it)).hasLength(32) }
     }
 
+    /** The key Google Play signs Daysie with (PC, 27 Dec 2026): a Play install of Daysie is trusted, a stranger is not. */
+    @Test fun daysieFromGooglePlayIsTrusted() {
+        assertThat(DaysieSigners.PLAY).isEqualTo("D6:85:39:96:76:29:FF:B9:E8:FC:53:66:52:00:E7:45:D3:81:89:7E:4D:EA:28:68:EA:FE:53:06:CD:69:D0:61")
+        val play = TrustedSigners.bytes(DaysieSigners.PLAY)
+        assertThat(play).hasLength(32)
+        assertThat(DaysieSigners.matches(DaysieSigners.PINS) { it.contentEquals(play) }).isTrue()
+        assertThat(DaysieContract.trusted(installed = true) { it.contentEquals(play) }).isTrue()
+        assertThat(DaysieContract.trusted(installed = true) { it.contentEquals(stranger) }).isFalse()
+    }
+
     @Test fun allowListMatchAndNoMatch() {
         val pins = listOf(DaysieSigners.RELEASE, TrustedSigners.SHARED_UPLOAD)
         assertThat(DaysieSigners.matches(pins) { it.contentEquals(release) }).isTrue()

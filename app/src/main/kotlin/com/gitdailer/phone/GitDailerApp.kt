@@ -42,7 +42,7 @@ class GitDailerApp : Application() {
                 kotlinx.coroutines.flow.combine(accountProvider.account, settings.isPro) { a, pro ->
                     com.gitdailer.core.ai.AiAuto.shouldStart(a != null, accountProvider.signInRequired, pro, onDeviceAi.userChoice())
                 }.distinctUntilChanged().collect { start ->
-                    if (start) { onDeviceAi.setEnabled(true); if (!modelDownloader.installed()) modelDownloader.start() }
+                    if (start) { onDeviceAi.setEnabled(true); if (!modelDownloader.installed()) modelDownloader.startAuto() }
                 }
             }
         }.onFailure { AppLog.w("ai auto", it) }
