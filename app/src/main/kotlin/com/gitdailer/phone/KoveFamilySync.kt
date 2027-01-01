@@ -30,6 +30,7 @@ class KoveFamilySync @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
     private val kove: KoveReader,
+    private val reminders: com.gitdailer.data.local.RemindersRepository,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     fun start() {
@@ -46,6 +47,8 @@ class KoveFamilySync @Inject constructor(
                 settings.familyUpdatedAt,
             ) { family, at -> family to at }.distinctUntilChanged().drop(1).collect { RecentScamContactsProvider.notifyChanged(context) }
         }
+        // Shared reminders: tell a reader of our `reminders` path when a reminder is added, done or removed.
+        scope.launch { reminders.pending.distinctUntilChanged().drop(1).collect { RecentScamContactsProvider.notifyReminders(context) } }
     }
 
     private suspend fun pull() {

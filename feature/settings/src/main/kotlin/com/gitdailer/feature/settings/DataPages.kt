@@ -166,6 +166,11 @@ internal fun RemindersPage(onBack: () -> Unit) {
     val vm: RemindersViewModel = hiltViewModel()
     val pending by vm.pending.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // "Add to Daysie": shown only when Daysie 1.5.4+ answers the INSERT intent. "Added" only after the user's Save there.
+    val daysie = remember { com.gitdailer.data.local.DaysieEvents.available(context.packageManager) }
+    val addToDaysie = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (com.gitdailer.data.local.DaysieEvents.saved(result.resultCode)) Toast.makeText(context, R.string.reminder_added_daysie, Toast.LENGTH_SHORT).show()
+    }
     SettingsPageFrame(stringResource(R.string.reminders), onBack) {
         if (pending.isEmpty()) item { EmptyState(DialerIcons.Bell, stringResource(R.string.reminders), stringResource(R.string.reminders_empty)) }
         else item {
@@ -178,8 +183,19 @@ internal fun RemindersPage(onBack: () -> Unit) {
                         leading = { ContactAvatar(r.displayName, null, r.lookupKey ?: r.number.orEmpty(), DialerTheme.dimens.avatarRow) },
                         subtitle = { SubtitleText(listOfNotNull(whenText, r.note).joinToString(" · ")) },
                         trailing = {
-                            androidx.compose.material3.TextButton(onClick = { vm.cancel(r.id) }) {
-                                androidx.compose.material3.Text(stringResource(R.string.reminder_cancel), color = DialerTheme.colors.danger)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (daysie) {
+                                    val title = stringResource(R.string.reminder_daysie_title, who)
+                                    androidx.compose.material3.TextButton(onClick = {
+                                        val event = com.gitdailer.data.local.DaysieEvents.forReminder(r, title)
+                                        try { addToDaysie.launch(com.gitdailer.data.local.DaysieEvents.intent(event)) } catch (_: ActivityNotFoundException) {}
+                                    }) {
+                                        androidx.compose.material3.Text(stringResource(R.string.reminder_add_daysie), color = DialerTheme.colors.accent)
+                                    }
+                                }
+                                androidx.compose.material3.TextButton(onClick = { vm.cancel(r.id) }) {
+                                    androidx.compose.material3.Text(stringResource(R.string.reminder_cancel), color = DialerTheme.colors.danger)
+                                }
                             }
                         },
                     )

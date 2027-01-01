@@ -166,6 +166,9 @@
     <!-- Reminders -->
     <string name="reminders_empty">No reminders. When a call comes in, tap Remind me to get a call-back reminder.</string>
     <string name="reminder_cancel">Cancel reminder</string>
+    <string name="reminder_add_daysie">Add to Daysie</string>
+    <string name="reminder_added_daysie">Added to Daysie</string>
+    <string name="reminder_daysie_title">Call %1$s</string>
 
     <!-- Backup -->
     <string name="backup_intro">Back up Git Dailer\'s own data to a file you choose: settings, rules, reported numbers, SIM choices, favourites order, quick responses and pending reminders. Contacts and call history are kept by your phone and aren\'t included.</string>

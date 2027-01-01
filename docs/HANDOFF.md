@@ -1,3 +1,10 @@
+# 📅 Daysie links task (cloud, 1 Jan 2027): done, NOT in 1.7.1; goes into the next planned version
+Report: `docs/HANDOFF-CLOUD-2027-01-02-DAYSIE-LINKS-REPORT.md`.
+- Built: "Add to Daysie" on each reminder (shown only when Daysie 1.5.4+ answers the intent) and the `reminders` path of our provider (Kove only, same caller check, behind Share with Kove).
+- Missing: Kove's and Daysie's reminders paths, which those apps must ship first.
+- Owner decision: may a pinned Daysie read our `reminders` path?
+- 680 tests, 0 failures, lint clean. Nothing was tried on a phone.
+
 # ✅ READY: 1.7.1 (16), built 2027-01-01 (cloud session). The two-key fix only. This is the one to sign.
 
 Files in `release/1.7.1-16/` (unsigned). On top of 1.7.0 (15) plus commit bd6e35a, nothing else. **Permissions identical to 1.7.0 (15)** (aapt2). Wear: versionCode 100016, versionName 1.7.1. `testDebugUnitTest test :app:lintDebug`: **668 tests, 0 failures** (665 + 3 new), lint clean. **Nothing was tried on a phone.**

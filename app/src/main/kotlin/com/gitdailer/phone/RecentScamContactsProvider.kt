@@ -10,6 +10,7 @@ import android.os.Binder
 import android.os.Process
 import com.gitdailer.data.local.KoveContract
 import com.gitdailer.data.local.ScamSignalsRepository
+import com.gitdailer.data.local.SharedReminders
 import com.gitdailer.data.local.TrustedSigners
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -20,10 +21,11 @@ import kotlinx.coroutines.runBlocking
 /**
  * Git Dailer ⇄ Kove link (contract v3): `content://com.gitdailer.phone.recent_scam_contacts/recent` (v2, unchanged)
  * plus `version`, `ask?numbers=&days=` (K2: call counts and times for the asked numbers, worked out on demand) and
- * `family` (K5: our family-mode setup). Read-only.
+ * `family` (K5: our family-mode setup), and `reminders` (the shared reminders list, see [SharedReminders]). Read-only.
  * Exported WITHOUT a manifest permission (`knownSigner` doesn't exist on API 29–30); instead EVERY call checks the
  * caller's signing certificate against [TrustedSigners] and fails closed with a SecurityException.
- * Serves numbers + verdict + reason code + time only: never names, never text. Nothing leaves the phone.
+ * `recent`, `ask` and `family` serve numbers + verdict + reason code + time only: never names, never text.
+ * `reminders` carries the reminder's name, number and note, as agreed for the shared list. Nothing leaves the phone.
  */
 class RecentScamContactsProvider : ContentProvider() {
     @EntryPoint
@@ -34,6 +36,7 @@ class RecentScamContactsProvider : ContentProvider() {
         fun callLog(): com.gitdailer.data.calllog.CallLogRepository
         fun numbers(): com.gitdailer.core.phonenumber.PhoneNumbers
         fun sims(): com.gitdailer.data.sim.SimRepository
+        fun reminders(): com.gitdailer.data.local.RemindersRepository
     }
 
     override fun onCreate(): Boolean = true
@@ -52,7 +55,8 @@ class RecentScamContactsProvider : ContentProvider() {
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
         enforceCaller()
         val path = uri.pathSegments.firstOrNull()
-        if (path != KoveContract.PATH && path != KoveContract.PATH_VERSION && path != KoveContract.PATH_ASK && path != KoveContract.PATH_FAMILY) {
+        if (path != KoveContract.PATH && path != KoveContract.PATH_VERSION && path != KoveContract.PATH_ASK && path != KoveContract.PATH_FAMILY &&
+            path != SharedReminders.PATH) {
             throw IllegalArgumentException("Unknown path")
         }
         val ctx = requireNotNull(context)
@@ -63,6 +67,7 @@ class RecentScamContactsProvider : ContentProvider() {
             }
             if (path == KoveContract.PATH_ASK) return askCursor(ctx, uri)
             if (path == KoveContract.PATH_FAMILY) return familyCursor(ctx, uri)
+            if (path == SharedReminders.PATH) return remindersCursor(ctx, uri)
             val rows = runBlocking { EntryPointAccessors.fromApplication(ctx, Deps::class.java).signals().providerRows() }
             return MatrixCursor(KoveContract.COLUMNS, rows.size).apply {
                 rows.forEach { addRow(arrayOf<Any>(it.number, it.verdict, it.reasonCode, it.atMs, it.source)) }
@@ -120,7 +125,25 @@ class RecentScamContactsProvider : ContentProvider() {
         }
     }
 
+    /** Shared reminders: our pending reminders due within 30 days. No rows when "Share with Kove" is off. */
+    private fun remindersCursor(ctx: android.content.Context, uri: Uri): Cursor {
+        val deps = EntryPointAccessors.fromApplication(ctx, Deps::class.java)
+        val rows = runBlocking<List<SharedReminders.Row>> {
+            if (!deps.settings().smartNow().shareWithKove) return@runBlocking emptyList()
+            SharedReminders.rows(deps.reminders().snapshot(), System.currentTimeMillis())
+        }
+        return MatrixCursor(SharedReminders.COLUMNS, rows.size).apply {
+            rows.forEach { addRow(arrayOf<Any?>(it.id, it.kind, it.dueAt, it.name, it.number, it.note, it.updatedAt)) }
+            setNotificationUri(ctx.contentResolver, uri)
+        }
+    }
+
     companion object {
+        /** Shared reminders: tells a reader's ContentObserver that our `reminders` rows changed. */
+        fun notifyReminders(context: android.content.Context) {
+            runCatching { context.contentResolver.notifyChange(Uri.parse("content://${context.packageName}.recent_scam_contacts/${SharedReminders.PATH}"), null) }
+        }
+
         /** Contract v3 "change notify": tells Kove's ContentObserver that our recent / family / ask data changed. */
         fun notifyChanged(context: android.content.Context) {
             val authority = context.packageName + ".recent_scam_contacts"

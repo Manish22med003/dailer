@@ -54,6 +54,11 @@
         <package android:name="org.giantrock.kove" />
         <!-- Daysie (GIANT ROCK calendar): read its "together" status and occasions when both apps are installed. -->
         <package android:name="com.pocketcal.app" />
+        <!-- "Add to Daysie" on a reminder: the button shows only when Daysie (1.5.4+) answers this intent. -->
+        <intent>
+            <action android:name="android.intent.action.INSERT" />
+            <data android:mimeType="vnd.android.cursor.dir/event" />
+        </intent>
     </queries>
 
     <application
