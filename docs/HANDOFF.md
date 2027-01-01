@@ -1,3 +1,26 @@
+# ✅ READY: 1.7.1 (16), built 2027-01-01 (cloud session). The two-key fix only. This is the one to sign.
+
+Files in `release/1.7.1-16/` (unsigned). On top of 1.7.0 (15) plus commit bd6e35a, nothing else. **Permissions identical to 1.7.0 (15)** (aapt2). Wear: versionCode 100016, versionName 1.7.1. `testDebugUnitTest test :app:lintDebug`: **668 tests, 0 failures** (665 + 3 new), lint clean. **Nothing was tried on a phone.**
+
+| File | SHA-256 |
+|---|---|
+| git-dailer-1.7.1-16-unsigned.apk | cfc06f90a73c59d3674350b7a7def3d29f51b4954d8574ee0354277ece7981ad |
+| git-dailer-1.7.1-16-unsigned.aab | 2ad9b9df6b2438d1d6199757abc07c25a5d47d8cb81f6c7c1743eabf88962525 |
+| git-dailer-wear-1.7.1-100016-unsigned.aab | cdb12267d6eab6c0a516da4dfea4f4e48d5598ba557a13c01b7e599e35ea530c |
+| mapping.zip | 6cf321377db0b60e4045c2e73d7d7c6fc78b487e4a0837400677e9b2efaa6cf2 |
+| mapping-wear.txt | de42ad5fce53c84cbd949466f407ab18f41e35d7521cf60a90cd03bacb2f4917 |
+
+## What changed (the PC's four points)
+1. `KoveLink.kt`: `TrustedSigners.KOVE_PLAY_LEGACY` = `36:7A…26:F3` (Kove's V3.0 signer, Android 16 and older) is added to `KOVE_PINS`; `KOVE_PLAY` (F0:46…, V3.2) stays. This one list is used by our provider's caller check, so Kove installed from Play on the owner's Android 14 phone is now let in.
+2. `DaysieLink.kt`: `DaysieSigners.PLAY_V32` = `C7:53…AA:86` (Daysie's V3.2 signer, Android 17+) is added to `PINS`; `PLAY` (D6:85…, V3.0) stays.
+3. Tests: `KoveContractTest.koveFromPlayIsTrustedWithEitherKey`, `KoveContractTest.dailerOwnPlayKeysAreBothKnown`, `DaysieContractTest.daysieFromPlayIsTrustedWithEitherKey`. Each app is trusted with either key; a stranger, the right key on the wrong package, and Git Dailer's own keys still fail. The existing pin-list test was updated from three to four Daysie pins (`allowListIsTheFourKnownPins`). All were written first and failed before the fix.
+4. Git Dailer's own keys for partners: `TrustedSigners.DAILER_PLAY_V32` = `0F:AF…3E:3A` sits beside `DAILER_PLAY` (C6:33…), and `docs/partners/daysie/README.md` lists both. The copy of Daysie's `TogetherContract.kt` in `docs/partners/daysie/` was not edited (it is Daysie's code); Daysie and Kove add 0F:AF… on their side, as the PC said.
+
+## Owner test list
+1. Install Kove from Play and Git Dailer 1.7.1 on the Android 14 phone. Kove's Git Dailer features (recent scam contacts, one ask, family) should now get data. In 1.7.0 they got nothing.
+2. With Daysie from Play installed: a Daysie away status and a birthday row on Recents still work (Android 14 uses D6:85…, which was already trusted).
+3. Android 17+ (if a phone is available): the same two checks. This is what the new V3.2 pins are for.
+
 # ▶▶ FOR THE NEXT BUILD (PC, 2027-01-01): Play signs every app with TWO keys. Add the missing pins
 1.7.0 (15) is LIVE on Play (27 Dec). **Don't build just for this.** Put it in the next build; the owner decides when.
 
