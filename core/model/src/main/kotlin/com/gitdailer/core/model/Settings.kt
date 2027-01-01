@@ -134,4 +134,6 @@ data class SmartSettings(
      * setup, and read Kove's. On the phone only. Off: those paths serve no rows and Kove's are not read.
      */
     val shareWithKove: Boolean = true,
+    /** Shared reminders: Daysie (signed with a pinned key) may read our pending reminders. On the phone only. */
+    val shareWithDaysie: Boolean = true,
 )

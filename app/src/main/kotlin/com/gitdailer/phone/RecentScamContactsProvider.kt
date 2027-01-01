@@ -41,20 +41,20 @@ class RecentScamContactsProvider : ContentProvider() {
 
     override fun onCreate(): Boolean = true
 
-    private fun enforceCaller() {
+    /** Fail closed ([SharedReminders.caller]): Kove for every path, Daysie for `reminders` only. */
+    private fun enforceCaller(path: String?): SharedReminders.Caller {
         val ctx = context ?: throw SecurityException("not ready")
         val uid = Binder.getCallingUid()
         val pm = ctx.packageManager
         val packages = pm.getPackagesForUid(uid)?.toList().orEmpty()
-        val ok = TrustedSigners.allowed(uid, Process.myUid(), packages) { pkg, sha ->
+        return SharedReminders.caller(path, uid, Process.myUid(), packages) { pkg, sha ->
             pm.hasSigningCertificate(pkg, sha, PackageManager.CERT_INPUT_SHA256)
-        }
-        if (!ok) throw SecurityException("Only Kove may read this")
+        } ?: throw SecurityException("Only Kove (and Daysie, for reminders) may read this")
     }
 
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
-        enforceCaller()
         val path = uri.pathSegments.firstOrNull()
+        val caller = enforceCaller(path)
         if (path != KoveContract.PATH && path != KoveContract.PATH_VERSION && path != KoveContract.PATH_ASK && path != KoveContract.PATH_FAMILY &&
             path != SharedReminders.PATH) {
             throw IllegalArgumentException("Unknown path")
@@ -67,7 +67,7 @@ class RecentScamContactsProvider : ContentProvider() {
             }
             if (path == KoveContract.PATH_ASK) return askCursor(ctx, uri)
             if (path == KoveContract.PATH_FAMILY) return familyCursor(ctx, uri)
-            if (path == SharedReminders.PATH) return remindersCursor(ctx, uri)
+            if (path == SharedReminders.PATH) return remindersCursor(ctx, uri, caller)
             val rows = runBlocking { EntryPointAccessors.fromApplication(ctx, Deps::class.java).signals().providerRows() }
             return MatrixCursor(KoveContract.COLUMNS, rows.size).apply {
                 rows.forEach { addRow(arrayOf<Any>(it.number, it.verdict, it.reasonCode, it.atMs, it.source)) }
@@ -125,11 +125,17 @@ class RecentScamContactsProvider : ContentProvider() {
         }
     }
 
-    /** Shared reminders: our pending reminders due within 30 days. No rows when "Share with Kove" is off. */
-    private fun remindersCursor(ctx: android.content.Context, uri: Uri): Cursor {
+    /** Shared reminders: our pending reminders due within 30 days. No rows when the caller's share switch is off. */
+    private fun remindersCursor(ctx: android.content.Context, uri: Uri, caller: SharedReminders.Caller): Cursor {
         val deps = EntryPointAccessors.fromApplication(ctx, Deps::class.java)
         val rows = runBlocking<List<SharedReminders.Row>> {
-            if (!deps.settings().smartNow().shareWithKove) return@runBlocking emptyList()
+            val smart = deps.settings().smartNow()
+            val on = when (caller) {
+                SharedReminders.Caller.SELF -> true
+                SharedReminders.Caller.KOVE -> smart.shareWithKove
+                SharedReminders.Caller.DAYSIE -> smart.shareWithDaysie
+            }
+            if (!on) return@runBlocking emptyList()
             SharedReminders.rows(deps.reminders().snapshot(), System.currentTimeMillis())
         }
         return MatrixCursor(SharedReminders.COLUMNS, rows.size).apply {
@@ -154,7 +160,7 @@ class RecentScamContactsProvider : ContentProvider() {
     }
 
     override fun getType(uri: Uri): String {
-        enforceCaller()
+        enforceCaller(uri.pathSegments.firstOrNull())
         return "vnd.android.cursor.dir/vnd.${KoveContract.OUR_AUTHORITY}.${KoveContract.PATH}"
     }
 

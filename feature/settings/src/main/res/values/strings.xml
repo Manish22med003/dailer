@@ -429,7 +429,9 @@
     <string name="safety_share_spam">Share my spam reports</string>
     <string name="safety_share_spam_sub">Sends numbers you mark as spam to help others (needs sign-in). Off until you turn it on.</string>
     <string name="safety_kove_share">Share with Kove</string>
-    <string name="safety_kove_share_body">Git Dailer and Kove, the GIANT ROCK messages app, help each other on this phone. Each can ask the other how many calls or messages a number had and when the last one was, and family mode is set up once for both. No message text, no names and no notes are shared, and nothing leaves the phone.\n\nTurn this off to stop sharing call counts and family mode with Kove. Scam warnings between the two apps keep working.</string>
+    <string name="safety_kove_share_body">Git Dailer and Kove, the GIANT ROCK messages app, help each other on this phone. Each can ask the other how many calls or messages a number had and when the last one was, and family mode is set up once for both. Kove can also list your pending call-back reminders (name, number, note and time). No message text is shared, and nothing leaves the phone.\n\nTurn this off to stop sharing call counts, reminders and family mode with Kove. Scam warnings between the two apps keep working.</string>
+    <string name="safety_daysie_share">Share reminders with Daysie</string>
+    <string name="safety_daysie_share_info">Daysie, the GIANT ROCK calendar, can list your pending call-back reminders for the next 30 days (name, number, note and time) on its days. Git Dailer still rings them; Daysie only shows them. Nothing leaves the phone.</string>
     <string name="safety_kove_share_turn_off">Turn off</string>
     <string name="safety_calls_section">Calling screen</string>
     <string name="safety_why_card">Why they\'re calling</string>

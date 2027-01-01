@@ -94,4 +94,15 @@ class KoveFamilySettingsTest {
         // The time is not part of a backup: a restored phone lets the newer setup win.
         assertThat(b.familyUpdatedAtNow()).isEqualTo(0L)
     }
+
+    @Test fun shareWithDaysieIsOnByDefaultSavedAndBackedUp() = runTest {
+        val a = repo()
+        assertThat(a.smartNow().shareWithDaysie).isTrue()
+        a.updateSmart { it.copy(shareWithDaysie = false) }
+        assertThat(a.smartNow().shareWithDaysie).isFalse()
+        assertThat(a.smartNow().shareWithKove).isTrue() // separate switches
+        val b = repo()
+        b.importAll(a.exportAll())
+        assertThat(b.smartNow().shareWithDaysie).isFalse()
+    }
 }

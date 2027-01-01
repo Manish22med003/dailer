@@ -86,6 +86,9 @@ internal fun SafetyPage(onBack: () -> Unit) {
                 // Kove contract v3. No line under the row: what it does is explained in the dialog when switching it off.
                 SettingsToggleRow(stringResource(R.string.safety_kove_share), s.shareWithKove, { on -> if (on) vm.update { it.copy(shareWithKove = true) } else koveOff = true },
                     icon = DialerIcons.Message, iconTint = SettingsGreen)
+                RowSeparator(inset = 60.dp)
+                SettingsToggleRow(stringResource(R.string.safety_daysie_share), s.shareWithDaysie, { on -> vm.update { it.copy(shareWithDaysie = on) } },
+                    icon = DialerIcons.Bell, iconTint = SettingsOrange, info = stringResource(R.string.safety_daysie_share_info))
             }
         }
         item { SectionHeader(stringResource(R.string.safety_calls_section)) }

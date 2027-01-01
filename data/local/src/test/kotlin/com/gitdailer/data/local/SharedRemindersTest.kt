@@ -44,4 +44,31 @@ class SharedRemindersTest {
         assertThat(row.note).isNull()
         assertThat(row.number).isNull()
     }
+
+    /** Daysie may read `reminders` (and only that path) when signed with a pinned Daysie key; Kove keeps its own check. */
+    @Test fun whoMayReadReminders() {
+        val daysiePlay = TrustedSigners.bytes(DaysieSigners.PLAY)
+        val daysieV32 = TrustedSigners.bytes(DaysieSigners.PLAY_V32)
+        val kove = TrustedSigners.bytes(TrustedSigners.KOVE_PLAY_LEGACY)
+        val stranger = ByteArray(32) { 3 }
+        fun signedWith(cert: ByteArray) = { _: String, sha: ByteArray -> sha.contentEquals(cert) }
+        fun who(path: String?, pkgs: List<String>, cert: ByteArray, uid: Int = 10123) =
+            SharedReminders.caller(path, uid, 10001, pkgs, signedWith(cert))
+
+        assertThat(who("reminders", listOf("com.pocketcal.app"), daysiePlay)).isEqualTo(SharedReminders.Caller.DAYSIE)
+        assertThat(who("reminders", listOf("com.pocketcal.app"), daysieV32)).isEqualTo(SharedReminders.Caller.DAYSIE)
+        // Daysie gets no other path.
+        listOf("recent", "ask", "family", "version", null).forEach { assertThat(who(it, listOf("com.pocketcal.app"), daysiePlay)).isNull() }
+        // A fake Daysie, or Daysie's key on another package: no.
+        assertThat(who("reminders", listOf("com.pocketcal.app"), stranger)).isNull()
+        assertThat(who("reminders", listOf("com.evil"), daysiePlay)).isNull()
+        assertThat(who("reminders", listOf("com.pocketcal.app"), kove)).isNull()
+        // Kove: every path, as before.
+        listOf("reminders", "recent", "ask").forEach { assertThat(who(it, listOf("org.giantrock.kove"), kove)).isEqualTo(SharedReminders.Caller.KOVE) }
+        assertThat(who("recent", listOf("org.giantrock.kove"), stranger)).isNull()
+        // Ourselves.
+        assertThat(who("recent", emptyList(), stranger, uid = 10001)).isEqualTo(SharedReminders.Caller.SELF)
+        // A package manager that throws: no.
+        assertThat(SharedReminders.caller("reminders", 10123, 10001, listOf("com.pocketcal.app")) { _, _ -> error("boom") }).isNull()
+    }
 }

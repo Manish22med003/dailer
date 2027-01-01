@@ -1,9 +1,11 @@
 # 📅 Daysie links task (cloud, 1 Jan 2027): done, NOT in 1.7.1; goes into the next planned version
 Report: `docs/HANDOFF-CLOUD-2027-01-02-DAYSIE-LINKS-REPORT.md`.
-- Built: "Add to Daysie" on each reminder (shown only when Daysie 1.5.4+ answers the intent) and the `reminders` path of our provider (Kove only, same caller check, behind Share with Kove).
+- Built: "Add to Daysie" on each reminder (shown only when Daysie 1.5.4+ answers the intent) and the `reminders` path of our provider.
+- Who may read `reminders`: Kove (same check, behind Share with Kove) and, by the owner's decision of 1 Jan, a pinned Daysie (this path only, behind the new "Share reminders with Daysie", on by default).
+- The "Share with Kove" text no longer says "no names, no notes".
 - Missing: Kove's and Daysie's reminders paths, which those apps must ship first.
-- Owner decision: may a pinned Daysie read our `reminders` path?
-- 680 tests, 0 failures, lint clean. Nothing was tried on a phone.
+- No written copy of the 27 Dec agreement exists, so the 26 Dec proposal's columns are used.
+- 682 tests, 0 failures, lint clean. Nothing was tried on a phone.
 
 # ✅ READY: 1.7.1 (16), built 2027-01-01 (cloud session). The two-key fix only. This is the one to sign.
 

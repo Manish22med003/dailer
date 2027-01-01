@@ -123,6 +123,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         p[K.replyLanguage] = n.replyLanguage.name
         p[K.replyGender] = n.replyGender.name
         p[K.shareWithKove] = n.shareWithKove
+        p[K.shareWithDaysie] = n.shareWithDaysie
     } }
 
     suspend fun updateAppearance(transform: (AppearanceSettings) -> AppearanceSettings) { store.edit { p ->
@@ -273,6 +274,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
         val familyScamAlert = booleanPreferencesKey("family_scam_alert")
         val familyUpdatedAt = longPreferencesKey("family_updated_at_ms")
         val shareWithKove = booleanPreferencesKey("share_with_kove")
+        val shareWithDaysie = booleanPreferencesKey("share_with_daysie")
         val shareSpam = booleanPreferencesKey("share_spam")
         val sharedSpamDownload = booleanPreferencesKey("shared_spam_download")
         val webSync = booleanPreferencesKey("web_sync")
@@ -286,7 +288,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             confirmCall, dashboard, formatNumbers, groupLog, birthdays, privateLock, floatingCall, proxSpeaker, preferBt, afterCallNotes, showSavedNumbers, recentsShowNumbers, shareDiagnostics, fullScreenPhotos, googleBackup, historyLock, announce, announceHeadphones, voiceAnswer, protEnabled,
             silenceHidden, silenceUnknown, warnVerif, warnFirst, warnShort, spamGuard, quietOn, repeatRing, onboardingDone,
             scamShield, whyCard, busyReplies, autoDriving, autoSleeping, familyMode, familyScamAlert, sharedSpamDownload,
-            missedDigest, appCalls, slideToAnswer, appCallsAsked, shareWithKove)
+            missedDigest, appCalls, slideToAnswer, appCallsAsked, shareWithKove, shareWithDaysie)
         val strings = listOf(themeMode, accent, keypadStyle, haptics, oneHanded, familyUnknown, familyNumber, familyName, replyLanguage, replyGender)
         val ints = listOf(quietStart, quietEnd, sleepStart, sleepEnd)
     }
@@ -378,6 +380,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
             replyLanguage = enumOr<ReplyLanguage>(this[K.replyLanguage], d.replyLanguage),
             replyGender = enumOr<ReplyGender>(this[K.replyGender], d.replyGender),
             shareWithKove = this[K.shareWithKove] ?: d.shareWithKove,
+            shareWithDaysie = this[K.shareWithDaysie] ?: d.shareWithDaysie,
         )
     }
 
