@@ -59,4 +59,26 @@ class KoveContractTest {
     @Test fun fingerprintsAreValid() {
         listOf(TrustedSigners.KOVE_PLAY, TrustedSigners.SHARED_UPLOAD, TrustedSigners.DAILER_PLAY).forEach { assertThat(TrustedSigners.bytes(it)).hasLength(32) }
     }
+
+    /** Play signs Kove with two keys: V3.0 (Android 16 and older) and V3.2 (Android 17+). Either is trusted, a stranger is not. */
+    @Test fun koveFromPlayIsTrustedWithEitherKey() {
+        assertThat(TrustedSigners.KOVE_PLAY_LEGACY).isEqualTo("36:7A:A9:BD:C5:C6:D3:E5:09:AD:FE:D3:33:1B:1F:B2:52:81:70:30:72:AB:AD:2E:C0:2C:4F:04:E1:65:26:F3")
+        assertThat(TrustedSigners.KOVE_PLAY).isEqualTo("F0:46:FC:01:71:46:0F:1A:38:B4:FC:1A:6D:A4:7C:7E:8B:24:5C:8A:D1:B1:4B:0E:A9:AC:C7:BD:E1:88:D7:C5")
+        fun signedWith(cert: ByteArray) = { _: String, sha: ByteArray -> sha.contentEquals(cert) }
+        listOf(TrustedSigners.KOVE_PLAY_LEGACY, TrustedSigners.KOVE_PLAY).forEach { pin ->
+            assertThat(TrustedSigners.allowed(10123, 10001, listOf("org.giantrock.kove"), signedWith(TrustedSigners.bytes(pin)))).isTrue()
+            assertThat(TrustedSigners.allowed(10123, 10001, listOf("com.evil"), signedWith(TrustedSigners.bytes(pin)))).isFalse()
+        }
+        assertThat(TrustedSigners.allowed(10123, 10001, listOf("org.giantrock.kove"), signedWith(ByteArray(32) { 7 }))).isFalse()
+        // Git Dailer's own keys are not Kove's.
+        listOf(TrustedSigners.DAILER_PLAY, TrustedSigners.DAILER_PLAY_V32).forEach { pin ->
+            assertThat(TrustedSigners.allowed(10123, 10001, listOf("org.giantrock.kove"), signedWith(TrustedSigners.bytes(pin)))).isFalse()
+        }
+    }
+
+    @Test fun dailerOwnPlayKeysAreBothKnown() {
+        assertThat(TrustedSigners.DAILER_PLAY).isEqualTo("C6:33:91:14:18:E1:A1:FB:EE:41:92:B9:AE:E0:04:C6:73:12:58:BD:79:07:BF:71:4F:15:42:FE:5F:68:54:A3")
+        assertThat(TrustedSigners.DAILER_PLAY_V32).isEqualTo("0F:AF:AB:69:08:8F:08:31:8D:F9:93:78:EF:7D:89:3A:21:74:59:53:83:A1:6D:4F:A0:5B:C2:10:0C:76:3E:3A")
+        assertThat(TrustedSigners.bytes(TrustedSigners.DAILER_PLAY_V32)).hasLength(32)
+    }
 }

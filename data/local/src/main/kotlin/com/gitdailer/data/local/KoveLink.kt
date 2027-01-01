@@ -270,15 +270,19 @@ object KoveContract {
  * Kept in ONE editable list: the Play app-signing keys sit in the suspended Play account and may change.
  */
 object TrustedSigners {
-    /** Kove's Play app-signing certificate. */
+    /** Kove's Play app-signing certificate, V3.2 signer (what Android 17+ sees). */
     const val KOVE_PLAY = "F0:46:FC:01:71:46:0F:1A:38:B4:FC:1A:6D:A4:7C:7E:8B:24:5C:8A:D1:B1:4B:0E:A9:AC:C7:BD:E1:88:D7:C5"
+    /** Kove's Play app-signing certificate, V3.0 signer (what Android 16 and older see; read by the PC, 1 Jan 2027). */
+    const val KOVE_PLAY_LEGACY = "36:7A:A9:BD:C5:C6:D3:E5:09:AD:FE:D3:33:1B:1F:B2:52:81:70:30:72:AB:AD:2E:C0:2C:4F:04:E1:65:26:F3"
     /** The shared GIANT ROCK upload key (the PC-signed installs everyone has today; checked against the signed 1.2.1 APK). */
     const val SHARED_UPLOAD = "3D:EA:A3:46:9E:B1:8A:3E:4C:B1:1A:6B:FD:AF:A9:E1:4F:5B:03:10:58:DA:CF:D0:E0:E6:AE:78:73:E7:0B:73"
-    /** Git Dailer's own Play app-signing certificate (for completeness). */
+    /** Git Dailer's own Play app-signing certificate, V3.0 signer (Android 16 and older; for partners, for completeness). */
     const val DAILER_PLAY = "C6:33:91:14:18:E1:A1:FB:EE:41:92:B9:AE:E0:04:C6:73:12:58:BD:79:07:BF:71:4F:15:42:FE:5F:68:54:A3"
+    /** Git Dailer's own Play app-signing certificate, V3.2 signer (Android 17+; partners must pin both). */
+    const val DAILER_PLAY_V32 = "0F:AF:AB:69:08:8F:08:31:8D:F9:93:78:EF:7D:89:3A:21:74:59:53:83:A1:6D:4F:A0:5B:C2:10:0C:76:3E:3A"
 
     /** Certificates Kove may be signed with. Never the upload key alone without Kove's own Play key. */
-    val KOVE_PINS = listOf(KOVE_PLAY, SHARED_UPLOAD)
+    val KOVE_PINS = listOf(KOVE_PLAY_LEGACY, KOVE_PLAY, SHARED_UPLOAD)
 
     fun bytes(fingerprint: String): ByteArray {
         val hex = fingerprint.replace(":", "").trim()

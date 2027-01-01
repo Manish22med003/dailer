@@ -64,8 +64,8 @@ class DaysieContractTest {
         assertThat(DaysieContract.trusted(true) { error("boom") }).isFalse()
     }
 
-    @Test fun allowListIsTheThreeKnownPins() {
-        assertThat(DaysieSigners.PINS).containsExactly(DaysieSigners.RELEASE, TrustedSigners.SHARED_UPLOAD, DaysieSigners.PLAY)
+    @Test fun allowListIsTheFourKnownPins() {
+        assertThat(DaysieSigners.PINS).containsExactly(DaysieSigners.RELEASE, TrustedSigners.SHARED_UPLOAD, DaysieSigners.PLAY, DaysieSigners.PLAY_V32)
         assertThat(DaysieSigners.RELEASE).isEqualTo("E1:8E:33:4F:47:F1:5E:A6:5D:3E:45:A7:59:13:1D:AA:31:57:98:9A:22:10:01:2E:43:90:D7:53:0E:3A:64:7B")
         assertThat(TrustedSigners.SHARED_UPLOAD).isEqualTo("3D:EA:A3:46:9E:B1:8A:3E:4C:B1:1A:6B:FD:AF:A9:E1:4F:5B:03:10:58:DA:CF:D0:E0:E6:AE:78:73:E7:0B:73")
         // Every pin that is filled in is a real SHA-256 fingerprint; the Play one may still be empty.
@@ -157,5 +157,17 @@ class DaysieContractTest {
         assertThat(DaysieContract.suggestion(listOf(occ("Asha", 0)), listOf(asha), today, skipLookupKeys = setOf("k2"))).isNull()
         assertThat(DaysieContract.suggestion(listOf(occ("Asha", 0, "anniversary")), listOf(asha), today, skipLookupKeys = setOf("k2"))?.kind).isEqualTo("anniversary")
         assertThat(DaysieContract.suggestion(listOf(occ("Asha", 0), occ("Rahul Sharma", 1)), listOf(asha, rahul), today, skipLookupKeys = setOf("k2"))?.name).isEqualTo("Rahul Sharma")
+    }
+
+    /** Play signs Daysie with two keys: V3.0 (Android 16 and older) and V3.2 (Android 17+). Either is trusted, a stranger is not. */
+    @Test fun daysieFromPlayIsTrustedWithEitherKey() {
+        assertThat(DaysieSigners.PLAY_V32).isEqualTo("C7:53:ED:1A:E6:FE:09:D1:FB:CF:06:CD:02:AF:27:94:4D:E4:F9:0F:3E:67:5A:AF:42:18:BE:51:B6:E4:AA:86")
+        listOf(DaysieSigners.PLAY, DaysieSigners.PLAY_V32).forEach { pin ->
+            val key = TrustedSigners.bytes(pin)
+            assertThat(DaysieContract.trusted(installed = true) { it.contentEquals(key) }).isTrue()
+            assertThat(DaysieContract.trusted(installed = false) { it.contentEquals(key) }).isFalse()
+        }
+        assertThat(DaysieContract.trusted(installed = true) { it.contentEquals(stranger) }).isFalse()
+        assertThat(DaysieContract.trusted(installed = true) { it.contentEquals(TrustedSigners.bytes(TrustedSigners.KOVE_PLAY_LEGACY)) }).isFalse()
     }
 }

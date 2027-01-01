@@ -160,8 +160,11 @@ object DaysieSigners {
      */
     const val PLAY = "D6:85:39:96:76:29:FF:B9:E8:FC:53:66:52:00:E7:45:D3:81:89:7E:4D:EA:28:68:EA:FE:53:06:CD:69:D0:61"
 
-    /** [RELEASE], the shared GIANT ROCK upload key that test builds carry ([TrustedSigners.SHARED_UPLOAD]), and [PLAY]. */
-    val PINS = listOf(RELEASE, TrustedSigners.SHARED_UPLOAD, PLAY)
+    /** Daysie's Google Play app-signing certificate, V3.2 signer (what Android 17+ sees; [PLAY] is the V3.0 one). Read by the PC, 1 Jan 2027. */
+    const val PLAY_V32 = "C7:53:ED:1A:E6:FE:09:D1:FB:CF:06:CD:02:AF:27:94:4D:E4:F9:0F:3E:67:5A:AF:42:18:BE:51:B6:E4:AA:86"
+
+    /** [RELEASE], the shared GIANT ROCK upload key that test builds carry ([TrustedSigners.SHARED_UPLOAD]), and both Play keys. */
+    val PINS = listOf(RELEASE, TrustedSigners.SHARED_UPLOAD, PLAY, PLAY_V32)
 
     /** [pin] as 32 bytes, or null when it is blank (the empty placeholder) or not a SHA-256 fingerprint. Colons and letter case don't matter. */
     fun bytesOrNull(pin: String): ByteArray? = pin.trim().takeIf { it.isNotEmpty() }?.let { runCatching { TrustedSigners.bytes(it) }.getOrNull() }
