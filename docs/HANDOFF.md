@@ -1,3 +1,27 @@
+# ▶▶ FOR THE NEXT BUILD (PC, 2027-01-01): Play signs every app with TWO keys. Add the missing pins
+1.7.0 (15) is LIVE on Play (27 Dec). **Don't build just for this.** Put it in the next build; the owner decides when.
+
+Google Play signs each app with a **V3.0 signer** (Android ≤16, SDK ≤36) and a **V3.2 signer** (Android 17+, SDK ≥37). The PC read all of them from Play-installed APKs on the owner's phone with `apksigner verify --print-certs` (1 Jan).
+
+| App | V3.0, Android ≤16 (SHA-256) | V3.2 classical, Android 17+ (SHA-256) |
+|---|---|---|
+| Kove `org.giantrock.kove` | `36:7A:A9:BD:C5:C6:D3:E5:09:AD:FE:D3:33:1B:1F:B2:52:81:70:30:72:AB:AD:2E:C0:2C:4F:04:E1:65:26:F3` | `F0:46:FC:01:71:46:0F:1A:38:B4:FC:1A:6D:A4:7C:7E:8B:24:5C:8A:D1:B1:4B:0E:A9:AC:C7:BD:E1:88:D7:C5` |
+| Daysie `com.pocketcal.app` | `D6:85:39:96:76:29:FF:B9:E8:FC:53:66:52:00:E7:45:D3:81:89:7E:4D:EA:28:68:EA:FE:53:06:CD:69:D0:61` | `C7:53:ED:1A:E6:FE:09:D1:FB:CF:06:CD:02:AF:27:94:4D:E4:F9:0F:3E:67:5A:AF:42:18:BE:51:B6:E4:AA:86` |
+| Git Dailer (for partners) | `C6:33:91:14:18:E1:A1:FB:EE:41:92:B9:AE:E0:04:C6:73:12:58:BD:79:07:BF:71:4F:15:42:FE:5F:68:54:A3` | `0F:AF:AB:69:08:8F:08:31:8D:F9:93:78:EF:7D:89:3A:21:74:59:53:83:A1:6D:4F:A0:5B:C2:10:0C:76:3E:3A` |
+
+**Bug in 1.7.0:**
+- `KoveLink.kt` trusts only Kove's Android 17+ key (`KOVE_PLAY` = F0:46…).
+- `DaysieSigners.PLAY` holds only Daysie's Android ≤16 key (D6:85…).
+- The owner's phone is Android 14, so **Git Dailer rejects Play-installed Kove today** (fail closed: no data, no crash). On Android 17+ it would reject Daysie.
+
+**Fix (change nothing else):**
+1. `KoveLink.kt`: add `KOVE_PLAY_LEGACY = "36:7A…26:F3"` to `KOVE_PINS`, and keep F0:46.
+2. `DaysieLink.kt`: add `PLAY_V32 = "C7:53…AA:86"` to `PINS`, and keep D6:85.
+3. Tests: each app is trusted with either key, and a stranger still fails.
+4. Git Dailer's own partner pins: wherever Git Dailer tells partners its key (the docs/partners copy, TOGETHER notes), list both C6:33… and 0F:AF….
+
+The PC tells Kove and Daysie to pin Git Dailer's 0F:AF… as well.
+
 # 🔑 FROM THE PC (2026-12-27, owner away): Daysie Play key + notes on 1.7.0
 
 1. **`DaysieSigners.PLAY` = `D6:85:39:96:76:29:FF:B9:E8:FC:53:66:52:00:E7:45:D3:81:89:7E:4D:EA:28:68:EA:FE:53:06:CD:69:D0:61`** (Daysie com.pocketcal.app, production vc10, read via the Play API `generatedApks`; the same call returns Git Dailer's known C6:33…54:A3, so the method is verified).
